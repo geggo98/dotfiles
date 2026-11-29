@@ -1,5 +1,48 @@
 # Redaktionelle Mechanik für deutsche IT-Texte
 
+## Contents
+
+- [1. Kommas](#1-kommas)
+  - [Setze das Komma vor jedem Nebensatz](#setze-das-komma-vor-jedem-nebensatz)
+  - [Setze kein Komma vor "und" oder "oder" in einer Aufzählung](#setze-kein-komma-vor-und-oder-oder-in-einer-aufzählung)
+  - [Behandle "und" zwischen zwei Hauptsätzen als Hausregel](#behandle-und-zwischen-zwei-hauptsätzen-als-hausregel)
+  - [Setze das Komma beim erweiterten Infinitiv, wo es Pflicht ist](#setze-das-komma-beim-erweiterten-infinitiv-wo-es-pflicht-ist)
+  - [Unterscheide den Vergleich mit Satz vom Vergleich ohne Satz](#unterscheide-den-vergleich-mit-satz-vom-vergleich-ohne-satz)
+  - [Trenne die Bedingung mit einem Komma vom Befehl](#trenne-die-bedingung-mit-einem-komma-vom-befehl)
+- [2. Bindestrich und Durchkopplung](#2-bindestrich-und-durchkopplung)
+  - [Koppele Zusammensetzungen mit Abkürzungen, Ziffern und Einzelbuchstaben](#koppele-zusammensetzungen-mit-abkürzungen-ziffern-und-einzelbuchstaben)
+  - [Nutze den Ergänzungsstrich statt zu wiederholen](#nutze-den-ergänzungsstrich-statt-zu-wiederholen)
+  - [Schreibe keine Leerzeichen in Komposita](#schreibe-keine-leerzeichen-in-komposita)
+- [3. Schrägstrich](#3-schrägstrich)
+  - [Setze den Schrägstrich ohne Leerzeichen, solange die Teile einzelne Wörter sind](#setze-den-schrägstrich-ohne-leerzeichen-solange-die-teile-einzelne-wörter-sind)
+  - [Nutze den Schrägstrich nicht als Ersatz für "oder"](#nutze-den-schrägstrich-nicht-als-ersatz-für-oder)
+  - [Löse "er/sie" auf, statt es zu schreiben](#löse-ersie-auf-statt-es-zu-schreiben)
+- [4. Gedankenstrich](#4-gedankenstrich)
+  - [Setze den Halbgeviertstrich mit Leerzeichen](#setze-den-halbgeviertstrich-mit-leerzeichen)
+  - [Setze den Bis-Strich ohne Leerzeichen](#setze-den-bis-strich-ohne-leerzeichen)
+  - [Halte die Häufigkeitsgrenze ein](#halte-die-häufigkeitsgrenze-ein)
+- [5. Anführungszeichen](#5-anführungszeichen)
+  - [Entscheide nach dem Medium, nicht nach der Sprache](#entscheide-nach-dem-medium-nicht-nach-der-sprache)
+- [6. Überschriften](#6-überschriften)
+  - [Schreibe Überschriften nach normaler deutscher Rechtschreibung](#schreibe-überschriften-nach-normaler-deutscher-rechtschreibung)
+- [7. Listen](#7-listen)
+  - [Löse drei oder mehr gleichrangige Elemente aus dem Fließtext heraus](#löse-drei-oder-mehr-gleichrangige-elemente-aus-dem-fließtext-heraus)
+  - [Nummeriere Reihenfolgen, zähle Mengen auf](#nummeriere-reihenfolgen-zähle-mengen-auf)
+  - [Halte einen Interpunktionsstil pro Liste durch](#halte-einen-interpunktionsstil-pro-liste-durch)
+  - [Fette den Begriff nur in echten Begriff/Definition-Listen](#fette-den-begriff-nur-in-echten-begriffdefinition-listen)
+- [8. Prozeduren: Nummerierung und Schrittgrenzen](#8-prozeduren-nummerierung-und-schrittgrenzen)
+  - [Setze einen einzelnen Schritt als Aufzählungspunkt](#setze-einen-einzelnen-schritt-als-aufzählungspunkt)
+  - [Nummeriere Unterschritte mit Kleinbuchstaben, Unter-Unterschritte mit römischen Ziffern](#nummeriere-unterschritte-mit-kleinbuchstaben-unter-unterschritte-mit-römischen-ziffern)
+  - [Lass die bestätigende Taste im selben Schritt](#lass-die-bestätigende-taste-im-selben-schritt)
+  - [Nenne den Zweck vor der Handlung](#nenne-den-zweck-vor-der-handlung)
+- [9. Genus englischer Fachbegriffe](#9-genus-englischer-fachbegriffe)
+- [10. Abkürzungen](#10-abkürzungen)
+  - [Führe keine Abkürzung ein, die nur einmal vorkommt](#führe-keine-abkürzung-ein-die-nur-einmal-vorkommt)
+  - [Setze das Leerzeichen in "z. B." und "d. h."](#setze-das-leerzeichen-in-z-b-und-d-h)
+- [11. Beispiele müssen korrekt und getestet sein](#11-beispiele-müssen-korrekt-und-getestet-sein)
+- [12. Fremde Produktnamen](#12-fremde-produktnamen)
+- [13. Bewusst nicht übernommen](#13-bewusst-nicht-übernommen)
+
 Die übrigen Referenzen dieses Skills regeln, was du sagst und wie du es gliederst. Diese regelt
 die Typografie darunter: Kommas, Bindestriche, Schrägstriche, Gedankenstriche,
 Anführungszeichen, Überschriften, Listen- und Prozedurformatierung, Genus.
@@ -285,6 +328,12 @@ ist das zweckförmige Gegenstück zur Bedingung-zuerst-Regel aus §5.
 Schlecht: "Wähle Datei > Neu > Dokument, um ein neues Dokument zu erstellen."
 
 Gut: "Um ein neues Dokument zu erstellen, wähle Datei > Neu > Dokument."
+
+Hat ein Schritt eine Bedingung und einen Zweck, steht zuerst die Bedingung, dann der Zweck,
+dann der Befehl. Die Bedingung entscheidet, ob der Schritt überhaupt gilt.
+
+Gut: "Wenn der Upload scheitert und du die Teildatei behalten willst, kopiere sie vor dem
+nächsten Versuch nach `/tmp`."
 
 Gib jeder Prozedur eine Überschrift und formuliere benachbarte Prozeduren gleich
 ("Programm beenden", "Programm neu starten", "Programm deinstallieren"). Ein einleitender Satz

@@ -1,5 +1,18 @@
 # Reader comprehension: text that can be followed on the first read
 
+## Contents
+
+- [1. Lead with the claim](#1-lead-with-the-claim)
+- [2. Keep one subject in view](#2-keep-one-subject-in-view)
+- [3. Say how one statement follows from the last](#3-say-how-one-statement-follows-from-the-last)
+- [4. Use real subjects and real verbs](#4-use-real-subjects-and-real-verbs)
+- [5. Use an image only when the mapping is obvious](#5-use-an-image-only-when-the-mapping-is-obvious)
+- [6. Let the thought set the sentence boundary](#6-let-the-thought-set-the-sentence-boundary)
+- [7. Compression is not concision](#7-compression-is-not-concision)
+- [8. Do not invent facts to sound concrete](#8-do-not-invent-facts-to-sound-concrete)
+- [9. Reread once as the reader](#9-reread-once-as-the-reader)
+- [Sources](#sources)
+
 The other references in this skill reduce what a reader has to look up: one term per
 concept, short sentences, the message first. This one covers what remains when all of
 that is satisfied and a text is still hard to follow. The reader has to guess a
@@ -10,8 +23,10 @@ compared model output with human text and with paraphrases of the same content f
 that models favor constructions known to slow readers down, and a follow-up experiment
 traced part of the cause to length pressure in training. See "Sources" at the end.
 
-Apply this file to any text, including chat answers and commit messages. For German,
-load `reader-comprehension.de.md`.
+Apply this file to every text that this skill covers, including commit messages. For
+replies in the running conversation, only the rules that `SKILL.md`, section "Readable
+on the First Pass", states apply.
+For German, load `reader-comprehension.de.md`.
 
 ## 1. Lead with the claim
 
@@ -73,6 +88,8 @@ the release" make the reader decode a new word. Use the verb a colleague would e
 
 Established technical verbs are fine: "to log", "to cache", "to parse", "to deploy".
 
+For statements of behaviour, also name the trigger and the purpose: `statements.en.md`.
+
 ## 5. Use an image only when the mapping is obvious
 
 Know the literal meaning before you write the metaphor. Keep an analogy when the reader
@@ -101,15 +118,15 @@ fragments that depend on each other.
           returns an error to the caller. The queue is usually still full at that point,
           because the system is under load.
 
-The sentence-length limits from STE still apply (about 20 words for an instruction,
-about 25 elsewhere). They set a ceiling. They do not ask for a staccato of short
+The sentence-length limits from STE still apply (20 words or fewer for an instruction,
+25 words or fewer elsewhere, STE 5.1 and 6.3). They set a ceiling. They do not ask for a staccato of short
 sentences. Avoid a text where every fact is its own one-line reveal, and avoid a text
 where every sentence has the same length. One long sentence for one long thought is
 fine.
 
 Where the document mode allows it, take a position. An explanation weighs trade-offs and
-says which one wins. A reference stays dry (see plain-language, "Pick the document
-type").
+says which one wins. A reference stays dry (see [document kinds](document-kinds.en.md),
+"The four kinds").
 
 ## 7. Compression is not concision
 

@@ -1,5 +1,58 @@
 # Vereinfachtes Technisches Deutsch (nach ASD-STE100)
 
+## Contents
+
+- [1. Terminologie](#1-terminologie)
+  - [Verwende einen Begriff pro Konzept (abgeleitet von STE 1.11)](#verwende-einen-begriff-pro-konzept-abgeleitet-von-ste-111)
+  - [Führe ein Projektglossar als kontrolliertes Wörterbuch (abgeleitet von STE 1.1 und 1.8)](#führe-ein-projektglossar-als-kontrolliertes-wörterbuch-abgeleitet-von-ste-11-und-18)
+  - [Nutze englische Fachbegriffe konsistent, ohne sie zwanghaft einzudeutschen (abgeleitet von STE 1.8 und 1.11)](#nutze-englische-fachbegriffe-konsistent-ohne-sie-zwanghaft-einzudeutschen-abgeleitet-von-ste-18-und-111)
+  - [Vermeide regionale Begriffe, Slang und Jargon (abgeleitet von STE 1.10)](#vermeide-regionale-begriffe-slang-und-jargon-abgeleitet-von-ste-110)
+  - [Wähle neue Begriffe kurz und verständlich (abgeleitet von STE 1.9)](#wähle-neue-begriffe-kurz-und-verständlich-abgeleitet-von-ste-19)
+- [2. Komposita und Wortketten](#2-komposita-und-wortketten)
+  - [Begrenze Komposita auf etwa drei Glieder (abgeleitet von STE 2.1)](#begrenze-komposita-auf-etwa-drei-glieder-abgeleitet-von-ste-21)
+  - [Kopple gemischte Komposita mit Bindestrichen durch (abgeleitet von STE 2.2 und 8.2)](#kopple-gemischte-komposita-mit-bindestrichen-durch-abgeleitet-von-ste-22-und-82)
+  - [Schreibe lange offizielle Namen einmal aus, dann nutze eine Kurzform (abgeleitet von STE 2.2)](#schreibe-lange-offizielle-namen-einmal-aus-dann-nutze-eine-kurzform-abgeleitet-von-ste-22)
+- [3. Verben](#3-verben)
+  - [Schreibe im Aktiv und im Präsens (abgeleitet von STE 3.2 und 3.6)](#schreibe-im-aktiv-und-im-präsens-abgeleitet-von-ste-32-und-36)
+  - [Verwende das Passiv nur in den Fällen aus `statements.de.md` (abgeleitet von STE 3.6)](#verwende-das-passiv-nur-in-den-fällen-aus-statementsdemd-abgeleitet-von-ste-36)
+  - [Löse Nominalstil in Verben auf (abgeleitet von STE 3.7)](#löse-nominalstil-in-verben-auf-abgeleitet-von-ste-37)
+  - [Vermeide Funktionsverbgefüge, wo ein einfaches Verb reicht (abgeleitet von STE 3.7)](#vermeide-funktionsverbgefüge-wo-ein-einfaches-verb-reicht-abgeleitet-von-ste-37)
+  - [Nutze Vergangenheitsformen nur für Vergangenes (abgeleitet von STE 3.2)](#nutze-vergangenheitsformen-nur-für-vergangenes-abgeleitet-von-ste-32)
+- [4. Sätze](#4-sätze)
+  - [Halte Sätze kurz (abgeleitet von STE 5.1 und 6.3)](#halte-sätze-kurz-abgeleitet-von-ste-51-und-63)
+  - [Löse Schachtelsätze auf (abgeleitet von STE 4.1)](#löse-schachtelsätze-auf-abgeleitet-von-ste-41)
+  - [Schreibe keine Auslassungen im Telegrammstil (abgeleitet von STE 4.2)](#schreibe-keine-auslassungen-im-telegrammstil-abgeleitet-von-ste-42)
+  - [Nutze vertikale Listen für komplexe Inhalte (abgeleitet von STE 4.3)](#nutze-vertikale-listen-für-komplexe-inhalte-abgeleitet-von-ste-43)
+  - [Setze Artikel (abgeleitet von STE 4.5)](#setze-artikel-abgeleitet-von-ste-45)
+  - [Schreibe dass-Sätze aus (abgeleitet von STE GR-1)](#schreibe-dass-sätze-aus-abgeleitet-von-ste-gr-1)
+  - [Schreibe konkret statt abstrakt (abgeleitet von STE 4.1)](#schreibe-konkret-statt-abstrakt-abgeleitet-von-ste-41)
+- [5. Anleitungen](#5-anleitungen)
+  - [Wähle einen Anweisungsstil und halte ihn durch (abgeleitet von STE 5.3 und 9.4)](#wähle-einen-anweisungsstil-und-halte-ihn-durch-abgeleitet-von-ste-53-und-94)
+  - [Schreibe einen Befehl pro Satz (abgeleitet von STE 5.2)](#schreibe-einen-befehl-pro-satz-abgeleitet-von-ste-52)
+  - [Stelle die Bedingung vor den Befehl (abgeleitet von STE 5.4)](#stelle-die-bedingung-vor-den-befehl-abgeleitet-von-ste-54)
+  - [Nutze Hinweise nur für Information, nie für Anweisungen (abgeleitet von STE 5.5)](#nutze-hinweise-nur-für-information-nie-für-anweisungen-abgeleitet-von-ste-55)
+- [6. Beschreibender Text](#6-beschreibender-text)
+  - [Gib Information schrittweise (abgeleitet von STE 6.1)](#gib-information-schrittweise-abgeleitet-von-ste-61)
+  - [Behandle ein Thema pro Absatz (abgeleitet von STE 6.5)](#behandle-ein-thema-pro-absatz-abgeleitet-von-ste-65)
+  - [Begrenze Absätze auf sechs Sätze (abgeleitet von STE 6.6)](#begrenze-absätze-auf-sechs-sätze-abgeleitet-von-ste-66)
+  - [Verzichte in Beschreibungen auf den Imperativ (abgeleitet von STE Abschnitt 6, Einleitung)](#verzichte-in-beschreibungen-auf-den-imperativ-abgeleitet-von-ste-abschnitt-6-einleitung)
+- [7. Warnhinweise](#7-warnhinweise)
+  - [Benenne die Risikostufe (abgeleitet von STE 7.1)](#benenne-die-risikostufe-abgeleitet-von-ste-71)
+  - [Beginne die Warnung mit Befehl oder Bedingung und erkläre die Folge (abgeleitet von STE 7.2 und 7.3)](#beginne-die-warnung-mit-befehl-oder-bedingung-und-erkläre-die-folge-abgeleitet-von-ste-72-und-73)
+  - [Platziere die Warnung vor der Anweisung (abgeleitet von STE 7.2 und 5.4)](#platziere-die-warnung-vor-der-anweisung-abgeleitet-von-ste-72-und-54)
+- [8. Zeichensetzung und Wortwahl](#8-zeichensetzung-und-wortwahl)
+  - [Vermeide das Semikolon (abgeleitet von STE 8.1)](#vermeide-das-semikolon-abgeleitet-von-ste-81)
+  - [Gib "dies", "das" und "diese" immer ein Bezugswort (abgeleitet von STE GR-3 und GR-4)](#gib-dies-das-und-diese-immer-ein-bezugswort-abgeleitet-von-ste-gr-3-und-gr-4)
+  - [Setze Abkürzungen sparsam ein (abgeleitet von STE GR-6)](#setze-abkürzungen-sparsam-ein-abgeleitet-von-ste-gr-6)
+  - [Achte auf falsche Freunde in DE/EN-Mischtexten (abgeleitet von STE GR-5)](#achte-auf-falsche-freunde-in-deen-mischtexten-abgeleitet-von-ste-gr-5)
+  - [Schreibe inklusiv (abgeleitet von STE GR-7)](#schreibe-inklusiv-abgeleitet-von-ste-gr-7)
+  - [Setze Einschränkungen und Bezüge so, dass sie nur eine Lesart zulassen (abgeleitet von Global English)](#setze-einschränkungen-und-bezüge-so-dass-sie-nur-eine-lesart-zulassen-abgeleitet-von-global-english)
+- [9. Konsistente Schreibpraxis](#9-konsistente-schreibpraxis)
+  - [Verwende für gleiche Aktionen die gleiche Formulierung (abgeleitet von STE 9.4)](#verwende-für-gleiche-aktionen-die-gleiche-formulierung-abgeleitet-von-ste-94)
+  - [Baue den Satz um, wenn eine Wortersetzung nicht reicht (abgeleitet von STE 9.1)](#baue-den-satz-um-wenn-eine-wortersetzung-nicht-reicht-abgeleitet-von-ste-91)
+  - [Prüfe Sätze mit "mit" auf Mehrdeutigkeit (abgeleitet von STE GR-2)](#prüfe-sätze-mit-mit-auf-mehrdeutigkeit-abgeleitet-von-ste-gr-2)
+  - [Halte den Stil im ganzen Dokument durch (abgeleitet von STE 9.4)](#halte-den-stil-im-ganzen-dokument-durch-abgeleitet-von-ste-94)
+
 Diese Referenz überträgt die Schreibprinzipien des ASD-STE100 (Simplified Technical English, Issue 9) auf deutsche IT-Texte. Lade sie, wenn du auf Deutsch Jira-Tickets, PR-Beschreibungen, Review-Kommentare, Runbooks, READMEs oder Architektur-Doku schreibst oder überarbeitest.
 
 Quelle und Abgrenzung: Adaptiert für IT-Texte von "ASD-STE100 Simplified Technical English", Issue 9 (2025), herausgegeben von der Aerospace, Security and Defence Industries Association of Europe (ASD). Der Standard regelt kontrolliertes Englisch. Diese Datei überträgt seine Prinzipien frei auf das Deutsche. Sie übernimmt keinen Wortlaut aus dem Standard und ersetzt ihn nicht.
@@ -82,15 +135,17 @@ Schlecht (PR-Beschreibung): "Es wurde eine Validierung der Eingaben ergänzt, un
 
 Gut: "Dieser PR ergänzt eine Eingabevalidierung und passt die Tests an."
 
-### Verwende das Passiv nur, wenn der Akteur unbekannt oder unwichtig ist (abgeleitet von STE 3.6)
+### Verwende das Passiv nur in den Fällen aus `statements.de.md` (abgeleitet von STE 3.6)
 
-Ein Passivsatz ist erlaubt, wenn niemand wissen muss, wer handelt. Sobald der Akteur zählt, nenne ihn. STE selbst erlaubt das Passiv nur, wenn der Akteur unbekannt ist. Diese Adaption lässt es auch zu, wenn der Akteur unwichtig ist.
+Ein Passivsatz ist nur in den Fällen erlaubt, die `statements.de.md`, Abschnitt 3, aufzählt. In allen anderen Fällen nenne den Akteur. STE selbst erlaubt das Passiv nur, wenn der Akteur unbekannt ist.
 
 Erlaubt (README): "Die Konfiguration wird beim Start eingelesen."
 
 Schlecht (Incident-Bericht): "Das Feature-Flag wurde am Freitag aktiviert." (Wer hat es aktiviert? Das ist hier die zentrale Information.)
 
 Gut: "Das On-Call-Team aktivierte das Feature-Flag am Freitag."
+
+Akteur mit Auslöser und Zweck: `statements.de.md`.
 
 ### Löse Nominalstil in Verben auf (abgeleitet von STE 3.7)
 
@@ -180,7 +235,7 @@ Gut: "Die p95-Latenz von GET /orders bleibt unter 300 ms bei 100 Anfragen pro Se
 
 ## 5. Anleitungen
 
-Gilt für Runbooks, How-tos, Repro-Schritte und Testanleitungen in PRs.
+Gilt für Runbooks, How-tos, Repro-Schritte, Testanleitungen in PRs und die Abschnitte einer README zu Installation und Schnellstart. Ordne ein gemischtes Dokument abschnittsweise zu, nicht als ganze Datei.
 
 ### Wähle einen Anweisungsstil und halte ihn durch (abgeleitet von STE 5.3 und 9.4)
 
@@ -218,7 +273,7 @@ Gut: "4. Führe nach der Migration ein Backup aus: backup.sh --full. Hinweis: Di
 
 ## 6. Beschreibender Text
 
-Gilt für READMEs, Architektur-Doku und Kontextabschnitte in Tickets.
+Gilt für die beschreibenden Abschnitte einer README, Architektur-Doku und Kontextabschnitte in Tickets. Ein README-Abschnitt, der dem Leser sagt, was er tun soll, folgt §5.
 
 ### Gib Information schrittweise (abgeleitet von STE 6.1)
 

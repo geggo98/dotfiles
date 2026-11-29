@@ -83,7 +83,8 @@ A message you send is read by people. Compose it with
 `Skill(technical-writing)`: main point first, short, in the language the channel
 already uses. An Opus- or Sol-class model drafts it; on any other model,
 delegate the draft with a short brief (see "Which Model Writes" in
-`technical-writing`) and send the returned text unchanged.
+`technical-writing`) and send the final draft unchanged, after the fact check and
+the review.
 
 ## Common Tasks
 

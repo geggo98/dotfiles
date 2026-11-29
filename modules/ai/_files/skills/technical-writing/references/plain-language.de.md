@@ -1,5 +1,39 @@
 # Klartext für deutsche IT-Texte (nach ISO 24495-1)
 
+## Contents
+
+- [Prinzip 1: Relevant (ISO 5.1)](#prinzip-1-relevant-iso-51)
+  - [Identifiziere die Leser (ISO 5.1.2)](#identifiziere-die-leser-iso-512)
+  - [Identifiziere den Lesezweck (ISO 5.1.3)](#identifiziere-den-lesezweck-iso-513)
+  - [Identifiziere den Lesekontext (ISO 5.1.4)](#identifiziere-den-lesekontext-iso-514)
+  - [Wähle den passenden Dokumenttyp (ISO 5.1.5)](#wähle-den-passenden-dokumenttyp-iso-515)
+  - [Wähle nur Inhalte aus, die Leser brauchen (ISO 5.1.6)](#wähle-nur-inhalte-aus-die-leser-brauchen-iso-516)
+  - [Wähle Inhalte ehrlich aus (ISO 5.1.6 f)](#wähle-inhalte-ehrlich-aus-iso-516-f)
+- [Prinzip 2: Auffindbar (ISO 5.2)](#prinzip-2-auffindbar-iso-52)
+  - [Die wichtigste Botschaft zuerst: TL;DR (ISO 5.2.2 a)](#die-wichtigste-botschaft-zuerst-tldr-iso-522-a)
+  - [Gruppiere zusammengehörige Informationen (ISO 5.2.2)](#gruppiere-zusammengehörige-informationen-iso-522)
+  - [Ordne Prozeduren chronologisch (ISO 5.2.2 c)](#ordne-prozeduren-chronologisch-iso-522-c)
+  - [Stelle Warnungen vor die Anweisung (ISO 5.2.2 e)](#stelle-warnungen-vor-die-anweisung-iso-522-e)
+  - [Nutze Informationsdesign (ISO 5.2.3)](#nutze-informationsdesign-iso-523)
+  - [Schreibe Überschriften, die den Inhalt vorhersagen (ISO 5.2.4)](#schreibe-überschriften-die-den-inhalt-vorhersagen-iso-524)
+  - [Halte Zusatzinformationen getrennt (ISO 5.2.5)](#halte-zusatzinformationen-getrennt-iso-525)
+- [Prinzip 3: Verständlich (ISO 5.3)](#prinzip-3-verständlich-iso-53)
+  - [Wähle vertraute Wörter (ISO 5.3.2)](#wähle-vertraute-wörter-iso-532)
+  - [Schreibe klare Sätze (ISO 5.3.3)](#schreibe-klare-sätze-iso-533)
+  - [Schreibe knappe Sätze (ISO 5.3.4)](#schreibe-knappe-sätze-iso-534)
+  - [Schreibe klare Absätze (ISO 5.3.5)](#schreibe-klare-absätze-iso-535)
+  - [Nutze Diagramme und Screenshots, wo sie helfen (ISO 5.3.6)](#nutze-diagramme-und-screenshots-wo-sie-helfen-iso-536)
+  - [Wahre einen respektvollen Ton (ISO 5.3.7)](#wahre-einen-respektvollen-ton-iso-537)
+  - [Halte den Text kohäsiv (ISO 5.3.8)](#halte-den-text-kohäsiv-iso-538)
+- [Prinzip 4: Nutzbar (ISO 5.4)](#prinzip-4-nutzbar-iso-54)
+  - [Lies vor dem Absenden aus Lesersicht gegen (ISO 5.4.2)](#lies-vor-dem-absenden-aus-lesersicht-gegen-iso-542)
+  - [Nimm Rückfragen als Messwert (ISO 5.4.3)](#nimm-rückfragen-als-messwert-iso-543)
+  - [Verbessere Vorlagen anhand der tatsächlichen Nutzung (ISO 5.4.4)](#verbessere-vorlagen-anhand-der-tatsächlichen-nutzung-iso-544)
+- [Checkliste](#checkliste)
+  - [Jira-Ticket](#jira-ticket)
+  - [PR-Beschreibung](#pr-beschreibung)
+  - [Review-Kommentar](#review-kommentar)
+
 Diese Referenz überträgt die vier Prinzipien der Plain-Language-Norm ISO 24495-1:2023
 auf deutsche IT-Texte: Jira-Tickets, PR-Beschreibungen, Review-Kommentare, Runbooks,
 READMEs und Fehlermeldungen. Lade sie beim Schreiben oder Überarbeiten solcher Texte.
@@ -80,27 +114,9 @@ gehört in ein ADR, nicht in einen PR-Kommentar; eine API-Einschränkung in die
 Referenzdoku, nicht nur in einen Slack-Thread. Wähle den Ort, an dem der Leser
 später sucht.
 
-Für Dokumentation wähle den Modus, bevor du schreibst, und halte pro Dokument einen Modus
-(Diátaxis-Rahmenwerk). Zwei Fragen entscheiden: Dient der Inhalt dem Handeln oder dem
-Verstehen? Will der Leser lernen oder Arbeit erledigen?
-
-| | Lernen | Arbeiten |
-|---|---|---|
-| Handeln | Tutorial | Anleitung (How-to) |
-| Verstehen | Erklärung | Referenz |
-
-- Tutorial: Der Leser baut etwas und hat Erfolg. Sage, was er bauen wird, zeige nach jedem
-  Schritt die erwartete Ausgabe, und kürze Erklärung auf einen Halbsatz und einen Link.
-- Anleitung: Schritte zu einem Ziel, das der Leser schon hat. Benenne sie nach der Aufgabe
-  ("Signaturschlüssel rotieren"). Setze Kompetenz voraus, erlaube Verzweigungen ("Wenn du X
-  nutzt, mach Y") und lass Hintergrund weg.
-- Referenz: Fakten zum Nachschlagen. Beschreibe nur. Nenne Optionen, Grenzen und Fehler ohne
-  Abschwächung, und spiegele die Struktur des Beschriebenen.
-- Erklärung: warum es so gebaut ist. Ein abgegrenztes Thema mit Kontext, Randbedingungen und
-  Alternativen. Nur dieser Modus darf eine Position vertreten.
-
-Mische die Modi nicht. Eine Referenztabelle im Tutorial unterbricht den Lernenden. Ratschläge
-in einer Referenz verwischen, was Tatsache ist. Teile das Dokument und verlinke die Teile.
+Innerhalb eines Dokuments wähle eine Textart (Diátaxis) für den ganzen Text oder je
+Kapitel. Regel, die vier Arten, die Artefakttabelle und die Fragen zur Einordnung
+eines Kapitels stehen in [Textarten](document-kinds.de.md).
 
 ### Wähle nur Inhalte aus, die Leser brauchen (ISO 5.1.6)
 
@@ -269,8 +285,8 @@ Schlecht:
 > dass der bisherige Prozess einer Überarbeitung unterzogen werden musste.
 
 Besser:
-> Wir nutzen die Anpassung für die Umstellung, weil der bisherige Prozess
-> überarbeitet werden musste.
+> Für die Umstellung auf das neue Rechnungsformat nutzen wir den angepassten
+> Export, weil wir den bisherigen Exportprozess überarbeiten mussten.
 
 ### Schreibe klare Sätze (ISO 5.3.3)
 
@@ -295,8 +311,8 @@ Schlecht:
 > kann, führt zu einer Session-Invalidierung.
 
 Besser:
-> Loggt sich ein bereits eingeloggter Nutzer erneut ein (zum Beispiel in einem
-> zweiten Tab), wird seine Session invalidiert.
+> Fehler: Loggt sich ein bereits eingeloggter Nutzer erneut ein (zum Beispiel in
+> einem zweiten Tab), invalidiert der Login-Dienst seine Session.
 
 ### Schreibe klare Absätze (ISO 5.3.5)
 
@@ -354,8 +370,8 @@ Schlecht (drei Begriffe, ein Konzept):
 > Bestellung gültig, wird sie gespeichert.
 
 Besser:
-> Der Auftrag wird angelegt. Danach prüft der Service den Auftrag. Ist er
-> gültig, wird er gespeichert.
+> Der Kunde legt den Auftrag an. Danach prüft der Service den Auftrag. Ist der
+> Auftrag gültig, speichert der Service ihn.
 
 ## Prinzip 4: Nutzbar (ISO 5.4)
 

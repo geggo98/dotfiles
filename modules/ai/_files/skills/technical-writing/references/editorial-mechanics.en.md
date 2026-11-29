@@ -1,5 +1,20 @@
 # Editorial mechanics for English IT writing
 
+## Contents
+
+- [1. Commas](#1-commas)
+- [2. Hyphens](#2-hyphens)
+- [3. Slashes](#3-slashes)
+- [4. Em dashes](#4-em-dashes)
+- [5. Headings: capitalization](#5-headings-capitalization)
+- [6. Lists](#6-lists)
+- [7. Procedures: numbering and step boundaries](#7-procedures-numbering-and-step-boundaries)
+- [8. Articles: `a` or `an` by sound](#8-articles-a-or-an-by-sound)
+- [9. Acronyms you use only once](#9-acronyms-you-use-only-once)
+- [10. Examples must be correct and tested](#10-examples-must-be-correct-and-tested)
+- [11. Third-party names, and naming the synonyms once](#11-third-party-names-and-naming-the-synonyms-once)
+- [12. Deliberately not adopted](#12-deliberately-not-adopted)
+
 The other references in this skill govern what you say and how you structure it.
 This one governs the typography underneath: commas, hyphens, slashes, dashes, heading case,
 list and procedure formatting, and article choice. None of it is covered by ASD-STE100 or
@@ -239,6 +254,12 @@ without parsing it. This is the purpose-shaped twin of STE 5.4, which puts the c
     Bad:  Click File > New > Document to start a new document.
     Good: To start a new document, click File > New > Document.
 
+When a step has both a condition and a purpose, put the condition first, then the
+purpose, then the command. The condition decides whether the step applies at all.
+
+    Good: If the upload fails, to keep the partial file, copy it to `/tmp` before
+          you retry.
+
 Give each procedure a heading, and phrase sibling procedures the same way. An introductory
 sentence may precede the steps, but it must add context rather than restate the heading.
 
@@ -330,7 +351,7 @@ exception for Conventional Commits subject lines. Other guides permit common con
 forbid only noun-verb ones. This skill keeps the stricter rule, because it also serves
 translation and non-native readers.
 
-**`data` as a singular noun.** `SKILL.md` treats `data` as plural: "These data show", not "This
+**`data` as a singular noun.** [Strunk rules and quantities](strunk-and-quantities.md) treats `data` as plural: "These data show", not "This
 data shows". Both are defensible in current usage; the point is that one of them is chosen and
 held.
 
@@ -359,10 +380,12 @@ including en dashes and hyphens used as dashes, and allows only periods and comm
 keeps section 4: LLM text overuses the em dash, but a sparing, correctly set one is not an
 error. The frequency cap in `anti-tropes-instruction.md` is the control, not a ban.
 
-**Straight quotation marks only.** `unslop` rejects curly quotes as an AI marker. In English
-prose, either style is acceptable if used consistently within one medium. Code and Markdown
-sources use straight quotes because the format needs them. In German the choice follows the
-medium, see `editorial-mechanics.de.md` section 5.
+**Straight quotation marks only.** `unslop` rejects curly quotes as an AI marker. In English,
+as in German (`editorial-mechanics.de.md` section 5), the choice follows the medium. Use
+straight quotes in everything that someone copies as characters: Markdown sources, code,
+identifiers, paths, commit messages, Jira tickets, pull request descriptions, and review
+comments. Curly quotes are acceptable only in a typeset document that nobody copies from,
+such as a published manual or a PDF, and then consistently.
 
 **Tabs for indentation in code snippets.** A repository-specific rule of the pstack plugin.
 Indentation belongs to the project's formatter, not to this skill.

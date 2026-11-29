@@ -1,5 +1,40 @@
 # Plain Language for IT Texts
 
+## Contents
+
+- [Principle 1: Readers get what they need (ISO 5.1)](#principle-1-readers-get-what-they-need-iso-51)
+  - [Identify the readers (ISO 5.1.2)](#identify-the-readers-iso-512)
+  - [Identify the readers' purpose (ISO 5.1.3)](#identify-the-readers-purpose-iso-513)
+  - [Identify the reading context (ISO 5.1.4)](#identify-the-reading-context-iso-514)
+  - [Pick the document type that fits (ISO 5.1.5)](#pick-the-document-type-that-fits-iso-515)
+  - [Select only content readers need (ISO 5.1.6 a-e)](#select-only-content-readers-need-iso-516-a-e)
+  - [Select content ethically (ISO 5.1.6 f)](#select-content-ethically-iso-516-f)
+- [Principle 2: Readers can easily find what they need (ISO 5.2)](#principle-2-readers-can-easily-find-what-they-need-iso-52)
+  - [Lead with the most important message (ISO 5.2.2 a)](#lead-with-the-most-important-message-iso-522-a)
+  - [Group related information, build on the known (ISO 5.2.2, 5.2.2 b)](#group-related-information-build-on-the-known-iso-522-522-b)
+  - [Order procedures chronologically (ISO 5.2.2 c)](#order-procedures-chronologically-iso-522-c)
+  - [Put what most readers need first (ISO 5.2.2 d)](#put-what-most-readers-need-first-iso-522-d)
+  - [Place warnings before the instructions they guard (ISO 5.2.2 e)](#place-warnings-before-the-instructions-they-guard-iso-522-e)
+  - [Use information design: prominence, proximity, similarity (ISO 5.2.3)](#use-information-design-prominence-proximity-similarity-iso-523)
+  - [Write headings that predict content (ISO 5.2.4)](#write-headings-that-predict-content-iso-524)
+  - [Move supplementary material out of the main flow (ISO 5.2.5)](#move-supplementary-material-out-of-the-main-flow-iso-525)
+- [Principle 3: Readers can easily understand what they find (ISO 5.3)](#principle-3-readers-can-easily-understand-what-they-find-iso-53)
+  - [Choose familiar words, expand unfamiliar acronyms (ISO 5.3.2)](#choose-familiar-words-expand-unfamiliar-acronyms-iso-532)
+  - [Write clear sentences (ISO 5.3.3)](#write-clear-sentences-iso-533)
+  - [Write concise sentences (ISO 5.3.4)](#write-concise-sentences-iso-534)
+  - [Write clear, concise paragraphs (ISO 5.3.5)](#write-clear-concise-paragraphs-iso-535)
+  - [Use images, diagrams, and tables where they beat prose (ISO 5.3.6)](#use-images-diagrams-and-tables-where-they-beat-prose-iso-536)
+  - [Project a respectful tone (ISO 5.3.7)](#project-a-respectful-tone-iso-537)
+  - [Keep the text cohesive: one term per concept (ISO 5.3.8)](#keep-the-text-cohesive-one-term-per-concept-iso-538)
+- [Principle 4: Readers can easily use the information (ISO 5.4)](#principle-4-readers-can-easily-use-the-information-iso-54)
+  - [Reread as the reader before submitting (ISO 5.4.2)](#reread-as-the-reader-before-submitting-iso-542)
+  - [Treat reader questions as test failures (ISO 5.4.3)](#treat-reader-questions-as-test-failures-iso-543)
+  - [Keep improving templates and docs from real use (ISO 5.4.4)](#keep-improving-templates-and-docs-from-real-use-iso-544)
+- [Checklist](#checklist)
+  - [Jira ticket](#jira-ticket)
+  - [PR description](#pr-description)
+  - [Review comment](#review-comment)
+
 This reference applies the four plain-language principles of ISO 24495-1:2023 to
 everyday IT writing: Jira tickets, PR descriptions, review comments, runbooks,
 READMEs, and error messages. Load it before writing or reviewing any of those.
@@ -45,9 +80,10 @@ Bad (bug ticket):
 > Login is broken again for some users.
 
 Good:
-> Login fails with HTTP 500 for SSO users since release 2026-08-03.
-> Reproduce: 1. Log out. 2. Choose "Company SSO". 3. The error appears after
-> the IdP redirect. Non-SSO login works.
+> Since release 2026-08-03, login fails with HTTP 500 for users who sign in
+> through single sign-on (SSO).
+> Reproduce: 1. Log out. 2. Choose "Company SSO". 3. The error appears when the
+> company login page redirects back to us. Login with a password works.
 
 ### Identify the reading context (ISO 5.1.4)
 
@@ -72,30 +108,12 @@ the docs, not in a Slack thread or a comment on a closed PR. A 40-line
 
 Bad: explaining the new retry policy in a reply on a merged PR.
 
-Good: add it to `docs/runbooks/payments.md`, link that from the reply, and
-file a ticket for the open question.
+Good: record the decision in an ADR, such as `docs/adr/0012-payment-retries.md`,
+link that from the reply, and file a ticket for the open question.
 
-For documentation, pick the mode before you write, and keep one mode per document
-(the Diátaxis framework). Two questions decide it. Does the content support action or
-understanding? Does the reader want to learn or to get work done?
-
-| | Learning | Working |
-|---|---|---|
-| Action | Tutorial | How-to guide |
-| Understanding | Explanation | Reference |
-
-- Tutorial: the reader builds something and succeeds. Say what they will build, show
-  the expected output after each step, and cut explanation to a clause and a link.
-- How-to guide: steps to a goal the reader already has. Name it by the task ("How to
-  rotate the signing key"). Assume competence, allow forks ("If you use X, do Y"),
-  and leave out background.
-- Reference: facts for lookup. Describe only. State options, limits, and errors
-  without hedging, and mirror the structure of the thing described.
-- Explanation: why it is built this way. One bounded topic, with context, constraints,
-  and alternatives. This is the only mode that may argue a position.
-
-Do not mix modes. A reference table inside a tutorial interrupts the learner. Advice
-inside a reference blurs what is fact. Split the document and link the parts.
+Inside a document, choose one kind of text (Diátaxis) for the whole text or for
+each chapter. The rule, the four kinds, the artifact table and the questions to
+classify a chapter are in [document kinds](document-kinds.en.md).
 
 ### Select only content readers need (ISO 5.1.6 a-e)
 
@@ -122,7 +140,8 @@ Bad (PR description, while line amounts actually round differently now):
 
 Good:
 > Refactor of the billing module. One behavior change: line amounts now round
-> half-up instead of half-even. Invoices before 2026 are not backfilled.
+> half-up instead of half-even, for invoices created after this PR is deployed.
+> Invoices created before the deploy keep their amounts.
 > Known limitation: the PDF export still shows the old rounding.
 
 ---
@@ -136,7 +155,9 @@ or gives up (ISO 5.2.1).
 
 Put the core message where every reader sees it: at the top. This is the
 TL;DR rule. Jira tickets, PR descriptions, and review comments start with a
-TL;DR of one to three sentences: problem, impact, ask. Details follow below.
+TL;DR of one to three sentences, outcome or request first. Details follow below.
+A review comment of one to three sentences is its own TL;DR and needs no label.
+A severity prefix such as "nit:" still comes first.
 
 Bad (PR description opening):
 > Some background first. Our deployment pipeline has grown over the years and
@@ -212,15 +233,19 @@ Bad (runbook prose):
 > and afterwards set REPLICAS to 4 in values.yaml and re-deploy
 
 Good:
-> Check pod status; all pods must show `Running`:
+> 1. Check pod status; all pods must show `Running`:
 >
-> ```
-> kubectl get pods -n payments
-> ```
+>    ```
+>    kubectl get pods -n payments
+>    ```
 >
-> | Setting    | File          | Value |
-> |------------|---------------|-------|
-> | `REPLICAS` | `values.yaml` | `4`   |
+> 2. Set this value, so that the service keeps two pods per zone in two zones:
+>
+>    | Setting    | File          | Value |
+>    |------------|---------------|-------|
+>    | `REPLICAS` | `values.yaml` | `4`   |
+>
+> 3. Re-deploy the service.
 
 ### Write headings that predict content (ISO 5.2.4)
 
@@ -276,7 +301,7 @@ Bad:
 > rollout, which had been performed in staging, was completed.
 
 Good:
-> The team verified the rollout in staging. We then removed the flag.
+> When we have verified the rollout in staging, we remove the flag.
 
 ### Write concise sentences (ISO 5.3.4)
 
@@ -396,7 +421,7 @@ question with yes before submitting; every no marks a rewrite.
 
 ### Jira ticket
 
-1. Does the first paragraph give a 1-3 sentence TL;DR: problem, impact, ask?
+1. Does the first paragraph give a 1-3 sentence TL;DR: the request first, then problem and impact?
 2. Does the title state the specific problem, not just the component?
 3. Can the assignee reproduce the bug from the steps alone, without asking?
 4. Is the impact stated: who is affected, how badly, since when?

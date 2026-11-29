@@ -1,5 +1,18 @@
 # Simplified Technical English for IT Writing
 
+## Contents
+
+- [1. Words (STE 1.1-1.14)](#1-words-ste-11-114)
+- [2. Multi-word nouns (STE 2.1-2.2)](#2-multi-word-nouns-ste-21-22)
+- [3. Verbs (STE 3.1-3.7)](#3-verbs-ste-31-37)
+- [4. Sentences (STE 4.1-4.5)](#4-sentences-ste-41-45)
+- [5. Procedures: runbooks, how-tos, repro steps, test instructions (STE 5.1-5.5)](#5-procedures-runbooks-how-tos-repro-steps-test-instructions-ste-51-55)
+- [6. Description: READMEs, architecture docs, ticket context (STE 6.1-6.6)](#6-description-readmes-architecture-docs-ticket-context-ste-61-66)
+- [7. Warnings: destructive commands, breaking changes, data loss (STE 7.1-7.3)](#7-warnings-destructive-commands-breaking-changes-data-loss-ste-71-73)
+- [8. Punctuation and word count (STE 8.1-8.7)](#8-punctuation-and-word-count-ste-81-87)
+- [9. Writing practices (STE 9.1-9.4, GR-1 to GR-13)](#9-writing-practices-ste-91-94-gr-1-to-gr-13)
+  - [General recommendations](#general-recommendations)
+
 This reference adapts the writing rules of ASD-STE100 Simplified Technical English to English IT texts: runbooks, READMEs, PR descriptions, tickets, review comments, commit bodies, and error messages. Load it when you write or review such texts and want checkable rules instead of taste.
 
 Attribution: adapted from ASD-STE100 Simplified Technical English, Issue 9 (2025-01-15), published by the Aerospace, Security and Defence Industries Association of Europe (ASD). This file is an adaptation for IT writing, not a reproduction of the standard. The rule numbers cite the standard. The wording and all examples are original.
@@ -103,13 +116,15 @@ Use "-ing" forms only inside fixed names and modifiers (STE 3.5). "Logging pipel
     Bad:  Users hitting the endpoint while being throttled are seeing 429 errors.
     Good: When the rate limiter throttles a user, the endpoint returns a 429 error.
 
-Write in the active voice (STE 3.6). In descriptive text, use the passive only when the agent is unknown. The active voice forces you to name the actor, which is exactly the information incident reports and reviews need.
+Write in the active voice (STE 3.6). In descriptive text, use the passive only in the cases that `statements.en.md`, section 3, lists. STE 3.6 itself allows it only when the agent is unknown. The active voice forces you to name the actor, which is exactly the information incident reports and reviews need.
 
     Bad:  The config file was overwritten during the release.
     Good: The release script overwrote the config file.
 
     Permitted passive (agent unknown):
     "Between 14:02 and 14:05, the row was deleted. The audit log shows no writer."
+
+Actor together with trigger and purpose: `statements.en.md`.
 
 Use a verb for an action, not a nominalization (STE 3.7). Nominalizations hide the action and add filler verbs.
 
@@ -154,7 +169,7 @@ Skip the article before a noun with an identifier, because the pair is a proper 
 
 ## 5. Procedures: runbooks, how-tos, repro steps, test instructions (STE 5.1-5.5)
 
-These rules apply to any text that tells the reader what to do: runbooks, how-to guides, bug reproduction steps, and the "how to test" section of a PR description.
+These rules apply to any text that tells the reader what to do: runbooks, how-to guides, bug reproduction steps, the "how to test" section of a PR description, and the install and quick-start sections of a README. Classify a mixed document by section, not by file.
 
 Keep each sentence at 20 words or fewer (STE 5.1). Warnings and cautions must obey this limit too. Section 8 defines how to count.
 
@@ -196,7 +211,7 @@ Notes give information, never instructions (STE 5.5). A reader can skip every no
 
 ## 6. Description: READMEs, architecture docs, ticket context (STE 6.1-6.6)
 
-These rules apply to text that explains how something works: READMEs, architecture and design docs, and the context section of a ticket. Descriptive text never uses the imperative.
+These rules apply to text that explains how something works: the descriptive sections of a README, architecture and design docs, and the context section of a ticket. Descriptive text never uses the imperative. A README section that tells the reader what to do follows section 5.
 
 Give information gradually, one subject per sentence (STE 6.1). A sentence that nests three facts makes the reader parse instead of read.
 

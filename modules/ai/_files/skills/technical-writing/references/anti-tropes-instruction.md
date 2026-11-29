@@ -289,7 +289,7 @@ Don't begin every bullet with a bolded phrase. If you need bullets, let the cont
 
 ### Unicode Decoration
 
-Don't use unicode arrows (→), curly quotes, or other characters that require special input. Use plain text equivalents (->), straight quotes, and standard punctuation.
+Don't use unicode arrows (→), curly quotes, or other characters that require special input. In prose, replace an arrow with the verb it stands for (see "Over-Compression" below). Keep "->" only in a lookup list or a mapping. Use straight quotes and standard punctuation.
 
 **Avoid:**
 - "Input → Processing → Output"

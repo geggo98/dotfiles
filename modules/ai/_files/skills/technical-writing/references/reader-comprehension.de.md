@@ -1,5 +1,18 @@
 # Verständlichkeit beim ersten Lesen (deutsche IT-Texte)
 
+## Contents
+
+- [1. Beginne mit der Aussage](#1-beginne-mit-der-aussage)
+- [2. Halte ein Subjekt im Blick](#2-halte-ein-subjekt-im-blick)
+- [3. Sage, wie das eine aus dem anderen folgt](#3-sage-wie-das-eine-aus-dem-anderen-folgt)
+- [4. Nutze echte Subjekte und echte Verben](#4-nutze-echte-subjekte-und-echte-verben)
+- [5. Setze ein Bild nur ein, wenn die Zuordnung offensichtlich ist](#5-setze-ein-bild-nur-ein-wenn-die-zuordnung-offensichtlich-ist)
+- [6. Lass den Gedanken die Satzgrenze setzen](#6-lass-den-gedanken-die-satzgrenze-setzen)
+- [7. Verdichtung ist keine Kürze](#7-verdichtung-ist-keine-kürze)
+- [8. Erfinde keine Fakten, um konkret zu klingen](#8-erfinde-keine-fakten-um-konkret-zu-klingen)
+- [9. Lies einmal als Leser gegen](#9-lies-einmal-als-leser-gegen)
+- [Quellen](#quellen)
+
 Die übrigen Referenzen dieses Skills verringern, was der Leser nachschlagen muss: ein Begriff
 pro Konzept, kurze Sätze, die Kernaussage zuerst. Diese hier behandelt den Rest. Ein Text kann
 alles davon erfüllen und trotzdem schwer zu folgen sein, weil der Leser einen Bezug raten, einen
@@ -78,6 +91,8 @@ erwartet: "den Release in den Kalender eintragen", "das Ticket in Jira anlegen".
 Etablierte Fachverben sind in Ordnung ("loggen", "cachen", "parsen", "deployen"). Setze sie
 konsistent ein (STE-DE §1).
 
+Für Aussagen über Verhalten nenne auch Auslöser und Zweck: `statements.de.md`.
+
 ## 5. Setze ein Bild nur ein, wenn die Zuordnung offensichtlich ist
 
 Kenne die wörtliche Bedeutung, bevor du die Metapher schreibst. Behalte eine Analogie, wenn der
@@ -102,14 +117,14 @@ Schlecht: "Dreimal gescheitert. Dieselbe Ursache. Timeout zu niedrig."
 
 Gut: "Der Job ist dreimal aus demselben Grund gescheitert: Der Timeout war zu niedrig."
 
-Die Satzlängen aus STE-DE §4 gelten weiter (etwa 20 Wörter für eine Anweisung, etwa 25 sonst).
+Die Satzlängen aus STE-DE §4 gelten weiter (höchstens 20 Wörter für eine Anweisung, höchstens 25 sonst).
 Sie sind eine Obergrenze. Sie verlangen kein Stakkato aus Kurzsätzen. Vermeide einen Text, in
 dem jede Tatsache eine eigene Pointe in einer Zeile ist, und einen, in dem alle Sätze gleich
 lang sind. Ein langer Satz für einen langen Gedanken ist in Ordnung.
 
 Wo der Dokumenttyp es erlaubt, beziehe Stellung. Eine Erklärung wägt Kompromisse ab und sagt,
-welcher gewinnt. Eine Referenz bleibt trocken (siehe `plain-language.de.md`, "Wähle den
-passenden Dokumenttyp").
+welcher gewinnt. Eine Referenz bleibt trocken (siehe [Textarten](document-kinds.de.md),
+"Die vier Arten").
 
 ## 7. Verdichtung ist keine Kürze
 
