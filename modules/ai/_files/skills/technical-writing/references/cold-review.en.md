@@ -42,8 +42,8 @@ Not reviewed:
 - replies in the running conversation, because the reader holds the context;
 - transient agent text (briefs, intermediate results, JSON) and commit messages,
   because nobody relies on them unchecked (inference);
-- code comments and docstrings, because the code next to them carries the context
-  (`SKILL.md`, section "Which Model Writes").
+- code comments, docstrings, and log and exception messages for maintainers, because
+  the code next to them carries the context (`SKILL.md`, section "Which Model Writes").
 
 **Number of reviewers:** three agents, one per role, for an ADR, README, runbook, skill
 or rule, and for any text longer than about a page; any other text gets one agent with
@@ -52,6 +52,9 @@ all three checklists.
 The boundary of about a page is the owner's decision of 2026-11-29; no measurement
 sets it. That one page is what one agent can still hold with all checklists is an
 inference.
+
+For a set of files, such as a skill with references, the text is each changed file as
+a whole; the other files of the set are co-located documents for the brief.
 
 ## 2. Precheck without a model
 
@@ -80,9 +83,13 @@ on that file.
 
 Check the exit code, not only the output. Exit 2 also prints nothing, and an empty
 output then means "nothing was checked", not "clean" (global rule `filter-validation.md`).
-If the precheck cannot run (exit 2, no `uv`), say so at the top of the result.
+Exit 2 from a wrong call or an unreadable file: correct the call and run the precheck
+again. If the precheck cannot run at all (no `uv`), run the rounds anyway and write
+`precheck not run: <reason>` at the top of the result.
 
 Fix each `high` finding or write down why it does not apply. Judge each `low` finding.
+If your model may not write the text, send the findings to the writer as in section 6,
+step 4. Write each reason why a finding does not apply into the result.
 Precheck findings do not count as a review round.
 
 The script is mechanical. It finds no meaning, no missing steps, and not whether the
@@ -114,17 +121,17 @@ No role plays a novice. Persona prompts make models perform almost perfectly ins
 like a beginner, so a "beginner" persona does not simulate the missing knowledge.
 
 Reviewers run on Opus; without an Anthropic model (Codex, opencode), on a Sol-class
-model (global rule `model-selection.md`); if neither is reachable, ask the user
-([delegation](delegation.md), section 4). Set `model` explicitly in every call, because
+model (global rule `model-selection.md`). Set `model` explicitly in every call, because
 an agent without it inherits the session model. In Codex, start each reviewer as a
 fresh sub-run, as in [delegation](delegation.md), section 7:
 
     codex exec -m <Sol-class model> -o REPORT - < BRIEF
 
-If you cannot start a fresh agent, hand the draft to the caller (the agent or user that
-started your run), which starts the reviewers. Without a caller, `unreviewed` is the
-first line of your result (your report or hand-over message, never the text itself),
-and you publish nothing.
+If you cannot start a fresh agent with a reviewer model, hand the draft to the caller
+(the agent or user that started your run), with `unreviewed` as the first line of your
+result (your report or hand-over message, never the text itself), and publish nothing.
+A caller that runs the rounds removes the marker; a user as caller may also choose a
+headless run ([delegation](delegation.md), section 4).
 
 **The reviewer brief holds:** the path of the current draft; the intended reader, which is the
 least-informed reader who must act on the text; where the co-located documents live
@@ -165,16 +172,17 @@ workflow script ([delegation](delegation.md), section 8) counts them.
   that the text does not answer.
 - `writer-only-knowledge`: assigned by the author, not by a reviewer. The paraphrase
   differs from the author's facts, so the text relies on knowledge only the writer had.
-- `mixed-diataxis`: a chapter mixes document types (for example a how-to step inside a
-  reference table) without a reason and a link.
+- `mixed-diataxis`: a chapter mixes kinds of text beyond what
+  [document kinds](document-kinds.en.md), Questions 5 to 7, allow (for example a how-to
+  step inside a reference table, Question 6).
 
 **C. Statements and consistency** (reviewer: consistency)
 
 - `non-causal-condition`: a condition that can only be decided with knowledge of the
   future ("when the user has entered the last digit").
 - `passive-no-actor`: a passive sentence whose actor the reader needs and cannot infer.
-  In a procedure, every step that hides who acts is `passive-no-actor`, `high`
-  (statements.en.md, "Actor, trigger, purpose check").
+  In a procedure, every step whose actor the reader cannot tell from the step itself is
+  `passive-no-actor`, `high` (statements.en.md, "Actor, trigger, purpose check").
 - `missing-trigger`: an action without the event or state that starts it.
 - `missing-purpose`: a rule or step without the reason the reader needs to apply it to
   a new case.
@@ -230,7 +238,8 @@ flags one reports it with severity `low` at most. The examples are invented.
   finish within two hours."
 - A passive whose actor is irrelevant to the reader or obvious: "The lock file is
   created in `/tmp`." This does not hold in a procedure, where the reader must know who
-  acts: in a procedure, every step that hides who acts is `passive-no-actor`, `high`.
+  acts: in a procedure, every step whose actor the reader cannot tell from the step
+  itself is `passive-no-actor`, `high`.
 - A statement that looks back: "The display shows the last digit entered."
 - A count that matches its list, and a defined term used the same way throughout: "The
   check has three steps:" followed by three steps.
@@ -244,8 +253,8 @@ break text that it did not touch.
 The author does these steps; reviewers only report.
 
 1. Collect the findings of all reviewers. Compare each reader-test paraphrase with your
-   facts. Each difference is `writer-only-knowledge`: move the knowledge into the text,
-   or decide that the reader does not need it and say so in the result.
+   facts. Each difference is a `writer-only-knowledge` finding: fix it in step 4, or
+   decide that the reader does not need it and say so in the result.
 2. Decide each finding: fix it, or reject it with a reason. A reviewer can be wrong, and
    assistants tend to agree with objections that are false. Reject on evidence, not to
    save work.
@@ -277,7 +286,12 @@ The author does these steps; reviewers only report.
    Each output line has `kind` (`number`, `hedge`, `quote`), `status` `missing`,
    `item`, `old_count`, `new_count`. Exit code 0: nothing lost. 1: items lost. 2: wrong
    call or unreadable file; standard output is then empty and the reason is on standard
-   error. Restore each missing item, or record why it was dropped on purpose.
+   error. If the author applied the fix, the author restores each missing item or
+   records why it was dropped on purpose; if the writer applied it, the author sends
+   the missing items back to the writer in the next brief. Then check by hand what
+   `--compare` does not see: dates, sources, the scope of a claim, other qualifiers,
+   and every claim that became more certain ([consistency](consistency.en.md), "Keep
+   qualifiers when rewriting").
 8. Apply the stop rules of section 7; if none applies, start the next round with new
    reviewers.
 
@@ -293,12 +307,18 @@ which has not (a non-causal condition otherwise).
 ## 7. Stop rules and the question to the user
 
 - **Done:** a round has no `blocking` or `high` finding apart from failed fixes (next
-  item). List the `low` findings in the result; they start no new round. A fix of a
-  `low` finding after the last round needs one more round.
-- **Failed fix:** a finding that a later round reports again (same category, same
-  passage) means that the fix failed. Stop work on that item and ask the user; without
-  a user, list the item as open at the top of the result. Keep working on the other
-  findings.
+  item). Low findings alone start no new round. The author may fix them only while a
+  round remains in the current block (rounds 3, 6, … with a user; round 6 without a
+  user); the fix then starts one more round. After the last round of the block, list
+  them in the result. While a failed fix is open, publish nothing: show the open
+  items to the user and publish after the user agrees; without a user, put them at the
+  top of the result.
+- **Failed fix:** a `blocking` or `high` finding that the author tried to fix and that
+  a later round reports again (same category, same passage) means that the fix failed.
+  Stop work on that item and ask the user; without a user, list the item as open at the
+  top of the result. Keep working on the other findings. A finding that the author
+  rejected with a reason and that comes back is neither open nor a failed fix; list it
+  with the reason in the result.
 - **Every third round:** after rounds 3, 6, 9 and so on that still had `blocking` or
   `high` findings other than failed fixes, show the counts per round and ask the user whether to run another
   block of three rounds. There is no fixed last round; the user decides. Example with invented
@@ -361,7 +381,8 @@ defect") comes from a test of 2026-11-29, in which reviewers missed such a step.
 ## Sources
 
 Cited after a literature search of 2026-11-29 (not stored; its sources are listed
-below).
+below). Certainty of all figures below: unknown (reported by the literature search of
+2026-11-29; the originals were not reread for this file).
 
 - de Jong, M. and Lentz, L. (1996): 15 technical writers "only predicted a small
   proportion of the reader feedback".

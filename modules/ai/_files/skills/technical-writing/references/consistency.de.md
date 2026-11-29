@@ -36,7 +36,7 @@ Das Leitbeispiel stammt vom Eigentümer, vom 2026-11-29:
 Schlecht: "Das Telefon wählt die vollständige Nummer, sobald der Benutzer die letzte
 Ziffer eingegeben hat."
 
-Gut: "Das Telefon wählt, wenn fünf Sekunden ohne neue Ziffer vergehen."
+Gut: "Wenn fünf Sekunden ohne neue Ziffer vergehen, wählt das Telefon."
 
 "Letzte Ziffer" heißt "es kommt keine Ziffer mehr". Das ist eine Aussage über die
 gesamte Zukunft. Jede weitere Ziffer kann sie widerlegen, und kein Zeitpunkt bestätigt
@@ -98,13 +98,13 @@ sind nicht verboten. Jedes verlangt die Prüfung aus der Spalte "Risiko".
 | nie, immer | never, always | "Antwortet nie" lässt sich nicht beobachten | "antwortet nicht innerhalb von 30 s" |
 | danach, vorher, bevor | after, before | Bei einem Warten oder einer Frist: kein Abstand; gehört die Grenze dazu? Eine bloße Schrittfolge ist in Ordnung: "Nachdem du das Token erzeugt hast, trage es ein" | "frühestens 5 s nach X" |
 | bis | until | Muss das Endereignis wirklich eintreten? | "bis R, höchstens 10 min" |
-| wenn | when | Ereignis, Zustand oder Bedingung? "Wenn" kann zeitlich und logisch gemeint sein | "wenn" oder "sobald" für ein Ereignis, erwünscht oder nicht; "solange" für einen Zustand; "falls … dann" für eine Bedingung, auch einen Fehlerzustand (EARS "unwanted behaviour"); englisch: "When" für ein Ereignis, "While" für einen Zustand, "If … then" für eine Bedingung |
+| wenn | when | Erwünschtes Ereignis, unerwünschtes Ereignis, Zustand oder Bedingung? "Wenn" kann zeitlich und logisch gemeint sein | "wenn" oder "sobald" für ein erwünschtes Ereignis; "falls … dann" für ein unerwünschtes Ereignis (EARS "unwanted behaviour") oder eine Bedingung; "solange" für einen Zustand; englisch: "When" für ein erwünschtes Ereignis, "If … then" für ein unerwünschtes Ereignis oder eine Bedingung, "While" für einen Zustand |
 | "nach Abschluss der Eingabe" (ein Substantiv verdeckt den Vorgang) | "after the input is complete" | Verdeckt, wer die Eingabe beendet und wie | Handelnden und Ereignis nennen: "wenn der Benutzer die Eingabetaste drückt" |
 
 Schlecht: "Die Sitzung endet, wenn der Benutzer die Anwendung endgültig verlassen hat."
 
-Gut: "Die Sitzung endet, wenn der Benutzer auf 'Abmelden' klickt oder 30 Minuten lang
-keine Anfrage von ihm eintrifft."
+Gut: "Wenn der Benutzer auf 'Abmelden' klickt, beendet der Server die Sitzung. Wenn 30
+Minuten lang keine Anfrage des Benutzers eintrifft, beendet der Server die Sitzung."
 
 "Endgültig" ist ein verkapptes "letzte". Die Umformung nutzt eine Endmarke (den Klick)
 und einen Timeout.
@@ -113,7 +113,7 @@ Schlecht: "Der Client wiederholt die Anfrage, bis der Server irgendwann antworte
 Antwortet der Server nie, zeigt er einen Fehler."
 
 Gut: "Der Client sendet die Anfrage insgesamt höchstens fünfmal, das erste Senden
-mitgezählt, im Abstand von 2 s, und hört auf, sobald eine Antwort eintrifft. Falls
+mitgezählt, im Abstand von 2 s. Sobald eine Antwort eintrifft, hört er auf. Falls
 innerhalb von 2 s nach dem fünften Senden keine Antwort eintrifft, dann zeigt der Client die
 Meldung 'Server antwortet nicht'."
 
@@ -147,12 +147,19 @@ Unterscheide vier Fälle, denn sie brauchen verschiedene Satzrahmen:
 - **Zeitraum in der Zukunft:** als Auslöser nicht-kausal, als Pflicht in Ordnung. "Die
   Tür bleibt mindestens 5 s offen."
 
-Eine **Bedingung** ist eine Aussage, die beim Prüfen zutrifft oder nicht: "Falls die Platte
-voll ist, dann". Sie bekommt "Falls … dann", auch wenn sie einen Fehler beschreibt (EARS
-"unwanted behaviour"). Ein Ereignis bekommt "Wenn", erwünscht oder nicht; ein Zustand bekommt
-"Solange". Ein Zeitraum in der Vergangenheit endet mit einem Ereignis (die Frist läuft ab) und
-bekommt "Wenn"; als Fehlerprüfung zu einem festen Zeitpunkt ist er eine Bedingung und bekommt
-"Falls … dann".
+Die Schlüsselwörter folgen EARS. Ein **erwünschtes Ereignis** (auf dem normalen Weg) bekommt
+"Wenn". Ein **unerwünschtes Ereignis** (ein Fehler, ein Ausfall oder ein Missbrauch, dessen
+Reaktion ein Fehlerweg ist) bekommt "Falls …, dann", ebenso eine **Bedingung**, eine Aussage,
+die beim Prüfen zutrifft oder nicht ("Falls die Platte voll ist, dann"). Ein Zustand bekommt
+"Solange". "Sobald" ist für ein erwünschtes Ereignis gleichwertig zu "Wenn". Ein Zeitraum in
+der Vergangenheit endet mit einem Ereignis (die Frist läuft ab): Startet sein Ablauf den
+normalen Weg, bekommt er "Wenn" ("Wenn fünf Sekunden ohne neue Ziffer vergehen, wählt das
+Telefon"); startet sein Ablauf einen Fehlerweg, bekommt er "Falls …, dann" ("Falls innerhalb
+von 2 s nach dem fünften Senden keine Antwort eintrifft, dann zeigt der Client …").
+
+Zustand oder Bedingung: "Solange" passt, falls die Reaktion so lange dauert, wie der Zustand
+besteht; "Falls …, dann" passt, falls der Text einmal geprüft wird und die Reaktion einmal
+folgt ([Aussagen](statements.de.md), Abschnitt 2).
 
 Prüfe in einer Anleitung die Reihenfolge der Schritte:
 
@@ -186,7 +193,7 @@ Herkunft: Auftrag des Eigentümers vom 2026-11-29. EARS (Mavin) trennt "When" (E
 von "While" (Zustand). Die Reihenfolgeprüfung ist die Datenflussanomalie "undefined,
 then referenced" (Fosdick und Osterweil 1976). ASD-STE100 Issue 9, Regel 5.4 (Bedingung
 zuerst) und Regel 3.2 (erlaubte Zeitformen); tekom S 201 (Bedingungen als "Wenn"- oder
-"Falls"-Sätze, nur aus der Literaturrecherche bekannt).
+"Falls"-Sätze; unbekannt, berichtet von der Literaturrecherche vom 2026-11-29).
 Begründung: Wer die Schritte der Reihe nach ausführt, trifft auf eine Eingabe, bevor sie
 existiert, oder handelt, bevor er die Bedingung gelesen hat.
 Grenzen: Die Prüfung der Zeitform ist eine Heuristik der Literaturrecherche
@@ -196,7 +203,8 @@ gescheitert; starte ihn neu"), ist richtig.
 
 ## Checkliste für Prüfer
 
-Jede Frage lässt sich allein aus dem Text beantworten. Ein "Nein" ist ein Befund.
+Jede Frage lässt sich aus dem Text und den mitgespeicherten Dokumenten beantworten. Ein "Nein"
+ist ein Befund.
 
 1. Lässt sich jeder Auslöser, jede Bedingung und jede Entscheidung mit dem entscheiden,
    was bisher geschehen ist? Markiere "letzte", "vollständig", "alle", "keine mehr" und
@@ -204,11 +212,16 @@ Jede Frage lässt sich allein aus dem Text beantworten. Ein "Nein" ist ein Befun
 2. Haben bei einem Warten, einer Frist, einer Wiederholung oder einem Versprechen
    "irgendwann", "bis", "nie", "sofort", "vorher" und "danach" je eine Grenze und ein
    Bezugsereignis? Ein Verbot oder eine bloße Schrittfolge braucht keine. Ein "Nein" hier
-   ist ein Fund `missing-bound`, mindestens `high` (Kaltes Gegenlesen, Abschnitt 5).
+   ist ein Fund `missing-bound`, mindestens `high` (Kaltes Gegenlesen, Abschnitt 5). Das
+   Bezugsereignis darf der Beginn der Handlung sein, die der Satz nennt ("muss innerhalb von
+   zwei Stunden fertig sein" zählt ab dem Start des Exports).
 3. Sagt jeder Timeout, was nach seinem Ablauf geschieht? Ein "Nein" hier ist ein Fund
    `low`.
-4. Hat jedes "wenn" genau eine Lesart: Ereignis (auch das Ende eines Zeitraums in der
-   Vergangenheit), Zustand oder Bedingung?
+4. Leitet jedes "wenn" oder "sobald" ein erwünschtes Ereignis ein (auch das Ende eines
+   Zeitraums in der Vergangenheit, das den normalen Weg startet)? Ein "wenn", das sich als
+   Zustand, Bedingung oder unerwünschtes Ereignis liest, ist ein Befund: mit "Solange" oder
+   "Falls …, dann" umschreiben. Bekommt jedes unerwünschte Ereignis, auch ein Timer, dessen
+   Ablauf einen Fehlerweg startet, "Falls …, dann"?
 5. Gehört ein Wert genau auf einer Grenze zu genau einem Fall?
 6. Hat jedes Konzept genau einen Begriff, eine Einheit und ein Zahlenformat?
 7. Ist jeder Begriff vor seinem ersten Gebrauch definiert, und ist keine Definition
@@ -221,9 +234,13 @@ Jede Frage lässt sich allein aus dem Text beantworten. Ein "Nein" ist ein Befun
     echtes vergangenes Ereignis meldet?
 11. Trägt jede Tatsache, die sich ändern kann, ein absolutes Datum, eine Quelle und einen
     Gewissheitsgrad?
+12. Widerspricht eine Aussage einem mitgespeicherten Dokument, das der Brief nennt, oder
+    liefert sie für denselben Fall ein anderes Ergebnis als eine Regel dort?
 
 Kategorien ([Kaltes Gegenlesen](cold-review.de.md), Abschnitt 4): Frage 1
-`non-causal-condition`; Fragen 2 und 3 `missing-bound`; Frage 11 `unsourced-fact`; eine
+`non-causal-condition`; Fragen 2 und 3 `missing-bound`; Frage 11 `unsourced-fact`; Frage 12
+`inconsistency`; Frage 7
+`undefined-term`, außer bei einer zirkulären Definition, die `inconsistency` ist; eine
 Lücke (Fragen 5 und 9) `unanswered-question`; jedes andere "Nein" `inconsistency`.
 
 Für die Fragen 5 und 9 schreibe jede Regel als (Bedingung, Geltungsbereich, Ergebnis).
@@ -295,7 +312,9 @@ Begründung: Ein späterer Leser unterscheidet eine veraltete Tatsache nicht von
 gültigen und eine Vermutung nicht von einer Messung, falls der Text es nicht sagt.
 Grenzen: Die Grade haben bewusst keine Wahrscheinlichkeitsskala. Tatsachen, die sich
 nicht ändern (eine Protokollregel, ein mathematisches Ergebnis), brauchen eine Quelle,
-aber kein Datum. Antworten im laufenden Gespräch brauchen nichts davon, weil der Leser
+aber kein Datum; ihr Gewissheitsgrad folgt daraus, wie sie gelesen wurden (gemessen, falls im
+Original gelesen; unbekannt, falls nur berichtet). "(Schlussfolgerung)" ist in diesem Skill
+die Kurzform von "abgeleitet". Antworten im laufenden Gespräch brauchen nichts davon, weil der Leser
 denselben Moment teilt.
 
 ## Einschränkungen beim Umschreiben erhalten
@@ -308,11 +327,13 @@ Wer einen Text kürzt oder umformuliert, behält diese Angaben oder streicht sie
   geprüft";
 - Datum, Quelle und Geltungsbereich einer Aussage ("unter macOS", "in Version 3.1").
 
-Bevor eine Umformulierung übergeben wird, vergleicht der Autor sie Punkt für Punkt mit der
-alten Fassung (`prose-precheck.py --compare`, [Kaltes Gegenlesen](cold-review.de.md),
-Abschnitt 6). Jede Zahl, jedes Zitat und jede Einschränkung, die verschwunden ist oder
-gewisser formuliert wurde, ist ein Befund, es sei denn, der Autor hat sie bewusst gestrichen
-und kann den Grund nennen.
+Kopiere vor dem Umschreiben die aktuelle Fassung in eine Scratch-Datei (ALT). Führe nach dem
+Umschreiben `uv run --frozen <Skill-Verzeichnis>/scripts/prose-precheck.py --compare ALT NEU`
+aus und prüfe den Exit-Code ([Kaltes Gegenlesen](cold-review.de.md), Abschnitt 6, Schritt 7).
+Das Skript meldet verlorene Zahlen, Zitate und Wörter seiner Liste von Einschränkungen; Datum,
+Quelle, Geltungsbereich, die übrigen Einschränkungen und jede Aussage, die gewisser formuliert
+wurde, prüfst du von Hand. Jeder Verlust ist `lost-qualifier`, es sei denn, du hast das
+Element bewusst gestrichen und kannst den Grund nennen.
 
 ```text
 Alt:              Ein gemessener Lauf des Imports am 2026-11-20 dauerte etwa 40 Minuten.
@@ -355,8 +376,8 @@ Zusätzlich für das Deutsche:
   2026-11-29; nicht erneut gelesen).
 - Duden zu "wenn" (temporal und konditional):
   <https://www.duden.de/rechtschreibung/wenn>.
-- tekom-Leitlinie, Regel S 201, nur aus der Literaturrecherche bekannt, Regeltext nicht
-  gelesen.
+- tekom-Leitlinie, Regel S 201: unbekannt (berichtet von der Literaturrecherche vom
+  2026-11-29; Regeltext nicht gelesen).
 
 Nicht geprüft: Die Arbeiten von Alpern und Schneider sowie von Abadi, Lamport und Wolper
 sind unbekannt (berichtet von Zusammenfassungen aus der Literaturrecherche vom 2026-11-29); die Zuordnung der deutschen zu den englischen

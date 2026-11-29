@@ -4,7 +4,8 @@ Wer einen Workflow oder Subagenten startet, wählt das Modell nach der Rolle des
 Diese Regel ist der Fallback: Sie gilt nur, wenn weder der User noch ein Skill noch eine
 andere Regel ein Modell nennt. Deren Vorgabe geht vor. Insbesondere bleibt der Abschnitt
 „Which Model Writes" im Skill `technical-writing` in Kraft: Fable und Astra schreiben nie
-Text, den Menschen lesen, ausgenommen Antworten im laufenden Gespräch und Commit-Nachrichten;
+Text, den Menschen lesen, ausgenommen Antworten im laufenden Gespräch, Commit-Nachrichten sowie
+Code-Kommentare und Docstrings (die schreibt das Sitzungsmodell oder der Programmierschritt);
 Skills, Regeln und Memory-Notizen schreiben sie nur mit Freigabe.
 
 ## Rollen und Modellklassen
@@ -55,7 +56,8 @@ Zwei Teile einer Design-Aufgabe folgen weiter den anderen Regeln:
 - **Code, der einen fertigen Entwurf umsetzt** (HTML, CSS, JavaScript), geht nach der
   Tabelle oben an Sonnet beziehungsweise Terra.
 - **Texte, die Menschen lesen**, auch UI-Texte, schreibt Opus oder ein Sol-Modell, nie Fable
-  oder Astra, ausgenommen Antworten im laufenden Gespräch und Commit-Nachrichten; Skills,
+  oder Astra, ausgenommen Antworten im laufenden Gespräch, Commit-Nachrichten, Code-Kommentare
+  und Docstrings; Skills,
   Regeln und Memory-Notizen dürfen Fable und Astra nur mit Freigabe
   schreiben (Skill `technical-writing`, Abschnitt „Which Model Writes").
 

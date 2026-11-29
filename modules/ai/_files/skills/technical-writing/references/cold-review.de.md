@@ -15,8 +15,10 @@
 Ein Text, der die Sitzung verlässt, muss ohne sie verständlich sein. Der Schreiber kann das
 nicht beurteilen, denn er weiß, was im Text fehlt. Deshalb lesen Agenten, die die Sitzung nie
 gesehen haben, den ganzen Entwurf und melden nur Funde, und der Autor behebt, was sie melden.
-Diese Datei ist die maßgebliche Fassung des Gegenlesens: Sie enthält jede Regel des Ablaufs.
-`SKILL.md` sagt nur, wann das Gegenlesen gilt.
+Diese Datei ist die deutsche Fassung von `cold-review.en.md` und vollständig; ein Agent, der
+einen deutschen Text prüft, braucht nur sie. Sie ergänzt deutsche Formen (Abschnitt 2). Fällt
+ihm ein Widerspruch zur englischen Datei auf, folgt er der englischen und meldet den
+Widerspruch im Ergebnis; beide Dateien pflegt der Eigentümer des Skills. `SKILL.md` sagt nur, wann das Gegenlesen gilt.
 
 Das ist eine Adaption der englischen Fassung `cold-review.en.md`, keine Übersetzung. Die
 Kennungen der Kategorien und Schweregrade bleiben englisch, weil Skripte sie zählen. Die
@@ -47,8 +49,8 @@ Nicht gegengelesen werden:
 - Antworten im laufenden Gespräch, denn dort kennt der Leser den Zusammenhang;
 - vorübergehender Text für Agenten (Briefs, Zwischenergebnisse, JSON) und
   Commit-Nachrichten, denn niemand verlässt sich ungeprüft darauf (Schlussfolgerung);
-- Code-Kommentare und Docstrings, denn der Code daneben liefert den Zusammenhang
-  (`SKILL.md`, Abschnitt "Which Model Writes").
+- Code-Kommentare, Docstrings sowie Log- und Exception-Meldungen für Entwickler, denn der Code
+  daneben liefert den Zusammenhang (`SKILL.md`, Abschnitt "Which Model Writes").
 
 **Wie viele Prüfer ein Text bekommt:** drei Agenten, einer je Rolle, für ein ADR, eine README,
 ein Runbook, einen Skill oder eine Regel und für jeden Text, der länger als etwa eine Seite
@@ -57,6 +59,9 @@ ist; jeder andere Text bekommt einen Agenten mit den Prüflisten aller drei Roll
 Die Grenze von etwa einer Seite ist die Entscheidung des Eigentümers des Skills vom
 2026-11-29; keine Messung setzt sie. Dass ein Agent bis etwa eine Seite alle Prüflisten
 zugleich im Blick hält, ist eine Schlussfolgerung.
+
+Bei einer Gruppe von Dateien, etwa einem Skill mit Referenzen, ist der Text jede geänderte
+Datei als Ganzes; die übrigen Dateien der Gruppe sind mitgespeicherte Dokumente für den Brief.
 
 ## 2. Vorprüfung ohne Modell
 
@@ -84,10 +89,15 @@ Vorprüfung läuft über diese Datei.
   Standardausgabe bleibt dann leer, der Grund steht auf der Standardfehlerausgabe.
 
 Den Exit-Code prüfen, nicht nur die Ausgabe. Auch Exit 2 gibt nichts aus, und eine leere Ausgabe
-heißt dann "nichts geprüft", nicht "sauber" (globale Regel `filter-validation.md`). Falls die
-Vorprüfung nicht laufen kann (Exit 2, kein `uv`), steht das am Anfang des Ergebnisses.
+heißt dann "nichts geprüft", nicht "sauber" (globale Regel `filter-validation.md`). Exit 2
+wegen eines falschen Aufrufs oder einer unlesbaren Datei: den Aufruf korrigieren und die
+Vorprüfung erneut laufen lassen. Falls die Vorprüfung gar nicht laufen kann (kein `uv`), dann
+die Runden trotzdem durchführen und `precheck not run: <Grund>` an den Anfang des Ergebnisses
+schreiben.
 
 Jeden Fund `high` beheben oder begründen, warum er nicht zutrifft. Jeden Fund `low` abwägen.
+Falls dein Modell den Text nicht schreiben darf, dann schicke die Funde an den Schreiber wie in
+Abschnitt 6, Schritt 4. Jeden Grund, warum ein Fund nicht zutrifft, ins Ergebnis schreiben.
 Funde der Vorprüfung zählen nicht als Prüfrunde.
 
 Das Skript arbeitet mechanisch. Es erkennt keine Bedeutung, keine fehlenden Schritte und nicht,
@@ -113,7 +123,7 @@ Sitzung erbt); in einem Workflow-Skript ein einfacher Aufruf von
 |---|---|---|
 | Abschluss | Jeder Begriff ist für den Leser Allgemeinwissen oder im Text definiert; nichts zeigt auf die Sitzung | die Kategorien in Abschnitt 4, Gruppe A |
 | Leser-Test | (a) Nachformulieren: je Abschnitt in eigenen Worten sagen, was dort behauptet und verlangt wird, dazu die offenen Fragen und jede Stelle, an der geraten werden musste. (b) Ablauftest: jede Anleitung nur mit dem Dokument durchgehen und jeden Schritt melden, für den eine Annahme nötig war. (c) Textart: Jedes Kapitel, oder ein kurzer Text als Ganzes, bleibt bei einer Diátaxis-Art (`mixed-diataxis`) | document-kinds.de.md, "Fragen zur Einordnung eines Kapitels" |
-| Konsistenz | Zeit, Logik, Akteure, Auslöser, Zwecke | consistency.de.md, Gegenstück zu "## Reviewer checklist" in consistency.en.md; statements.de.md, Gegenstück zu "Actor, trigger, purpose check" in statements.en.md |
+| Konsistenz | Zeit, Logik, Akteure, Auslöser, Zwecke | consistency.de.md, "Checkliste für Prüfer"; statements.de.md, "7. Prüfung Akteur, Auslöser, Zweck" |
 
 Der Ablauftest führt Schritte nur aus, wo das gefahrlos geht: in einem Scratch-Verzeichnis oder
 einer Sandbox, nie gegen gemeinsam genutzte Systeme. Sonst liest er die Schritte und meldet, was
@@ -123,17 +133,18 @@ Keine Rolle spielt eine Anfängerin. Mit einer Persona-Anweisung liefern Modelle
 Leistung statt der einer Anfängerin; die fehlende Vorkenntnis lässt sich so nicht nachstellen.
 
 Prüfer laufen auf Opus; ohne Anthropic-Modell (Codex, opencode) auf einem Modell der
-Sol-Klasse (globale Regel `model-selection.md`); ist keines erreichbar, den User fragen
-([delegation](delegation.md), Abschnitt 4). `model` steht in jedem Aufruf ausdrücklich, denn
+Sol-Klasse (globale Regel `model-selection.md`). `model` steht in jedem Aufruf ausdrücklich, denn
 ohne diese Angabe erbt der Agent das Modell der Sitzung. In Codex startet jeder Prüfer als
 frischer Teillauf, wie in [delegation](delegation.md), Abschnitt 7:
 
     codex exec -m <Modell der Sol-Klasse> -o REPORT - < BRIEF
 
-Lässt sich kein frischer Agent starten, gib den Entwurf an den Aufrufer (den Agenten oder
-User, der deinen Lauf gestartet hat); er startet die Prüfer. Ohne Aufrufer ist `unreviewed`
-die erste Zeile deines Ergebnisses (deines Berichts oder deiner Übergabenachricht, nie des
-Textes selbst), und du veröffentlichst nichts.
+Falls du keinen frischen Agenten mit einem Modell für Prüfer starten kannst, dann gib den
+Entwurf an den Aufrufer (den Agenten oder User, der deinen Lauf gestartet hat), mit
+`unreviewed` als erster Zeile deines Ergebnisses (deines Berichts oder deiner
+Übergabenachricht, nie des Textes selbst), und veröffentliche nichts. Ein Aufrufer, der die
+Runden durchführt, entfernt die Markierung; ein User als Aufrufer kann auch einen Lauf ohne
+Terminal wählen ([delegation](delegation.md), Abschnitt 4).
 
 **Der Brief an die Prüfer enthält:** der Pfad der aktuellen Fassung; der vorgesehene Leser, und zwar der
 Leser mit dem geringsten Vorwissen, der nach dem Text handeln muss; wo die mitgespeicherten
@@ -173,16 +184,17 @@ Jeder Fund trägt genau eine Kategorie. Die Kennungen stehen fest, weil das Work
   und die der Text nicht beantwortet.
 - `writer-only-knowledge`: vergibt der Autor, kein Prüfer. Die Nachformulierung weicht von den
   Fakten des Autors ab; der Text stützt sich also auf Wissen, das nur der Schreiber hatte.
-- `mixed-diataxis`: ein Kapitel vermischt Dokumentarten (etwa einen Handlungsschritt in einer
-  Referenztabelle) ohne Begründung und Verweis.
+- `mixed-diataxis`: ein Kapitel vermischt Textarten über das hinaus, was
+  [Textarten](document-kinds.de.md), Fragen 5 bis 7, erlauben (etwa ein Handlungsschritt in
+  einer Referenztabelle, Frage 6).
 
 **C. Aussagen und Konsistenz** (Prüfer: Konsistenz)
 
 - `non-causal-condition`: eine Bedingung, die sich nur mit Wissen über die Zukunft entscheiden
   lässt ("wenn der Anrufer die letzte Ziffer eingegeben hat").
 - `passive-no-actor`: ein Passivsatz, dessen Akteur der Leser braucht und nicht erschließen kann.
-  In einer Anleitung ist jeder Schritt, der verschweigt, wer handelt, `passive-no-actor`,
-  `high` (statements.de.md, Abschnitt 7 "Prüfung Akteur, Auslöser, Zweck").
+  In einer Anleitung ist jeder Schritt, dessen Akteur der Leser nicht aus dem Schritt selbst
+  erkennen kann, `passive-no-actor`, `high` (statements.de.md, Abschnitt 7 "Prüfung Akteur, Auslöser, Zweck").
 - `missing-trigger`: eine Handlung ohne das Ereignis oder den Zustand, der sie auslöst.
 - `missing-purpose`: eine Regel oder ein Schritt ohne den Grund, den der Leser braucht, um sie
   auf einen neuen Fall anzuwenden.
@@ -238,8 +250,8 @@ eines, dann höchstens mit der Schwere `low`. Die Beispiele sind erfunden.
   innerhalb von zwei Stunden fertig sein."
 - Ein Passiv, dessen Akteur für den Leser unwichtig oder offensichtlich ist: "Die Lock-Datei
   wird in `/tmp` angelegt." Das gilt nicht in einer Anleitung, denn dort muss der Leser
-  wissen, wer handelt: In einer Anleitung ist jeder Schritt, der verschweigt, wer handelt,
-  `passive-no-actor`, `high`.
+  wissen, wer handelt: In einer Anleitung ist jeder Schritt, dessen Akteur der Leser nicht aus
+  dem Schritt selbst erkennen kann, `passive-no-actor`, `high`.
 - Eine Aussage, die zurückblickt: "Die Anzeige zeigt die zuletzt eingegebene Ziffer."
 - Eine Zählung, die zu ihrer Liste passt, und ein definierter Begriff, der durchgehend gleich
   verwendet wird: "Die Prüfung hat drei Schritte:", gefolgt von drei Schritten.
@@ -253,8 +265,8 @@ beschädigen, den sie nicht berührt.
 Diese Schritte führt der Autor aus; Prüfer melden nur Funde.
 
 1. Die Funde aller Prüfer sammeln. Jede Nachformulierung aus dem Leser-Test mit den eigenen Fakten
-   vergleichen. Jeder Unterschied ist `writer-only-knowledge`: Das Wissen kommt in den Text, oder
-   der Autor entscheidet, dass der Leser es nicht braucht, und sagt das im Ergebnis.
+   vergleichen. Jeder Unterschied ist ein Fund `writer-only-knowledge`: Er wird in Schritt 4
+   behoben, oder der Autor entscheidet, dass der Leser es nicht braucht, und sagt das im Ergebnis.
 2. Über jeden Fund entscheiden: beheben oder mit Grund zurückweisen. Ein Prüfer kann irren, und
    Assistenten stimmen gern Einwänden zu, die nicht stimmen. Zurückweisen mit Beleg, nicht um
    Arbeit zu sparen.
@@ -287,8 +299,12 @@ Diese Schritte führt der Autor aus; Prüfer melden nur Funde.
    Jede Ausgabezeile hat `kind` (`number`, `hedge`, `quote`), `status` `missing`, `item`,
    `old_count`, `new_count`. Exit-Code 0: nichts verloren. 1: Elemente verloren. 2: falscher
    Aufruf oder unlesbare Datei; die Standardausgabe bleibt dann leer, der Grund steht auf der
-   Standardfehlerausgabe. Jedes fehlende Element zurückholen oder festhalten, warum es bewusst
-   wegfiel.
+   Standardfehlerausgabe. Hat der Autor die Korrektur eingearbeitet, holt er jedes fehlende
+   Element zurück oder hält fest, warum es bewusst wegfiel; hat der Schreiber sie eingearbeitet,
+   schickt der Autor die fehlenden Elemente im nächsten Brief an den Schreiber zurück. Danach
+   von Hand prüfen, was `--compare` nicht sieht: Datum, Quelle, Geltungsbereich einer Aussage,
+   die übrigen Einschränkungen und jede Aussage, die gewisser formuliert wurde
+   ([Konsistenz](consistency.de.md), "Einschränkungen beim Umschreiben erhalten").
 8. Die Abbruchregeln aus Abschnitt 7 anwenden; greift keine, die nächste Runde mit neuen
    Prüfern starten.
 
@@ -305,13 +321,18 @@ wäre es eine nicht-kausale Bedingung).
 ## 7. Abbruchregeln und die Frage an den User
 
 - **Fertig:** Eine Runde liefert außer gescheiterten Korrekturen (nächster Punkt) keinen Fund
-  `blocking` und keinen Fund `high`. Funde `low` im Ergebnis auflisten; sie lösen keine neue
-  Runde aus. Eine Korrektur eines Fundes `low` nach der letzten Runde braucht eine weitere
-  Runde.
-- **Gescheiterte Korrektur:** Meldet eine spätere Runde einen Fund erneut (gleiche Kategorie,
-  gleiche Stelle), ist die Korrektur gescheitert. Für diesen Fund stoppen und den User fragen;
-  ohne User den Fund am Anfang des Ergebnisses als offen aufführen. An den übrigen Funden
-  weiterarbeiten.
+  `blocking` und keinen Fund `high`. Funde `low` allein lösen keine neue Runde aus. Der Autor
+  darf sie nur beheben, solange im laufenden Block noch eine Runde bleibt (Runden 3, 6, … mit
+  User; Runde 6 ohne User); die Korrektur startet dann eine weitere Runde. Nach der letzten
+  Runde des Blocks stehen sie im Ergebnis. Solange eine
+  gescheiterte Korrektur offen ist, nichts veröffentlichen: die offenen Punkte dem User zeigen
+  und erst veröffentlichen, wenn er zustimmt; ohne User stehen sie am Anfang des Ergebnisses.
+- **Gescheiterte Korrektur:** Meldet eine spätere Runde einen Fund `blocking` oder `high` erneut
+  (gleiche Kategorie, gleiche Stelle), den der Autor zu beheben versucht hat, ist die Korrektur
+  gescheitert. Für diesen Fund stoppen und den User fragen; ohne User den Fund am Anfang des
+  Ergebnisses als offen aufführen. An den übrigen Funden weiterarbeiten. Ein Fund, den der
+  Autor mit Grund zurückgewiesen hat und der wiederkommt, ist weder offen noch eine
+  gescheiterte Korrektur; er steht mit dem Grund im Ergebnis.
 - **Jede dritte Runde:** Nach Runde 3, 6, 9 und so weiter, sofern diese Runde außer
   gescheiterten Korrekturen noch Funde `blocking` oder `high` hatte, die Zahlen je Runde zeigen
   und den User fragen, ob ein weiterer Block von drei Runden folgen soll. Eine feste letzte Runde gibt es nicht; der User entscheidet. Beispiel mit erfundenen
@@ -373,7 +394,9 @@ einen solchen Schritt übersahen.
 ## Quellen
 
 Zitiert nach einer Literaturrecherche vom 2026-11-29 (nicht gespeichert; ihre Quellen stehen
-unten). Alle Quellen sind englischsprachig.
+unten). Gewissheitsgrad aller Zahlen unten: unbekannt (berichtet von der Literaturrecherche vom
+2026-11-29; die Originale wurden für diese Datei nicht erneut gelesen). Alle Quellen sind
+englischsprachig.
 
 - de Jong, M. und Lentz, L. (1996): 15 Fachautoren "only predicted a small proportion of the
   reader feedback".

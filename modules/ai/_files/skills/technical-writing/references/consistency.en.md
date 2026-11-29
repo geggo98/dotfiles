@@ -29,7 +29,7 @@ The lead example is the owner's, of 2026-11-29:
 
     Bad:  The phone dials the complete number as soon as the user has entered the
           last digit.
-    Good: The phone dials when five seconds pass without a new digit.
+    Good: When five seconds pass without a new digit, the phone dials.
 
 "Last digit" means "no further digit will come". That is a claim about the whole
 future. Each new digit can refute it, and nothing at any moment confirms it, so a phone
@@ -52,7 +52,7 @@ end of a message body (RFC 9112 §6.3: Content-Length, chunked coding, connectio
     Bad:  The importer commits the batch once all files have arrived.
     Good: The importer commits the batch when it holds every file listed in the
           manifest. If a listed file is still missing 10 minutes after the manifest
-          arrives, the importer rejects the batch.
+          arrives, then the importer rejects the batch.
 
 "All files" names no closed set, so "all have arrived" is known only afterwards. The
 manifest is the count known beforehand, and the 10 minutes give the error path.
@@ -86,14 +86,14 @@ Each one asks for the check in the "Risk" column.
 | never, always | nie, immer | "Never answers" cannot be observed | "does not answer within 30 s" |
 | after, before | danach, vorher, bevor | In a wait or deadline: no distance; is the boundary included? Plain step order is fine: "after you create the token, paste it" | "at least 5 s after X" |
 | until | bis | Must the end event actually occur? | "until R, at most 10 min" |
-| when | wenn | Event, state or condition? | "When" for an event, wanted or not; "While" for a state; "If … then" for a condition, which includes a fault condition (EARS "unwanted behaviour"); German: "wenn" or "sobald" for an event, "solange" for a state, "falls … dann" for a condition |
+| when | wenn | Wanted event, unwanted event, state or condition? | "When" for a wanted event; "If … then" for an unwanted event (EARS "unwanted behaviour") or a condition; "While" for a state; German: "wenn" or "sobald" for a wanted event, "falls … dann" for an unwanted event or a condition, "solange" for a state |
 | "after the input is complete" (a noun hides the process) | "nach Abschluss der Eingabe" | Hides who ends the input and how | Name the actor and the event: "when the user presses Enter" |
 
     Bad:  The client retries until the server eventually responds. If the server
           never responds, it shows an error.
     Good: The client sends the request at most 5 times in total, the first send
           included, 2 s apart, and stops when a response arrives. If no response
-          arrives within 2 s after the fifth send, the client shows the message
+          arrives within 2 s after the fifth send, then the client shows the message
           "Server not responding".
 
 "Eventually" and "never" have no bound, so no test can fail. The "it" in the bad
@@ -101,8 +101,8 @@ version can mean the client or the server. The rewrite gives a period, a limit, 
 error path and the actor.
 
     Bad:  The session ends when the user has left the application for good.
-    Good: The session ends when the user clicks "Sign out" or when no request from
-          the user arrives for 30 minutes.
+    Good: When the user clicks "Sign out", the server ends the session. When no
+          request from the user arrives for 30 minutes, the server ends the session.
 
 "For good" is "last" in disguise. The rewrite uses an end marker (the click) and a
 timeout.
@@ -128,11 +128,18 @@ Tell four things apart, because they need different sentence frames:
 - **Interval in the future:** non-causal as a trigger, fine as an obligation. "The
   door stays open for at least 5 s."
 
-A **condition** is a statement that is true or false when it is checked: "If
-the disk is full, then". It takes "If … then", also when it describes a fault (EARS
-"unwanted behaviour"). An event takes "When", wanted or not; a state takes "While".
-A past interval ends in an event (the timer runs out) and takes "When"; checked as a
-fault at a fixed time, it is a condition and takes "If … then".
+The keywords follow EARS. A **wanted event** (on the normal path) takes "When". An
+**unwanted event** (a fault, a failure, an error or a misuse whose response is an error
+path) takes "If … then", and so does a **condition**, a statement that is true or false
+when it is checked ("If the disk is full, then"). A state takes "While". A past
+interval ends in an event (the timer runs out): when its expiry starts the normal path,
+it takes "When" ("When five seconds pass without a new digit, the phone dials"); when
+its expiry starts an error path, it takes "If … then" ("If no response arrives within
+2 s after the fifth send, then the client shows …").
+
+State or condition: use "While" when the response lasts as long as the state holds;
+use "If … then" when the text is checked once and the response follows once
+([statements](statements.en.md), section 2).
 
 In a procedure, check the order of the steps:
 
@@ -170,17 +177,22 @@ reports a real past event ("the job failed at 02:00; restart it") is correct.
 
 ## Reviewer checklist
 
-Each question can be answered from the text alone. A "no" is a finding.
+Each question can be answered from the text and the co-located documents. A "no" is a
+finding.
 
 1. Can every trigger, guard and decision be decided from what has happened so far?
    Flag "last", "complete", "all", "no more" and "final" when they act as triggers.
 2. In a wait, deadline, retry or promise, does each "eventually", "until", "never",
    "immediately", "before" and "after" have a bound and a reference event? A
    prohibition or a plain order of steps needs none. A "no" here is a `missing-bound`
-   finding, at least `high` (cold review, section 5).
+   finding, at least `high` (cold review, section 5). The reference event may be the
+   start of the action that the sentence names ("must finish within two hours" counts
+   from the export's start).
 3. Does each timeout say what happens when it expires? A "no" here is a `low` finding.
-4. Does each "when" have exactly one reading: event (also the end of a past interval),
-   state or condition?
+4. Does each "when" introduce a wanted event (also the end of a past interval that
+   starts the normal path)? A "when" that reads as a state, a condition or an unwanted
+   event is a finding: rewrite it with "While" or "If … then". Does each unwanted event,
+   including a timer whose expiry starts an error path, take "If … then"?
 5. Does a value exactly at a limit belong to exactly one case?
 6. Does one term name each concept, with one unit and one number format?
 7. Is every term defined before its first use, and is no definition circular?
@@ -191,10 +203,13 @@ Each question can be answered from the text alone. A "no" is a finding.
     real past event?
 11. Does each fact that can change carry an absolute date, a source and a certainty
     label?
+12. Does any statement contradict a co-located document named in the brief, or give a
+    different result than a rule there for the same case?
 
 Categories ([cold review](cold-review.en.md), section 4): question 1
 `non-causal-condition`; questions 2 and 3 `missing-bound`; question 11
-`unsourced-fact`; a gap (questions 5 and 9) `unanswered-question`; every other "no"
+`unsourced-fact`; question 12 `inconsistency`; question 7 `undefined-term`, except a circular definition, which is
+`inconsistency`; a gap (questions 5 and 9) `unanswered-question`; every other "no"
 `inconsistency`.
 
 For questions 5 and 9, write each rule as (condition, scope, outcome). Two rules whose
@@ -262,7 +277,9 @@ form of it.
 Rationale: a later reader cannot tell a stale fact from a current one, or a guess from
 a measurement, unless the text says so.
 Limits: the labels deliberately have no probability scale. Facts that do not change
-(a protocol rule, a mathematical result) need a source but no date. Replies in the
+(a protocol rule, a mathematical result) need a source but no date; their label follows
+how they were read (measured when read in the original, unknown when only reported).
+"(inference)" in this skill is the short form of the label inferred. Replies in the
 running conversation need neither, because the reader shares the moment.
 
 ## Keep qualifiers when rewriting
@@ -274,10 +291,12 @@ When you shorten or rephrase a text, these survive or are dropped on purpose:
 - qualifiers: "about", "may", "in one run", "measured", "inferred", "not verified";
 - dates, sources and the scope of a claim ("on macOS", "in version 3.1").
 
-Before a rewrite is handed over, the author compares it with the old version item by
-item (`prose-precheck.py --compare`, [cold review](cold-review.en.md), section 6). Every
-number, quote and qualifier that disappeared or became more certain is a finding,
-unless the author dropped it on purpose and can say why.
+Before you rewrite, copy the current version to a scratch file (OLD). After the
+rewrite, run `uv run --frozen <skill dir>/scripts/prose-precheck.py --compare OLD NEW`
+and check its exit code ([cold review](cold-review.en.md), section 6, step 7). It
+reports lost numbers, quotes and words of its hedge list; check dates, sources, scope,
+the other qualifiers, and every claim that became more certain by hand. Each loss is
+`lost-qualifier`, unless you dropped the item on purpose and can say why.
 
     Old:       One measured run of the import, on 2026-11-20, took about 40 minutes.
     Bad (new): The import takes 40 minutes.

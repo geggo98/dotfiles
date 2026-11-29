@@ -20,7 +20,7 @@ Load only the rows of "What to Load" that your task needs.
 | write waits, deadlines, retries, numbers, dates or sources, or shorten or rewrite a text | [consistency.en.md](references/consistency.en.md) |
 | delegate a text, write strings in code, or have no allowed writer | [delegation.md](references/delegation.md) |
 | finish a text that leaves the session | [cold-review.en.md](references/cold-review.en.md), the master of the Cold Review |
-| write a rule, skill or memory note | [writing-rules.md](references/writing-rules.md) |
+| write a rule in any document, a skill or a memory note | [writing-rules.md](references/writing-rules.md) |
 | choose wording and sentence length | [Simplified Technical English (STE)](references/simplified-technical-english.en.md); the wording of procedure steps: section 5 |
 | set structure and audience | [plain language](references/plain-language.en.md) |
 | set punctuation and lists, or write examples | [editorial mechanics](references/editorial-mechanics.en.md) |
@@ -30,7 +30,8 @@ Load only the rows of "What to Load" that your task needs.
 | run the mechanical check | `scripts/prose-precheck.py` (call below, contract in its docstring) |
 
 German text: load the file with the same name and `.de.md` instead of `.en.md`, where one exists.
-Each reference carries the origin, rationale and limits of its rules.
+Each reference carries the origin, rationale and limits of its rules;
+those of this file's sections are in [writing rules](references/writing-rules.md), "Inherited sections".
 
 Precheck call: `uv run --frozen <skill dir>/scripts/prose-precheck.py --lang auto --root <repo> FILE...`
 
@@ -44,10 +45,12 @@ Limits:
 
 - Files that a tool generates, such as a changelog or a lock file, are out of scope.
 - Replies in the running conversation: only Core Principles and Readable on the First Pass apply.
-- Code comments and docstrings: only Core Principles and the rules on examples
-  ([editorial mechanics](references/editorial-mechanics.en.md), section 10) apply.
+- Code comments, docstrings, and log and exception messages for maintainers: only Core Principles and the rules on examples
+  ([editorial mechanics](references/editorial-mechanics.en.md), section 10, in German section 11) apply.
 - Durable text for agents (skills, rules, memory notes): Core Principles, Readable on the First Pass,
-  and the STE, plain-language, reader-comprehension and Strunk references are advisory;
+  and the STE, plain-language, reader-comprehension and Strunk references are advisory
+  (apply them where they help; a reviewer reports a style breach that leaves the reader able to act at most as `low`,
+  and the author may keep it without a reason; the categories and severities of the cold review still apply);
   all other rules, document-kinds included, stay mandatory (owner's decision of 2026-11-29).
 
 # Which Model Writes
@@ -60,7 +63,7 @@ Model classes: global rule `model-selection.md`.
 | For people, published or read directly: tickets, pull request texts, review comments, Slack messages, ADRs, READMEs, docs, reports, UI texts | Opus or Sol class; never Fable or Astra |
 | Durable for agents: skills, rules, memory notes | Opus or Sol class; Fable or Astra only with approval (`model-selection.md`) |
 | Transient for agents: briefs, intermediate results, finding lists, JSON | any model |
-| Code comments and docstrings | the session model or the coding step; no Cold Review |
+| Code comments, docstrings, log and exception messages for maintainers | the session model or the coding step; no Cold Review |
 | Commit messages | any model |
 | Replies in the running conversation | the session model |
 | Fits no row | as "For people" |
@@ -86,7 +89,9 @@ For every text in scope:
 
 # Writing Rules
 
-A written rule carries origin, rationale and limits, once per section that gives instructions.
+Every rule in a technical document (a standing instruction that outlives the task) carries origin, rationale and limits,
+once per section that gives rules.
+A procedure or how-to step is not a rule; it gives at most one sentence of reason, where the reader needs it to decide a new case, and none when its heading states the purpose.
 If the origin is unknown, write "origin unknown"; never invent one.
 Details and example: [writing rules](references/writing-rules.md).
 
@@ -136,7 +141,7 @@ Patterns and the reread checklist: [reader comprehension](references/reader-comp
 3. Eliminate needless words ([Strunk rules and quantities](references/strunk-and-quantities.md))
 4. Apply the Core Principles
 5. Reread once as the reader, using the checklist in [reader comprehension](references/reader-comprehension.en.md#9-reread-once-as-the-reader)
-6. Check that every rule has an origin and a rationale (section Writing Rules)
+6. Check that each section that gives rules has origin, rationale and limits (section Writing Rules)
 7. Run the precheck script (section Always) and check its exit code
 8. For text in the scope of the Cold Review, run it ([cold review](references/cold-review.en.md))
 

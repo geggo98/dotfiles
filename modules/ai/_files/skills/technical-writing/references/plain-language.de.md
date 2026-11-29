@@ -159,9 +159,11 @@ der Leser in Sekunden erkennt, worum es geht und wo seine Antwort steht
 
 Platziere die Kernaussage dort, wo der Leser sie leicht findet, meist am
 Anfang. In kurzen IT-Texten heißt das: immer an den Anfang. Daraus folgt die
-TL;DR-Regel: Jedes Jira-Ticket, jede PR-Beschreibung und jeder längere
-Review-Kommentar beginnt mit ein bis drei Sätzen, die das Wesentliche
-zusammenfassen. Wer nur diese Sätze liest, kennt Kernaussage und nächste Aktion.
+TL;DR-Regel: Jedes Jira-Ticket, jede PR-Beschreibung und jeder Review-Kommentar
+beginnt mit ein bis drei Sätzen, die das Wesentliche zusammenfassen. Wer nur diese
+Sätze liest, kennt Kernaussage und nächste Aktion. Ein Review-Kommentar von ein bis
+drei Sätzen ist selbst sein TL;DR und braucht kein Label; ein Präfix wie `nit:`
+steht trotzdem vorn.
 
 Schlecht (Ticket vergräbt die eigentliche Bitte):
 > Im Zuge der Migration auf Postgres 16 sind einige Punkte aufgefallen. Die
@@ -170,8 +172,8 @@ Schlecht (Ticket vergräbt die eigentliche Bitte):
 > eine Freigabe für das Wartungsfenster.
 
 Besser:
-> TL;DR: Wir brauchen bis Freitag die Freigabe für ein Wartungsfenster am 12.08.,
-> 22:00 bis 23:00 Uhr, für die Migration auf Postgres 16.
+> TL;DR: Das Betriebsteam muss bis Freitag ein Wartungsfenster am 12.08., 22:00 bis
+> 23:00 Uhr, für die Migration auf Postgres 16 freigeben.
 >
 > Hintergrund: [Details folgen]
 
@@ -435,5 +437,5 @@ Beantworte jede Frage mit Ja oder Nein. Ein Nein heißt: nacharbeiten.
 3. Ist er als echte Frage oder als Vorschlag formuliert, nicht als Vorwurf?
 4. Enthält er einen umsetzbaren Vorschlag oder ein Beispiel?
 5. Ist markiert, ob der Punkt blockierend ist oder nur ein Hinweis ("nit:")?
-6. Beginnt ein langer Kommentar mit der Kernaussage in einem Satz?
+6. Beginnt ein Kommentar von mehr als drei Sätzen mit einem TL;DR von ein bis drei Sätzen?
 7. Würdest du den Kommentar genauso schreiben, wenn die Autorin daneben säße?

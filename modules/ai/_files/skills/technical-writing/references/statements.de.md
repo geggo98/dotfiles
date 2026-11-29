@@ -34,7 +34,10 @@ Das Verb steht nach dem Nebensatz an erster Stelle, der Akteur folgt ihm: "Wenn 
 startet, prüft er die Konfiguration."
 
 - **Akteur:** Die handelnde Komponente, Rolle oder Person ist das Subjekt.
-- **Auslöser:** Das Ereignis oder der Zustand steht vorn.
+- **Auslöser:** Das Ereignis oder der Zustand steht vorn; sein Einleitungswort folgt
+  Abschnitt 2 ("Wenn" für ein erwünschtes Ereignis, "Solange" für einen Zustand, "Falls …,
+  dann" für ein unerwünschtes Ereignis oder eine Bedingung). Die Schablone oben zeigt die Form
+  mit "Wenn".
 - **Zweck:** Das Ziel schließt den Satz mit "damit".
 
 Die Schablone gilt für Beschreibungen von Verhalten. Ein Schritt einer Anleitung nennt den
@@ -51,34 +54,42 @@ drei Teilen.
 ## 2. Die Bedingungswörter
 
 Die Bedingungswörter stammen aus EARS (Easy Approach to Requirements Syntax, Mavin u. a.).
-EARS hat keine offiziellen deutschen Schlüsselwörter. Die Zuordnung unten ist ein Vorschlag; "Wenn"
-und "Falls" stützen sich auf tekom S 201 und auf Rupp ("wenn zeitlich, falls logisch").
+EARS hat keine offiziellen deutschen Schlüsselwörter. Die Zuordnung unten ist ein Vorschlag;
+"Wenn" und "Falls" stützen sich auf Rupp ("wenn zeitlich, falls logisch"); tekom S 201 nennt
+laut Literaturrecherche dieselbe Trennung (Regeltext nicht gelesen).
 
 | Wort | Art | Englisch (EARS) | Beispiel |
 |---|---|---|---|
 | ohne | gilt immer | ubiquitous | "Der Dienst schreibt jede Anfrage ins Zugriffsprotokoll." |
-| "Wenn" | Zeitpunkt, Ereignis, erwünscht oder nicht | When | "Wenn der Upload endet, ..." |
+| "Wenn" | erwünschtes Ereignis: ein Zeitpunkt oder Ereignis auf dem normalen Weg | When | "Wenn der Upload endet, ..." |
 | "Solange" | Zustand, der andauert | While | "Solange die Wartung läuft, ..." |
-| "Falls ..., dann" | logische Bedingung, die beim Prüfen zutrifft oder nicht, auch ein Fehlerzustand | If/Then | "Falls die Prüfsumme nicht passt, dann ..." |
+| "Falls ..., dann" | unerwünschtes Ereignis oder eine Bedingung, die beim Prüfen zutrifft oder nicht | If/Then | "Falls die Prüfsumme nicht passt, dann ..." |
+| "Solange ..., wenn" oder "Solange ..., falls ..., dann" | Zustand und Ereignis zusammen | While/When, While/If/Then | siehe das Beispiel unten |
 | "Sofern" | Variante mit diesem Merkmal | Where | "Sofern das Modul Export installiert ist, ..." |
 
 Den Zweck mit "damit" kennt EARS nicht; er folgt der User-Story-Schablone ("so that", Mike
 Cohn, siehe Quellen).
 
 "Wenn" ist im Deutschen mehrdeutig: zeitlich und logisch. Deshalb gilt eine Regel für die
-Schlüsselwörter: "Wenn" für ein Ereignis, erwünscht oder nicht; "Solange" für einen Zustand;
-"Falls … dann" für eine Bedingung, die beim Prüfen zutrifft oder nicht, auch für einen
-Fehlerzustand (EARS "unwanted behaviour"). Eine Platte, die voll wird, ist ein Ereignis ("Wenn
-ein Knoten eine volle Platte meldet"); eine Platte, die voll ist, wenn der Scheduler sie
-prüft, ist eine Bedingung ("Falls die Platte voll ist, dann").
+Schlüsselwörter, wie in EARS: "Wenn" für ein erwünschtes Ereignis; "Falls …, dann" für ein
+unerwünschtes Ereignis; "Solange" für einen Zustand. Ein **unerwünschtes Ereignis** ist ein
+Fehler, ein Ausfall oder ein Missbrauch, den das System behandeln muss: Seine Reaktion ist ein
+Fehlerweg, nicht der normale Weg. Ein Timer, dessen Ablauf einen Fehlerweg startet, ist ein
+unerwünschtes Ereignis ("Falls innerhalb von 2 s keine Antwort eintrifft, dann"); ein Timer,
+dessen Ablauf den normalen Weg startet, ist ein erwünschtes Ereignis ("Wenn fünf Sekunden ohne
+neue Ziffer vergehen"). Eine Bedingung, die beim Prüfen zutrifft oder nicht, bekommt ebenfalls
+"Falls …, dann". Ein Knoten, der eine volle Platte meldet, ist ein unerwünschtes Ereignis
+("Falls ein Knoten eine volle Platte meldet, dann"). "Sobald" ist für ein erwünschtes Ereignis
+gleichwertig zu "Wenn". Ein Zeitplan ist ein Zeitpunkt auf dem normalen Weg; er darf mit der
+Zeitangabe selbst beginnen ("Jede Nacht um 02:00"), die für "Wenn" steht.
 
 Treffen Zustand und Ereignis zusammen, steht der Zustand zuerst, dann das Ereignis, dann die
 Reaktion. EARS ordnet die Teile "following temporal logic". Eine Aussage hat beliebig viele
 Zustände, höchstens einen Auslöser, einen Akteur und mindestens eine Reaktion.
 
-    Solange der Cluster im Wartungsmodus ist: Wenn ein Knoten eine volle Platte meldet,
-    verteilt der Scheduler neue Jobs auf die anderen Knoten, damit kein Job auf dem vollen
-    Knoten startet.
+    Solange der Cluster im Wartungsmodus ist: Falls ein Knoten eine volle Platte meldet,
+    dann verteilt der Scheduler neue Jobs auf die anderen Knoten, damit kein Job auf dem
+    vollen Knoten startet.
 
 Mehr als drei Zustände machen den Satz schwer lesbar. Teile die Aussage oder nimm eine
 Entscheidungstabelle.
@@ -97,8 +108,9 @@ Entscheidungstabelle.
   übertragen).
 
 Sonst nenne den Akteur. In einem Störungsbericht oder einem Review ist der Akteur meist genau
-die Information, die der Leser sucht. In einer Anleitung entschuldigen diese Fälle keinen
-Schritt, der verschweigt, wer handelt (Abschnitt 7). Das gilt auch für den Nominalstil: "Die Sperrung des Kontos erfolgt
+die Information, die der Leser sucht. In einer Anleitung entschuldigen die Fälle "unbekannt"
+und "unwichtig" keinen Schritt, dessen Akteur der Leser nicht aus dem Schritt selbst erkennen
+kann (Abschnitt 7). Das Nennen des Akteurs gilt auch für den Nominalstil: "Die Sperrung des Kontos erfolgt
 durch den Identitätsdienst" wird "Der Identitätsdienst sperrt das Konto" (tekom S 501, S 502,
 S 505). Das Paar zeigt nur die Umformung; Auslöser und Zweck ergänzt Abschnitt 6 am selben
 Beispiel.
@@ -109,10 +121,11 @@ Eine Zeile einer Referenztabelle nennt eine Tatsache, kein Ereignis. Eine Zeile,
 etwas tut, nennt den Akteur als Subjekt; ihr Verhalten gilt, solange die Komponente läuft
 (ubiquitous), sie braucht also keinen Auslöser, es sei denn, ihr Verhalten beginnt mit einem
 Ereignis oder nach einem Zeitplan, den der Leser kennen muss; dann nennt die Zeile ihn ("Jede
-Nacht löscht der Pruner …"). Eine Zeile, die nur einen Wert nennt (einen
+Nacht um 03:00 komprimiert der Log-Rotator …"). Eine Zeile, die nur einen Wert nennt (einen
 Port, einen Standardwert), braucht keinen Akteur. Keine Zeile braucht einen Zweck: Die
 Überschrift der Tabelle sagt, worum es geht, und die Begründung gehört in einen erklärenden
-Abschnitt.
+Abschnitt. Die einzige Ausnahme ist eine Zeile einer Befehlstabelle in Text für Agenten, deren
+Befehl einen Zweck braucht und die auf keinen Abschnitt verweist (Abschnitt 8).
 
 ## 5. Förmliche Anforderungen
 
@@ -140,20 +153,22 @@ bekannt, frage nach oder schreibe, dass es unbekannt ist, erfinde es nie.
              nicht erst die erste Anfrage scheitern lässt, die den Wert liest.
 
     Vorher:  Das Konto wird nach 90 Tagen gesperrt.
-    Nachher: Wenn sich jemand mit einem Passwort anmeldet, das älter als 90 Tage ist, sperrt
-             der Identitätsdienst das Konto, damit ein gestohlenes Passwort nicht unbegrenzt
-             gilt.
+    Nachher: Falls sich jemand mit einem Passwort anmeldet, das älter als 90 Tage ist, dann
+             sperrt der Identitätsdienst das Konto, damit ein gestohlenes Passwort nicht
+             unbegrenzt gilt.
 
     Vorher:  Abgelaufene Sitzungen werden bereinigt.
     Nachher: Wenn eine Sitzung 30 Minuten lang inaktiv war, widerruft das API-Gateway ihr
              Token, damit ein gestohlener Laptop die Sitzung nicht weiter nutzen kann.
 
     Vorher:  Backups werden regelmäßig geprüft.
-    Nachher: Jede Nacht um 02:00 spielt der Backup-Job den neuesten Snapshot in eine
-             Testdatenbank ein, damit ein kaputtes Backup auffällt, bevor es jemand braucht.
+    Nachher: Jede Nacht um 02:00 spielt der Backup-Job das neueste Backup in eine
+             Testdatenbank ein und vergleicht die Zeilenzahl jeder Tabelle mit der Quelle,
+             damit ein kaputtes Backup auffällt, bevor es jemand braucht.
 
 Referenztabelle. Die Zeile "vorher" versteckt den Akteur, die Zeile "nachher" nennt ihn und
-braucht keinen Auslöser:
+braucht keinen Auslöser, denn der Leser der Tabelle legt das Alter fest, nicht den Zeitpunkt
+des Laufs:
 
     Vorher:  | `retention_days` | Alte Snapshots werden nach so vielen Tagen entfernt. |
     Nachher: | `retention_days` | Der Pruner löscht Snapshots, die älter sind als so viele Tage. Standard: 30. |
@@ -185,9 +200,11 @@ Prüferin stellt jeder Aussage über Verhalten vier Fragen. Jedes "nein" ist ein
    zählt ein Akteur, den der Leser aus dem Satz erschließen kann), oder bleibt er weg, damit
    eine Fehlermeldung dem Nutzer nicht die Schuld gibt?
 
-In einer Anleitung ist jeder Schritt, der verschweigt, wer handelt, `passive-no-actor`,
-`high`: Der Leser kann nicht erkennen, ob er handeln oder auf jemand anderen warten soll. Die
-Passiv-Fälle aus Abschnitt 3 entschuldigen das nicht, denn in einer Anleitung muss der Leser
+In einer Anleitung ist jeder Schritt, dessen Akteur der Leser nicht aus dem Schritt selbst
+erkennen kann, ein Fund der Kategorie `passive-no-actor` mit der Schwere `high`
+([Kaltes Gegenlesen](cold-review.de.md), Abschnitte 4 und 5): Der Leser kann nicht erkennen, ob er handeln oder
+auf jemand anderen warten soll. Die Fälle "unbekannt" und "unwichtig" aus Abschnitt 3
+entschuldigen das nicht, denn in einer Anleitung muss der Leser
 wissen, wer handelt. Am deutlichsten fällt ein verschwiegener Akteur auf, falls die anderen
 Schritte ihre Akteure nennen. Erfundenes Beispiel (ein Ledger-Dienst):
 
@@ -204,8 +221,9 @@ Schritte ihre Akteure nennen. Erfundenes Beispiel (ein Ledger-Dienst):
 Die Schritte 1 und 3 sprechen den Leser an; Schritt 2 der Vorher-Fassung lässt offen, ob der
 Leser den Schlüssel ersetzt oder ein Job das tut. Der Auslöser jedes Schritts ist der Schritt
 davor, und die Überschrift nennt den Zweck; die Fragen 2 und 3 sind also erfüllt. Wer handelt,
-ist eine Tatsache: Entnimm sie
-dem Autor oder dem System, rate sie nie.
+ist eine Tatsache: Entnimm sie dem Autor oder dem System, rate sie nie. Das Beispiel zeigt nur
+die Prüfung des Akteurs; ein Runbook, das ein Agent ausführt, gibt jedem Schritt außerdem eine
+Voraussetzung und ein prüfbares Ergebnis (Abschnitt 8).
 
 ## 8. Text für Agenten
 
@@ -219,24 +237,41 @@ Agenten etwas ausführen lässt, nennt vier Dinge:
   die nötige Berechtigung.
 - **Das Ergebnis, das der Agent prüfen kann:** ein Exit-Code, eine Datei, die danach existiert,
   eine Zeile auf stdout.
-- **Den Grund**, damit der Agent erkennt, wann die Anweisung nicht passt.
+- **Den Grund**, damit der Agent erkennt, wann die Anweisung nicht passt, soweit Abschnitt 7,
+  Frage 3, ihn verlangt; ein Schritt, dessen Zweck die Überschrift seiner Anleitung nennt,
+  braucht keinen.
 
-Eine Regel ohne Befehl ("Schreibe im Aktiv") hat keinen Befehl, keine Voraussetzung und kein
-Ergebnis zu nennen; sie nennt ihren Grund und dazu Herkunft, Begründung und Grenzen, wie
-[Regeln schreiben](writing-rules.md) es beschreibt.
+Eine Regel ohne Befehl ("Schreibe im Aktiv") nennt keinen Befehl, keine Voraussetzung und kein
+Ergebnis; ihre Begründung steht in dem Teil Herkunft, Begründung und Grenzen, den
+[Regeln schreiben](writing-rules.md) beschreibt.
 
     Vorher:  Vor dem Commit die Tests laufen lassen. Sie sollten grün sein.
     Nachher: Führe im Wurzelverzeichnis des Repositorys mit aktiviertem `.venv` den Befehl
              `make check` aus. Er braucht kein Netz. Exit 0 heißt, alle Tests sind grün;
              Exit 1 heißt, mindestens ein Test ist gescheitert, und seine Namen stehen auf
-             stderr. Eine besondere Berechtigung ist nicht nötig. Führe ihn vor jedem
-             Commit aus, weil der CI-Server einen Commit mit roten Tests ablehnt.
+             stderr. Eine besondere Berechtigung ist nicht nötig. Damit der CI-Server den
+             Commit annimmt, führe ihn vor jedem Commit aus; der Server lehnt einen Commit
+             mit roten Tests ab.
 
-Eine dauerhafte Regel (Regeldatei, Skill, `AGENTS.md`) trägt Herkunft, Begründung und Grenzen
-einmal je Abschnitt, der Anweisungen gibt, in einem benannten Teil
-([Regeln schreiben](writing-rules.md)); ein
-Runbook-Schritt nennt seinen Grund in einem Satz, außer die Überschrift seiner Anleitung nennt
-ihn schon (Abschnitt 7, Frage 3). Ein Agent liest wörtlich und kann nicht nachfragen, was eine
+Eine dauerhafte Regel ist eine Anweisung, die über die Aufgabe hinaus gilt, in jedem
+technischen Dokument: in einer Regeldatei, einem Skill, einer Memory-Notiz oder einer
+`AGENTS.md`, ebenso in einer README, einer Dokumentationsseite, einem ADR oder einem Runbook.
+Jede dauerhafte Regel trägt Herkunft, Begründung und Grenzen einmal je Abschnitt, der
+Anweisungen gibt, in einem benannten Teil ([Regeln schreiben](writing-rules.md)). Ein Schritt
+einer Prozedur oder Anleitung ist keine Regel; er nennt höchstens einen Satz Begründung, wo der
+Leser ihn braucht, um einen neuen Fall zu entscheiden, und keinen, falls die Überschrift seiner
+Prozedur den Zweck nennt. Er braucht keinen solchen Teil (Abschnitt 7, Frage 3). Eine
+nummerierte Prozedur in einer Regeldatei oder einem Skill ist ebenfalls eine Prozedur: Ihre
+Schritte folgen dem Satz oben, und die Regeln um sie herum tragen den Teil. Ein Abschnitt, der
+nur eine Prozedur enthält, braucht keinen solchen Teil.
+
+Eine Zeile einer Befehlstabelle in Text für Agenten ist eine Tatsache einer Referenz
+(Abschnitt 4): Sie nennt den Befehl wörtlich und was er tut; Voraussetzung, Ergebnis und Zweck
+stehen in dem Abschnitt, auf den die Zeile verweist. Falls der Befehl sie braucht und es keinen
+solchen Abschnitt gibt, dann stehen sie in der Zeile; eine Zeile, die einen Zweck braucht, nennt
+ihn.
+
+Ein Agent liest wörtlich und kann nicht nachfragen, was eine
 Umschreibung meinte; ein Mensch, der dieselbe Datei liest, braucht den Grund ebenso.
 
 ## Herkunft, Begründung, Grenzen
@@ -246,7 +281,9 @@ Umschreibung meinte; ein Mensch, der dieselbe Datei liest, braucht den Grund ebe
   Literaturrecherche vom 2026-11-29 (nicht gespeichert; ihre Quellen stehen unten). Die Regel
   zum verschwiegenen Akteur in einem Schritt einer Anleitung stammt aus einem Test vom
   2026-11-29, in dem Prüfer einen solchen Schritt übersahen, während die anderen Schritte
-  ihre Akteure nannten.
+  ihre Akteure nannten. Der Geltungsbereich des Teils für dauerhafte Regeln (Abschnitt 8)
+  folgt der globalen Regel `technical-writing.md` ("Jede Regel in einem solchen Dokument nennt
+  Herkunft, Begründung und Grenzen"), die der Eigentümer am 2026-11-15 gewünscht hat.
 - **Begründung:** Ohne Akteur weiß der Leser nicht, wen er fragt und welche Komponente er
   ändert. Ohne Auslöser weiß er nicht, wann das Verhalten eintritt, und kann es nicht testen.
   Ohne Zweck weiß er nicht, ob es noch gebraucht wird. Die Bedingung steht vor der Handlung,
