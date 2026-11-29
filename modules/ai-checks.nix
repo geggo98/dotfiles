@@ -154,6 +154,13 @@ in
           mkdir -p _files/skills/formal-verification/scripts
           cp ${./ai/_files/skills/formal-verification/scripts/z3-solve.py} _files/skills/formal-verification/scripts/z3-solve.py
           python3 tests/test_z3_solve.py
+          # technical-writing: the precheck script, and references to the skill's sections.
+          mkdir -p _files/skills/technical-writing/scripts
+          cp ${./ai/_files/skills/technical-writing/scripts/prose-precheck.py} _files/skills/technical-writing/scripts/prose-precheck.py
+          python3 tests/test_prose_precheck.py
+          cp -R ${./ai/_files} skill_refs_root
+          chmod -R u+w skill_refs_root
+          SKILL_REFS_ROOT=$PWD/skill_refs_root python3 tests/test_skill_refs.py
           python3 tests/test_codex_config.py
           python3 - ${codexLeafHooks} <<'PY'
           import json, re, sys, tomllib
