@@ -1,0 +1,7 @@
+# Supercov Messages That Look Alarming
+
+Read this when a Supercov page seems incomplete, a run is marked `STALE`, or a run warns about missing source-coverage evidence. Each message was seen on 2026-11-28 with v4.28.0; none of them makes the figures wrong.
+
+- **A page holds fewer entries than `--limit` asks for.** `+supercov runs <id> files --limit 1000 --json` returned 96 of 176 files, with `[supercov] this page holds 96 of the 1000 entries asked for … the rest start at --offset 96` on stderr and `"hasMore": true, "nextOffset": 96` in `pagination`. Page with `--offset` until `hasMore` is false. Each entry carries `covered` and `totals` per criterion.
+- **`STALE (test files changed)`** in `+supercov runs` marks a run older than your latest test edit. Its figures stay as measured. A `diff` from it to a newer run is still the proof of a gain, if both runs have the same scope (`+supercov runs <id> scope`).
+- **"N tests made assertions, but Supercov received no source-coverage evidence"** appeared in a Gradle run and in a Vitest run with `SUPERCOV_SOURCE_ROOTS` set. Supercov names the causes itself: "the test checks only test code, mocks or fixtures, which are not measured; the code under test is outside the measured source (see `scope`); shared setup; lost async context; or missing probe transport". List the tests with `+supercov runs <id> tests without-evidence` and check that they test code outside the roots.
