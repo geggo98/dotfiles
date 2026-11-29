@@ -249,6 +249,17 @@
       url = "github:iha2/superlite";
       flake = false;
     };
+
+    # https://github.com/wallabyjs/skills: the vendor's `wallaby` and `wallaby-cli` skills for
+    # Wallaby (live test coverage and runtime values; a COMMERCIAL tool). The repository carries
+    # NO licence file, so its text is referenced by store path and never copied into this public
+    # repository. Not a flake. Delivered only when `my.ai.wallaby.enable` is set, which is the
+    # switch for "a Wallaby licence is available on this machine" (modules/agent-content.nix).
+    # Move it with `just update-input wallaby-skills` so the supply-chain cooldown applies.
+    wallaby-skills = {
+      url = "github:wallabyjs/skills";
+      flake = false;
+    };
   };
 
   # Substituters offered to anyone building this flake (each honored only for a

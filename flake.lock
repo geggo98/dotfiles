@@ -943,6 +943,7 @@
         "nvf": "nvf",
         "sops-nix": "sops-nix",
         "superlite": "superlite",
+        "wallaby-skills": "wallaby-skills",
         "worktrunk": "worktrunk",
         "yt-dlp-src": "yt-dlp-src"
       }
@@ -1095,6 +1096,22 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "wallaby-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790568910,
+        "narHash": "sha256-oNcpJ7PyMgxTmAl4tO3uXdZ/HUohL9RoJtbS/9Wrvbk=",
+        "owner": "wallabyjs",
+        "repo": "skills",
+        "rev": "89262b7ff3da0bd0c9d5909e4f0d1a4de69aee5a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "wallabyjs",
+        "repo": "skills",
         "type": "github"
       }
     },

@@ -1,0 +1,58 @@
+{
+ "schema_version": 4,
+ "id": "q_1c398857acca7f1d",
+ "created_at": "2026-11-28T11:24:59.256Z",
+ "parent": null,
+ "assessed_files_fingerprint": "b66c9a4b0ab789faf07be61efe6759c028bf85c485410a9b3122a015768d63a3",
+ "assessed_files": 19,
+ "supercov_version": "4.28.0",
+ "instrument": "security",
+ "catalog_version": "security-v4",
+ "model": "typesafe/jev-1.13",
+ "scope": {
+  "mode": "explicit",
+  "roots": [
+   "dir01/src/main/java",
+   "scripts/dir02",
+   "dir03/src/main/java"
+  ],
+  "included": 19,
+  "ambiguous": 0,
+  "excluded": 0,
+  "reasons": {}
+ },
+ "paths": [
+  "dir03/src/main/java"
+ ],
+ "counts": {
+  "files": 19,
+  "scored": 0,
+  "errors": 0,
+  "assessed": 19,
+  "flagged": 0,
+  "line_confirmed": 0,
+  "directories": 0,
+  "skipped": 0
+ },
+ "by_check": {},
+ "scope_resolved": null,
+ "limitation": null,
+ "skipped": [],
+ "health": null,
+ "bytes": 0,
+ "policy": {
+  "present_at": 0.6,
+  "composition": "none; a file is clean or it names what fired, and nothing is averaged",
+  "aggregation": "files flagged, counted by check",
+  "cutoffs": "none; a finding is shown with its value and its evidence",
+  "fail_on_finding": false
+ },
+ "usage_this_run": {
+  "input_tokens": 81755,
+  "output_tokens": 4465
+ },
+ "usage_from_cache": {
+  "input_tokens": 0,
+  "output_tokens": 0
+ }
+}

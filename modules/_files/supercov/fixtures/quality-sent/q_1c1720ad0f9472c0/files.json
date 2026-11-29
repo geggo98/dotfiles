@@ -1,0 +1,84 @@
+{
+ "files": [
+  {
+   "path": "scripts/dir02/file01.py",
+   "bytes": 20883,
+   "sha256": "f5de01eff4e08826fc66314587e306bc6f33d68e730c206fd93015422c907e95",
+   "status": "completed",
+   "cached": false,
+   "health": 3.86,
+   "present": [
+    {
+     "check": "long_method",
+     "value": 0.89,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "duplicated_logic",
+     "value": 0.79,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "magic_values",
+     "value": 0.77,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "complex_conditional",
+     "value": 0.73,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "deep_nesting",
+     "value": 0.72,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "primitive_obsession",
+     "value": 0.64,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.73,
+    "dead_code": 0.45,
+    "deep_nesting": 0.72,
+    "duplicated_logic": 0.79,
+    "feature_envy": 0.43,
+    "god_class": 0.54,
+    "long_method": 0.89,
+    "long_parameter_list": 0.48,
+    "magic_values": 0.77,
+    "message_chains": 0.51,
+    "primitive_obsession": 0.64,
+    "temporary_field": 0.42
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  }
+ ],
+ "directories": [
+  {
+   "path": "scripts",
+   "files": 1,
+   "bytes": 20883,
+   "health": 3.86
+  },
+  {
+   "path": "scripts/dir02",
+   "files": 1,
+   "bytes": 20883,
+   "health": 3.86
+  }
+ ],
+ "paths": [],
+ "paths_not_asked": []
+}

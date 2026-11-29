@@ -178,6 +178,10 @@ errlog-check: _check-untracked
 perl-i-check: _check-untracked
     nix build --no-link .#checks.aarch64-darwin.perl-i
 
+# Test suite of the +supercov wrapper (modules/_files/supercov), in the Nix sandbox
+supercov-check: _check-untracked
+    nix build --no-link .#checks.aarch64-darwin.supercov
+
 # Format all Nix files
 fmt:
     nix run nixpkgs#nixpkgs-fmt -- $(find . -name '*.nix' -not -path './_*')
@@ -509,6 +513,22 @@ agent-browser-hashes version:
         asset="agent-browser-${pair##*:}"
         hash=$(nix store prefetch-file --json "$base/$asset" | nix run nixpkgs#jq -- -r .hash)
         printf '    %-14s = { asset = "%s"; hash = "%s"; };\n' "$sys" "$asset" "$hash"
+    done
+
+# Recompute the supercov release-binary hashes for modules/supercov.nix after changing
+# `version` there. Prints the ready-to-paste `assets` attrset. Pick a release that is at
+# least 14 days old (`gh release list --repo supercorp-ai/supercov`).
+# Example: `just supercov-hashes 4.28.0`
+supercov-hashes version:
+    #!/bin/zsh
+    set -euo pipefail
+    base="https://github.com/supercorp-ai/supercov/releases/download/v{{ version }}"
+    for pair in aarch64-darwin:darwin-arm64 x86_64-darwin:darwin-x64 \
+                x86_64-linux:linux-x64-musl aarch64-linux:linux-arm64-musl; do
+        sys="${pair%%:*}"
+        suffix="${pair##*:}"
+        hash=$(nix store prefetch-file --json "$base/supercov-cli-${suffix}-{{ version }}.tgz" | nix run nixpkgs#jq -- -r .hash)
+        printf '    %-14s = { suffix = "%s"; hash = "%s"; };\n' "$sys" "$suffix" "$hash"
     done
 
 # --- DevDocs offline index (modules/devdocs.nix) ---

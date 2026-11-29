@@ -93,6 +93,9 @@ in
     };
 
     home-manager.users.stefan = {
+      # Allows +supercov online (Jev through OpenRouter). Each session still needs the user's
+      # agreement. Left off on DKL6GDJ7X1, so work code cannot go to a third party this way.
+      my.ai.supercov.online = true;
       programs.gpg.settings.default-key = "FCX19GT9XR@schwetschke.de";
       imports = [
         homeManager.base

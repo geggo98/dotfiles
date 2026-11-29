@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   aiOptions = config.flake.modules.homeManager.ai-options;
 in
@@ -71,7 +71,7 @@ in
       # ...claude-code.skills._isLibCleanSourceWith is not of type ...`, which
       # names the wrapper's marker attribute rather than the mistake.
       # builtins.path returns a real store path and takes the same filter.
-      skillsDir =
+      baseSkillsDir =
         if config.my.ai.atlassian.enable then skillsSrc
         else
           builtins.path {
@@ -81,6 +81,30 @@ in
               let rel = lib.removePrefix (toString skillsSrc + "/") (toString path);
               in !(type == "directory" && builtins.elem rel [ "jira" "bitbucket-pr" ]);
           };
+
+      # The vendor's Wallaby skills, added only where a Wallaby licence is available
+      # (`my.ai.wallaby.enable`). The upstream repository has no licence file, so its text
+      # is never copied into this repository: it is joined to ours at build time, by store
+      # path, from the pinned flake input. With the option off the path is `baseSkillsDir`
+      # untouched, so no store path moves.
+      wallabySkillNames = [ "wallaby" "wallaby-cli" ];
+      skillsDir =
+        if !config.my.ai.wallaby.enable then baseSkillsDir
+        else
+          pkgs.runCommand "ai-skills-with-wallaby"
+            {
+              preferLocalBuild = true;
+              allowSubstitutes = false;
+            }
+            ''
+              mkdir -p "$out"
+              cp -R ${baseSkillsDir}/. "$out"/
+              chmod -R u+w "$out"
+              ${lib.concatMapStringsSep "\n" (n: ''
+                cp -R ${inputs.wallaby-skills}/skills/${n} "$out"/${n}
+              '') wallabySkillNames}
+              chmod -R u+w "$out"
+            '';
 
     in
     {

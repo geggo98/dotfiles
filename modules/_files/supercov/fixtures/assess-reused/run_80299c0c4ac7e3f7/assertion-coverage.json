@@ -1,0 +1,99 @@
+{
+ "run": "run_80299c0c4ac7e3f7",
+ "model": "typesafe/jev-1.13",
+ "summary": {
+  "statements": 182,
+  "asserted": 166,
+  "notAsserted": 16,
+  "percentage": 91.2,
+  "requests": 0,
+  "answersReused": 330,
+  "inputTokens": 0,
+  "pairsOverLimit": 0,
+  "costUsd": 0.0
+ },
+ "basis": "Jev, from what each test ran; a statement is asserted when some test that runs it is judged to fail if it changes",
+ "statements": [
+  {
+   "file": "scripts/dir02/file01.py",
+   "line": 111,
+   "text": "<removed>",
+   "change": "skipped",
+   "replacement": null,
+   "asserted": true,
+   "notAsked": null,
+   "answer": 0.84,
+   "test": {
+    "file": "scripts/dir02/test/file29.py",
+    "name": "module01.Class01.test_case01"
+   },
+   "testsAsked": 8,
+   "testsRunningIt": 18,
+   "answers": [
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case02",
+     "p": 0.27
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case03",
+     "p": 0.29
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case04",
+     "p": 0.2
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case05",
+     "p": 0.24
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case06",
+     "p": 0.33
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case07",
+     "p": 0.32
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case08",
+     "p": 0.21
+    },
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case01",
+     "p": 0.84
+    }
+   ]
+  },
+  {
+   "file": "scripts/dir02/file01.py",
+   "line": 112,
+   "text": "<removed>",
+   "change": "condition inverted",
+   "replacement": null,
+   "asserted": true,
+   "notAsked": null,
+   "answer": 0.68,
+   "test": {
+    "file": "scripts/dir02/test/file29.py",
+    "name": "module01.Class01.test_case02"
+   },
+   "testsAsked": 1,
+   "testsRunningIt": 18,
+   "answers": [
+    {
+     "file": "scripts/dir02/test/file29.py",
+     "name": "module01.Class01.test_case02",
+     "p": 0.68
+    }
+   ]
+  }
+ ]
+}

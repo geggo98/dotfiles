@@ -1,0 +1,381 @@
+{
+ "files": [
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file02.java",
+   "bytes": 34614,
+   "sha256": "c314d54aae97d9d35a31a3c7179368e74569703273df9af3b6d06a31cb8ace0b",
+   "status": "completed",
+   "cached": false,
+   "health": 3.47,
+   "present": [
+    {
+     "check": "complex_conditional",
+     "value": 0.89,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "deep_nesting",
+     "value": 0.88,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "long_method",
+     "value": 0.87,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "temporary_field",
+     "value": 0.87,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "duplicated_logic",
+     "value": 0.82,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "magic_values",
+     "value": 0.74,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "god_class",
+     "value": 0.64,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.89,
+    "dead_code": 0.39,
+    "deep_nesting": 0.88,
+    "duplicated_logic": 0.82,
+    "feature_envy": 0.24,
+    "god_class": 0.64,
+    "long_method": 0.87,
+    "long_parameter_list": 0.55,
+    "magic_values": 0.74,
+    "message_chains": 0.48,
+    "primitive_obsession": 0.47,
+    "temporary_field": 0.87
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file03.java",
+   "bytes": 10790,
+   "sha256": "8799e85d791d80f4a5094c144c9679a1e2e2343c86e0f9d2a45cb1db47bca73f",
+   "status": "completed",
+   "cached": false,
+   "health": 5.23,
+   "present": [
+    {
+     "check": "long_method",
+     "value": 0.83,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "complex_conditional",
+     "value": 0.77,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "duplicated_logic",
+     "value": 0.75,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "deep_nesting",
+     "value": 0.67,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "magic_values",
+     "value": 0.66,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.77,
+    "dead_code": 0.28,
+    "deep_nesting": 0.67,
+    "duplicated_logic": 0.75,
+    "feature_envy": 0.16,
+    "god_class": 0.42,
+    "long_method": 0.83,
+    "long_parameter_list": 0.08,
+    "magic_values": 0.66,
+    "message_chains": 0.57,
+    "primitive_obsession": 0.41,
+    "temporary_field": 0.12
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file04.java",
+   "bytes": 7401,
+   "sha256": "f5d7fdaeb920a51d1df1e4d3e0144bb38782fe6962165982612e62158e19aa1d",
+   "status": "completed",
+   "cached": false,
+   "health": 6.55,
+   "present": [
+    {
+     "check": "duplicated_logic",
+     "value": 0.74,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "complex_conditional",
+     "value": 0.61,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.61,
+    "dead_code": 0.27,
+    "deep_nesting": 0.31,
+    "duplicated_logic": 0.74,
+    "feature_envy": 0.13,
+    "god_class": 0.36,
+    "long_method": 0.4,
+    "long_parameter_list": 0.1,
+    "magic_values": 0.46,
+    "message_chains": 0.23,
+    "primitive_obsession": 0.47,
+    "temporary_field": 0.06
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file05.java",
+   "bytes": 2956,
+   "sha256": "f3379ac7375bf39f76be2f532b138f0a5cd6aac69398996ed0d7d85579692bfd",
+   "status": "completed",
+   "cached": false,
+   "health": 6.77,
+   "present": [
+    {
+     "check": "duplicated_logic",
+     "value": 0.75,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.57,
+    "dead_code": 0.22,
+    "deep_nesting": 0.05,
+    "duplicated_logic": 0.75,
+    "feature_envy": 0.12,
+    "god_class": 0.49,
+    "long_method": 0.08,
+    "long_parameter_list": 0.17,
+    "magic_values": 0.44,
+    "message_chains": 0.16,
+    "primitive_obsession": 0.31,
+    "temporary_field": 0.52
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file06.java",
+   "bytes": 10618,
+   "sha256": "77b239532b49c8df86efd5770825a37b8e89f5495d39188085b28abaa96dc0ee",
+   "status": "completed",
+   "cached": false,
+   "health": 7.22,
+   "present": [
+    {
+     "check": "duplicated_logic",
+     "value": 0.75,
+     "tier": "file",
+     "lines": []
+    },
+    {
+     "check": "long_parameter_list",
+     "value": 0.67,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.21,
+    "dead_code": 0.2,
+    "deep_nesting": 0.06,
+    "duplicated_logic": 0.75,
+    "feature_envy": 0.08,
+    "god_class": 0.39,
+    "long_method": 0.33,
+    "long_parameter_list": 0.67,
+    "magic_values": 0.37,
+    "message_chains": 0.16,
+    "primitive_obsession": 0.07,
+    "temporary_field": 0.05
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file07.java",
+   "bytes": 710,
+   "sha256": "3f65c03159d2335a537ab2dc730e08dac8b4464b8034d4dfc8b6a08b570c1e5c",
+   "status": "completed",
+   "cached": false,
+   "health": 7.94,
+   "present": [
+    {
+     "check": "primitive_obsession",
+     "value": 0.64,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.05,
+    "dead_code": 0.2,
+    "deep_nesting": 0.03,
+    "duplicated_logic": 0.41,
+    "feature_envy": 0.11,
+    "god_class": 0.2,
+    "long_method": 0.05,
+    "long_parameter_list": 0.06,
+    "magic_values": 0.57,
+    "message_chains": 0.12,
+    "primitive_obsession": 0.64,
+    "temporary_field": 0.03
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file08.java",
+   "bytes": 817,
+   "sha256": "ce1dd66772d501ced46444bb9e71ca07f1139b5499409e3e000c7a33e23cefba",
+   "status": "completed",
+   "cached": false,
+   "health": 8.53,
+   "present": [],
+   "checks": {
+    "complex_conditional": 0.07,
+    "dead_code": 0.19,
+    "deep_nesting": 0.03,
+    "duplicated_logic": 0.42,
+    "feature_envy": 0.06,
+    "god_class": 0.11,
+    "long_method": 0.03,
+    "long_parameter_list": 0.03,
+    "magic_values": 0.59,
+    "message_chains": 0.15,
+    "primitive_obsession": 0.05,
+    "temporary_field": 0.04
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01/file09.java",
+   "bytes": 536,
+   "sha256": "435d5ea5bba44ea43d216361d325478111c9a00ff1f2a23c7ecfa1cd04813ff4",
+   "status": "completed",
+   "cached": false,
+   "health": 8.77,
+   "present": [
+    {
+     "check": "magic_values",
+     "value": 0.77,
+     "tier": "file",
+     "lines": []
+    }
+   ],
+   "checks": {
+    "complex_conditional": 0.03,
+    "dead_code": 0.12,
+    "deep_nesting": 0.02,
+    "duplicated_logic": 0.09,
+    "feature_envy": 0.05,
+    "god_class": 0.06,
+    "long_method": 0.07,
+    "long_parameter_list": 0.02,
+    "magic_values": 0.77,
+    "message_chains": 0.06,
+    "primitive_obsession": 0.13,
+    "temporary_field": 0.06
+   },
+   "windows": 1,
+   "unchecked_lines": 0,
+   "basis": "both versions",
+   "warning": null
+  }
+ ],
+ "directories": [
+  {
+   "path": "dir01",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  },
+  {
+   "path": "dir01/src",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  },
+  {
+   "path": "dir01/src/main",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  },
+  {
+   "path": "dir01/src/main/java",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  },
+  {
+   "path": "dir01/src/main/java/dir04",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  },
+  {
+   "path": "dir01/src/main/java/dir04/dir01",
+   "files": 8,
+   "bytes": 68442,
+   "health": 4.95
+  }
+ ],
+ "paths": [],
+ "paths_not_asked": []
+}

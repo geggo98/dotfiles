@@ -6,7 +6,8 @@ in
   perSystem = { system, ... }:
     let
       pkgs = import inputs.nixpkgs { inherit system; config.allowUnfree = true; };
-      python = pkgs.python3.withPackages (ps: [ ps.tomli-w ]);
+      # z3-solver: test_z3_solve.py runs the formal-verification skill's solver helper.
+      python = pkgs.python3.withPackages (ps: [ ps.tomli-w ps.z3-solver ]);
       # Deliberately no workstation base, secrets, or agent package overlays.
       makeHome = aspects: settings: (inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
@@ -29,6 +30,7 @@ in
         mcp.servers.devenv.enable = true;
       };
       contentOnly = makeHome [ hm.agent-content ] { content.enable = true; };
+      wallabyOn = makeHome [ hm.agent-content ] { content.enable = true; wallaby.enable = true; };
       full = makeHome allAspects {
         agents.enable = true;
         content.enable = true;
@@ -149,6 +151,9 @@ in
           cp ${./ai/_files/skills/java-fast-startup/scripts/checkpoint-secret-scan.py} _files/skills/java-fast-startup/scripts/checkpoint-secret-scan.py
           python3 tests/test_checkpoint_secret_scan.py
           AGENT_CLAUDE_WRAPPER=${claudeWrapper}/bin/+agent-claude python3 tests/test_agent_claude_wrapper.py
+          mkdir -p _files/skills/formal-verification/scripts
+          cp ${./ai/_files/skills/formal-verification/scripts/z3-solve.py} _files/skills/formal-verification/scripts/z3-solve.py
+          python3 tests/test_z3_solve.py
           python3 tests/test_codex_config.py
           python3 - ${codexLeafHooks} <<'PY'
           import json, re, sys, tomllib
@@ -181,6 +186,15 @@ in
                   assert daemon is None, daemon
           PY
           python3 tests/test_rules.py
+          # Wallaby skills: delivered only with my.ai.wallaby.enable, next to our own skills.
+          skills_on=${wallabyOn.config.my.ai.content.artifacts.skillsDir}
+          skills_off=${contentOnly.config.my.ai.content.artifacts.skillsDir}
+          test -f "$skills_on/wallaby/SKILL.md"
+          test -f "$skills_on/wallaby-cli/SKILL.md"
+          test -f "$skills_on/testing/SKILL.md"
+          test ! -e "$skills_off/wallaby"
+          test ! -e "$skills_off/wallaby-cli"
+          test -f "$skills_off/testing/SKILL.md"
           python3 ${./ai/_tests/check_exports.py} \
             ${exports."ai/mcp/claude.json".source} \
             ${exports."ai/mcp/codex.toml".source} \

@@ -4,6 +4,9 @@ paths:
   - "modules/ai-*.nix"
   - "modules/agent*.nix"
   - "modules/mcp-*.nix"
+  - "modules/supercov.nix"
+  - "modules/_files/supercov/**"
+  - "modules/agent-content.nix"
 ---
 
 # Adding an MCP server; independent AI aspects
@@ -162,6 +165,9 @@ such as `llm`, Ollama and `+nix-query`.
 | `my.ai.content.enable` | `false` | Skills and rules exported under `$XDG_CONFIG_HOME/ai/content/` |
 | `my.ai.monitoring.enable` | `false` | Work Grafana monitoring MCP (`+mcp-monitoring`). stdio only: the endpoint speaks legacy SSE, so `mcp-remote` bridges it, and its URL is the sops secret `monitoring_mcp_url`, which cannot sit in a `remote` entry |
 | `my.ai.superlite.enable` | `false` | `+agent-claude-superlite` (needs the Claude agent); the plugin is never loaded into plain `claude` |
+| `my.ai.supercov.enable` | `false` (on in `homeManager.base`) | The `+supercov` coverage wrapper, offline by default (see "Supercov and Wallaby" below) |
+| `my.ai.supercov.online` | `false` (on for `FCX19GT9XR` only) | Allows `+supercov online …`, which sends source code to Jev through OpenRouter; each session still needs the user's agreement |
+| `my.ai.wallaby.enable` | `false` | The vendor's `wallaby` and `wallaby-cli` skills, joined to ours by store path; set it only where a Wallaby licence exists |
 | `my.ai.mcp.enable` | `false` | MCP wrappers, exports and integration |
 | `my.ai.mcp.clients.<name>.enable` | `true` | MCP integration for this Nix agent; does not suppress explicit exports |
 | `my.ai.mcp.clients.<name>.exclude` | Client-specific | Server names excluded from integration and exports |
@@ -262,4 +268,237 @@ personal `[features]` keys survive.
 
 `just ai-check` tests isolated combinations, portable exports, transitive package
 closures and writable-config migrations without live credentials or activation.
+
+
+### Supercov and Wallaby
+
+Supercov (<https://github.com/supercorp-ai/supercov>, MIT) is a coverage CLI for coding
+agents: line, branch and MC/DC for Java, Kotlin, JavaScript/TypeScript, Python, Rust and Go.
+Three of its commands send source code to Jev, a hosted model of TypeSafe AI, which this configuration reaches through OpenRouter (a third-party model gateway). Wallaby
+(<https://wallabyjs.com>) is a commercial live test runner for JavaScript and TypeScript. The
+skills `coverage` and `coverage-closure` tell agents how to use both; this section describes
+how the configuration ships them. Module: `modules/supercov.nix`; wrapper and tests:
+`modules/_files/supercov/`; Wallaby skills: `modules/agent-content.nix`.
+
+**`+supercov` is offline by default.** Origin: user request of 2026-11-27 (a complete offline
+mode; online use only after approval and only with a key). Rationale: the wrapper removes
+`TYPESAFE_API_KEY`, `TYPESAFE_DEFAULT_MODEL` and `OPENROUTER_API_KEY` from the environment and
+points `TYPESAFE_BASE_URL` at a closed local port, so a Jev command that slips through fails to
+connect instead of reaching the internet. Supercov's HTTP client would send even that loopback URL
+to a configured proxy, so the offline and the dry-run environment also set `NO_PROXY` and `no_proxy` to one merged list:
+the existing entries of both, plus `127.0.0.1`. The proxy variables themselves stay, because the
+measured test command inherits them (measured, see below). Limit: the wrapper cannot see whether the user agreed;
+it stops accidents, not an agent that sets `SUPERCOV_JEV` without asking. The real protection is
+the offline default and `my.ai.supercov.online` (declared in `modules/ai-options.nix`), which is off on `DKL6GDJ7X1`, so work code
+cannot reach a third party this way. The contract, from the wrapper's docstring (`modules/_files/supercov/supercov.py`) and its
+tests (`test_supercov.py` beside it):
+
+| Call | Behaviour |
+|---|---|
+| `+supercov -- <test command>`, `diff`, `report`, `merge`, `import`, `docs`, `--help`, `--version`, `quality gaps\|file\|scope\|snapshots\|show\|diff\|clean`, `security gaps\|file\|scope\|snapshots\|show\|diff` (these readers, subcommands that read a saved assessment and need no key, must be the first word after the command) | allowed offline |
+| `runs`, `runs <id>`, `runs <id> <query>` with `<query>` from the wrapper's list of `runs` queries (read-only except `clean`), `runs clean\|check\|patch\|report` (`runs report --format <fmt>` exports a run as lcov, cobertura, istanbul, clover, jacoco, sonar or html; `runs report --help` of v4.28.0) | allowed offline; `<id>` is `latest` or `run_<hex>`; `check`, `patch` and `report` without an id read `latest` |
+| `quality`, `quality patch`, `security`, `security patch`, `security <path>`, `security clean` (unlisted in `security --help`, removes the saved assessments), `runs <id> assertions assess` (the word `assess` anywhere in a `runs` call), any unknown command, query, option or run id of `runs` | exit 64, binary not started (fail closed); stderr names the reason and adds the hint "Online use: `+supercov online ...`" only where `online` would take the same arguments (not for `security clean` or `runs latest assess`) |
+| `+supercov --sandbox -- <cmd>` | runs the binary under `/usr/bin/sandbox-exec` with external network denied; exit 78 where `sandbox-exec` is missing |
+| `+supercov online --check` | exit 0 (option on and a key present; prints `online possible (key: <source>)`), 77 (option off) or 78 (no key); 64 when any argument follows `--check`; needs no `SUPERCOV_JEV`, starts nothing, logs nothing |
+| `+supercov online [--approved] <args>` | `<args>` must be `quality` or `security` (each optionally followed by `patch` as the next word) or `runs <id> assertions assess`, with their options; anything else (a `--`, a help flag, a reader of saved assessments such as `quality gaps`, `security clean`, `--approved` not first) exits 64 before any other check, starts nothing and logs nothing; stderr names the reason and, for a reader, the offline form. Then it needs the option, `SUPERCOV_JEV=ask` or `always`, and a key (sops secret `openrouter_api_key`, declared in `modules/secrets.nix`, see `docs/secrets.md`; or a manually set `TYPESAFE_API_KEY`); otherwise 77, or 78 without a key. With `ask`, a call without `--approved` runs only `--dry-run` (placeholder key, dead URL) and exits 75 when the dry run finished with status 0, otherwise with the dry run's own status; after the user agreed, repeat with `--approved`, with `SUPERCOV_APPROVAL_NOTE` set on that call. With `always`, every call is sent at once: no dry run, no `--approved` needed; the usage row has `approved` 1 either way, and the log's `approved=` is the `--approved` flag (measured with a fake binary) |
+| `+supercov usage [--since YYYY-MM-DD] [--repo DIR] [--last] [--files] [--json]` | reads the usage record (below); starts no binary, needs no key and no host option, changes no file mode; exit 0 (also with no record or no matching call: `no usage recorded`, or with `--json` an object with an empty `calls` list and zero `totals`), 64 wrong argument, 65 a record it cannot read: a `usage.db` that is no regular file or is a link, a state directory that is a link or no directory, a `usage.db-journal`, `-wal` or `-shm` that is no regular file, no database, an empty file or schema version 0 (left by an online call that died before creating the tables; the next online call creates them), an unknown schema, a lock that keeps the reader out for more than 2.0 s, or a file it cannot open |
+
+Exit codes: 64 wrong usage, a Jev command offline or `online` arguments that are no Jev command;
+75 an `ask` dry run that finished with status 0 (nothing sent; ask the user, repeat with `--approved`); 77 online
+use refused, and nothing else, since 2026-11-28 (before, a finished dry run also exited 77); 78
+no key, no sandbox or an online binary that cannot start; anything else is Supercov's own code,
+also after a forwarded signal that the binary handled. 128+N (130 SIGINT, 143 SIGTERM, 129
+SIGHUP, 131 SIGQUIT) appears only when signal N ended the binary, or when a signal stopped the
+start before any binary existed. `usage` adds 65. An agent runs `online --check` first and asks
+the user about Jev only on exit 0; on 77 or 78 it stays offline and asks nothing. Each online
+call that starts the binary (sent or dry run) appends a line with `status=started` to
+`$XDG_STATE_HOME/supercov/online.log` before the start and a closing line after it. Its
+`status=` is `dry-run` only for a dry run that finished with status 0 (the wrapper then exits
+75); otherwise it is the call's exit status, the same number as in the usage record: a failed
+dry run's own status (for example `status=3`, exit 3), 78 for a binary that cannot start, 128+N
+when a signal ended the binary or stopped the start. When a signal was forwarded, the closing
+line ends in ` sig=INT` (`TERM`, `HUP`, `QUIT`; the first one). The other fields are time, mode, approval, key source and `cmd=`, which holds only one
+of the fixed names `quality`, `quality patch`, `security`, `security patch` and `runs assertions
+assess`, never the key, source code, an argument or the repository name. The binary runs in its
+own session (`start_new_session`), so a terminal's Ctrl-C reaches only the wrapper, which passes
+it on once; in the wrapper's process group the binary got it twice (measured 2026-11-28 with a
+fake binary that counts signals), and many CLIs read a second Ctrl-C as "quit without
+cleanup". The wrapper catches SIGINT, SIGTERM, SIGHUP and SIGQUIT from before the first log line
+until the process ends; the handlers are never put back. A signal that comes before the binary
+has started stops the start, so nothing is sent, and the call exits 128+N. While the binary
+runs, each signal is passed on once to the binary's process group, so its children get it too.
+**A forwarded signal does not change the exit status:** the wrapper returns the binary's own
+status, so a binary that handles Ctrl-C and exits 0 gives 0, and a dry run that finished with 0
+gives 75; the log's `sig=` and the usage row's note `signal INT forwarded` record the signal.
+Origin: the project owner's principle "never change Supercov's exit status" (decision dated
+2026-11-28 in the wrapper's docstring). It replaces the earlier rule: until 2026-11-29 the
+wrapper exited 128+N after any forwarded signal, so a binary that handled it and exited 0 was
+reported as interrupted, which could make an agent repeat a send that had completed. A signal
+after the binary has ended, also after the closing line, changes nothing. What each phase writes
+to the log and the usage record: skill `coverage`, `references/supercov-signals.md`, "What a
+Signal Does, by Phase". Each phase was run 2026-11-28 with a fake binary. Limits:
+a binary that ignores the signal keeps the wrapper waiting (no timeout of its own); a SIGKILL of
+the wrapper, or of its process group, leaves only the `started` line and an open row and does
+not stop the binary; a terminal resize does not reach the binary (measured on a pseudo-terminal);
+Ctrl-Z reaches only the wrapper (not measured). A log that cannot be written is reported on stderr and
+never replaces the binary's exit status. That holds also with a closed or broken stderr: the
+wrapper's message function never raises (measured: a dry run with `2>&-` exits 75); before the
+fourth review pass the unwritten text failed again at the end of the process and gave exit 120.
+`online.log` and `usage.db` are opened without waiting and without following a link and must be
+regular files; the state directory is looked at with lstat and must be a real directory; a
+`usage.db-journal`, `-wal` or `-shm` that is no regular file is refused. A refused file costs one
+stderr line per write and nothing else (before, a FIFO named `online.log` or `usage.db-journal`
+held the wrapper for good, and a link was followed into a foreign directory or database). Limits:
+a link above the state directory is followed; SQLite reopens the name after the check; the sops
+key file is read as it is. Details: skill `coverage`, `references/supercov-state.md`. Offline calls replace the wrapper with the binary
+(`execve`), so none of this applies to them. `SUPERCOV_JEV` (`never`, `ask`, `always`) is set by the
+agent after it asked the user once per session (skill `coverage`, section "How to Measure").
+
+**The usage record says what an online call sent and what it cost.** Origin: user request of
+2026-11-28 (record what an approved run sent to Jev, paths are enough, and what it cost).
+`$XDG_STATE_HOME/supercov/usage.db` (SQLite, WAL, `user_version` 1, file 0600, directory 0700)
+gets one `call` row before the binary starts, for every online call that starts it (sent or
+dry run), and a `finally` fills it in afterwards, also after SIGINT, SIGTERM, SIGHUP and SIGQUIT;
+a SIGKILL leaves `status` empty. If the full update fails for another reason, a second update
+(one try, no wait) sets `status`, `finished_at` and the note `details not stored`, so only a
+failure of that one too leaves `status` empty. An existing database or directory of the user's
+own with group or other permission bits is set to 0600 or 0700 at the next online call; one
+that belongs to someone else is left alone, and `usage` changes no mode. One `sent_file` row per file: path, size, sha256 and `cached`
+(answered from Supercov's cache, nothing sent), read from the snapshot's `files.json` (`quality`,
+`security`, only `schema_version` 4) or from the keys of `assertion-sources.json.gz` (`assess`;
+`cached` is 1 for every file when `summary.requests` of `assertion-coverage.json` is the integer
+0, because every answer was reused and nothing left the machine, with the note `assess: 0
+requests, all answers reused`; above 0 it stays unknown and the files count as sent; a missing
+or malformed `requests` leaves it unknown and adds `assess: requests not understood, cached
+unknown`; older rows keep it unknown. Origin: a repeated real `assess` on 2026-11-29 reused all
+answers, 0 requests and 0 tokens, and was recorded as `sent 2`). These files come from the binary or the repository, so the wrapper
+opens each without waiting and without following a link, reads it only if it is a regular file,
+and reads at most 8 MiB per JSON file (64 MiB of decompressed `assertion-sources.json.gz`) plus
+one byte. A FIFO, a link, a directory or a larger file leaves a `note` instead, such as
+`<id> not read: manifest.json is not a regular file`; a link or plain file among the entries of
+`snapshots/` or `runs/` is no snapshot or run. Origin: on 2026-11-28 a FIFO named
+`manifest.json` held the wrapper past a 20 s timeout. Limit: the directories above those
+entries (`.supercov`, the lane directory `quality`, `security` or `runs`, and `snapshots`) are
+followed if they are links. Every value from those files is cleaned before it enters the row
+or a note: a count is an integer with 0 <= v < 2**63, `sha256` 64 lower-case hex digits, `model`
+and `supercov_version` 1 to 128 characters of `[A-Za-z0-9._/:+-]`, else NULL; a path of more
+than 1024 characters or with a control or bidi character is stored as `<path not stored:
+invalid>`; a lone surrogate becomes `?`; a call stores at most 20000 files and reads at most 20
+snapshots; notes use fixed words of the wrapper's own (`not valid JSON`), at most 1000
+characters on one line. Origin: the fourth review pass (2026-11-28), in which a surrogate or a
+huge integer lost the whole row and 4 MB of source-like text in a `path` was stored as it was.
+The text output of `usage` replaces C0 and C1 controls, DEL and bidi overrides and isolates
+with a space, so a recorded note or path cannot shape the terminal. So what the wrapper writes
+from Supercov's files holds no source text and no key. It does hold absolute repository paths
+and `SUPERCOV_APPROVAL_NOTE` (cut to 200 characters), which `online.log` deliberately does not;
+the wrapper cannot know what that note holds, so agents quote the approval in a few words and
+keep secrets, keys and third-party names out of it. `est_usd` is an estimate: input tokens at Supercov's published Jev list
+price, 42 US dollars per billion (`+supercov docs quality`, v4.28.0, read 2026-11-28; for
+`assess`, Supercov's own `costUsd`); the OpenRouter bill can
+differ. A record that cannot be written costs one stderr line (`+supercov: usage record not
+written: <reason>`) and never changes the exit status or stops the call. A lock delays the start
+and the end by at most 2.0 s each, in a wall-clock loop of the wrapper's own, because SQLite's
+`timeout=2.0` took 7.4 s under `taskpolicy -b` (measured 2026-11-28). Nothing is deleted
+automatically (5,000 calls with 20 files each: 14.1 MiB). Limit: calls that bypass the wrapper are
+not recorded. `+supercov usage` reads it; agents show `+supercov usage --last` to the user after
+every approved call. Details and examples: skill `coverage`, `references/supercov-usage.md` and `references/supercov-usage-lanes.md`.
+
+**The binary is a pinned release, not `npx supercov`.** Origin: Supercov often ships several
+releases a day (20 between 2026-11-23 and 2026-11-27 on its GitHub releases page, read
+2026-11-28), and `npx` without a version fetches the newest, which bypasses the 14-day supply-chain
+cooldown (`docs/supply-chain.md`). The pin is v4.28.0, published 2026-11-12, the newest release at least 14 days old on
+2026-11-27. Move it with `just supercov-hashes <version>` and pick a release that is at least 14
+days old. On every bump, also re-check the wrapper's allowlists (the `runs` queries and options, and the
+readers in `quality --help` and `security --help`) against the new binary; a word enters a
+reader list only after a run without key and network, as the comment at `version` in `modules/supercov.nix` says. The wrapper
+refuses every query, option and run id it does not know. It does not check the words after a
+known `runs` query (`runs check <word>` passes); only `tests` takes a fixed list, its two
+sub-queries `affected` and `without-evidence`, and `assess`, the only `runs` word known to call
+Jev, is refused anywhere. So a new Jev call under a known name (a sub-query of `assertions`, or a
+word after another known query) would get through, and it would meet the removed key and the
+dead URL. Expiry of the current pin: v4.29.0 becomes eligible on 2026-12-07; it adds
+`supercov mutants` (real mutation testing), which v4.28.0 lacks (measured: `Unknown command:
+mutants`). Evaluate it then.
+
+**The raw binary lives in `libexec/`, not `bin/`.** Rationale: the wrapper is the only entry on
+PATH, so an agent cannot reach Jev through the raw binary by accident. The binary is only
+copied, never stripped or patched, because rewriting bytes would invalidate its ad-hoc Darwin
+signature (the same reason as in `modules/agent-browser.nix`). Limit: anyone who reads the store
+path can still call it directly.
+
+**Measured on 2026-11-27 and 2026-11-28:**
+
+- Complete coverage runs of v4.28.0 with all network denied by `sandbox-exec`
+  (`(deny network*)`) worked for Python (pytest), Go (`go test ./...`, go1.27.3) and
+  JavaScript (`node --test`, Node 24.22.1), each with exit 0. Commands and output are recorded
+  in the `coverage` skill, `references/supercov.md`, section "Measured Run, 2026-11-27".
+  Run 2026-11-28: Gradle 9.8.2 on JDK 25.0.3 fails under `--sandbox`
+  (`java.net.SocketException: Operation not permitted`) and works with the plain offline
+  wrapper; Vitest 5.0.5 works with the plain offline wrapper. Not measured on either day: Kotlin
+  and Rust suites, Jest, suites that need a server on localhost.
+- The `--sandbox` profile, checked with a probe on macOS 26.1: loopback TCP and Unix sockets
+  work (bind, connect, accept); TCP to 1.1.1.1:443 and UDP to 8.8.8.8:53 fail with `EPERM`.
+  Name lookups still work, because they go through a system service; the connection that
+  follows fails. So the sandbox stops direct connections to other hosts. It does not stop DNS
+  lookups or uploads relayed by a proxy or daemon on loopback or a Unix socket: run 2026-11-28, a
+  `CONNECT example.com:443` to a listener on 127.0.0.1 outside the sandbox arrived. It is no jail.
+  Details: skill `coverage`, `references/supercov-sandbox.md`.
+- The first profile, with one `(allow network* (local ip "localhost:*"))` rule, let external
+  traffic through because the local end of every connection matched. The shipped profile has
+  separate bind, inbound and outbound rules. Measured again on macOS 26.6.2 (2026-11-28), one
+  rule removed at a time: the bind and inbound rules overlap (for Unix sockets either one alone
+  is enough, for loopback the inbound rule alone is enough; with both gone bind fails with
+  `EPERM`), so a test that drops just one of them cannot fail. Both outbound rules are needed.
+- Inside the Nix build sandbox a nested `sandbox-exec` cannot apply `(deny network*)`, so
+  `checks.supercov` (`just supercov-check`) skips the real-sandbox test class there; the other
+  tests run. Run `python3 -I test_supercov.py` in `modules/_files/supercov/` outside Nix to
+  include it (300 tests on 2026-11-29, about 2 minutes).
+  Apple marks `sandbox-exec` as deprecated. The check also runs the built wrappers of both
+  settings of `my.ai.supercov.online` (`online --check` must exit 77 with the option off and 78
+  with it on and no key; `quality` must exit 64), so a broken shebang, a failed substitution or
+  an inverted option fails the build. Two more wrappers around a fake binary (prints its
+  arguments, exits 0) must give: offline `security gaps` 0 and `security clean` 64; `online
+  security gaps`, `online security clean` and `online quality gaps` 64; `online security` with
+  `SUPERCOV_JEV=ask` and a dummy key 75, with `--approved` 0, with the option off 77; and then
+  `usage` must show one call and one dry run.
+
+**Measured on 2026-11-28 (proxy):** with the pinned binary, a dummy key,
+`TYPESAFE_BASE_URL=http://127.0.0.1:9` and a local listener standing in for the proxy, each of
+`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and their lower-case spellings made `supercov security`
+send a `CONNECT` to the listener. With `NO_PROXY=127.0.0.1` (either case) the listener saw
+nothing. `localhost`, `127.0.0.0/8`, `127.0.0.1:9` and `127.0.0.1` after a space did not help.
+`NO_PROXY` beats `no_proxy` when both are set. The wrapper therefore sets both to one merged
+list: the entries of both variables, trimmed, without duplicates, plus `127.0.0.1`. Limit: a measured test command that must reach `127.0.0.1` through a proxy loses
+that route.
+
+**Measured on 2026-11-28 (Jev through OpenRouter):** with the user's approval for the public
+code of one test project only (no standing approval), the real wrapper sent `quality` of one file
+(7,570 input tokens, Supercov's estimate $0.0003), the same file again (0 tokens, all from the
+cache), `quality` of a directory of 8 files (30,337 tokens, $0.0013), `security` of 19 files
+(81,755 tokens, $0.0034) and `runs <id> assertions assess` (35 requests, 89,927 tokens, $0.0038).
+All three Jev commands work end to end with `typesafe/jev-1.13`; the OpenRouter bill was not read.
+Table and dry-run estimates: skill `coverage`, `references/supercov-jev-runs.md`.
+
+**Wallaby: `my.ai.wallaby.enable` means "a Wallaby licence exists on this machine".** Origin:
+user request of 2026-11-27 ("many features are commercial: use them only when a licence is
+available"). Off by default. The vendor's skills `wallaby` and `wallaby-cli` come from the
+repository `wallabyjs/skills`, which has no licence file. Rationale: without a licence, its text
+must not be copied into this public repository. So it is the pinned flake input
+`wallaby-skills` (`flake = false`), and `modules/agent-content.nix` joins its two skill
+directories to ours by store path only when the option is on; with the option off, the skills
+directory is the same store path as before. `just ai-check` tests both settings. Move the input
+with `just update-input wallaby-skills`, so that the cooldown applies.
+
+The vendor's `wallaby-cli` skill installs the npm package `@wallabyjs/cli` when it is missing
+and can start an email activation (`wallaby access`). The `coverage` skill
+(`references/wallaby.md`) tells agents not to: an unpinned install bypasses the cooldown, and an
+activation binds a licence to a person and an email address, which is personal data. The CLI
+belongs in the project as a devDependency that the user installs.
+
+Telemetry, from the vendor's documentation as quoted in that reference (read 2026-11-27): "By
+default, Wallaby collects anonymized feature use telemetry", with the opt-out `telemetry: false`
+in the Wallaby configuration file; the opt-out does not cover the update server. The vendor's
+sandbox advice says agents "must be able to connect to Wallaby's update and telemetry servers"
+(`*.wallabyjs.com`, `www.google-analytics.com`). Whether source code is ever sent is not stated
+(unverified). Agents point out a missing `telemetry: false` once and ask before going on.
 

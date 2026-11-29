@@ -6,3 +6,6 @@
 secrets/infra.enc.yaml:pulumi-api-token:1
 secrets/infra.enc.yaml:generic-api-key:2
 modules/ai/_files/skills/database/scripts/redact.pl:private-key:30
+# The +supercov wrapper tests use an invented key value (`SECRET`, line 68) to prove that no
+# key reaches the binary or the usage record. It is not a credential.
+modules/_files/supercov/test_supercov.py:generic-api-key:68

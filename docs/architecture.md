@@ -50,6 +50,7 @@ classes (darwin, homeManager, …) with `flake.modules.<class>.<name>`.
 | `agent-integration.nix` | Delivers content/MCP to enabled Nix agents; removes owned entries when disabled |
 | `devdocs.nix` | Offline DevDocs lookup (`+devdocs`), own namespace `my.devdocs`. See `docs/devdocs.md` |
 | `errlog.nix` | `+errlog`: stderr of noisy commands into a file, masked, exit code kept; ships its own global rule |
+| `supercov.nix` | Pinned Supercov release binary behind the offline-by-default `+supercov` wrapper; options `my.ai.supercov.enable`/`.online`. See `docs/ai-tooling.md` |
 | `secrets.nix` | SOPS declarations, per-host merging (**home-manager only** — servers use `nixos-secrets.nix`) |
 | `nixos-wiring.nix` | Defines `configurations.nixos` and wires `flake.nixosConfigurations`/`deployTargets` |
 | `nixos-base.nix` | Baseline for every NixOS host: sshd, authorized keys, lockout assertions, serial getty |

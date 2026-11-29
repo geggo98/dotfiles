@@ -1,0 +1,68 @@
+{
+ "schema_version": 4,
+ "id": "q_4609107d5cc1597c",
+ "created_at": "2026-11-28T11:24:56.991Z",
+ "parent": null,
+ "assessed_files_fingerprint": "2943065e88535f39f749bb1ea45f1ac8a5a321a519542ccbbde1ac01e918f3a9",
+ "assessed_files": 8,
+ "supercov_version": "4.28.0",
+ "instrument": "catalog",
+ "catalog_version": "properties-v1",
+ "model": "typesafe/jev-1.13",
+ "scope": {
+  "mode": "explicit",
+  "roots": [
+   "dir01/src/main/java",
+   "scripts/dir02",
+   "dir03/src/main/java"
+  ],
+  "included": 8,
+  "ambiguous": 0,
+  "excluded": 0,
+  "reasons": {}
+ },
+ "paths": [
+  "dir01/src/main/java"
+ ],
+ "counts": {
+  "files": 8,
+  "scored": 8,
+  "errors": 0,
+  "assessed": 8,
+  "flagged": 7,
+  "line_confirmed": 0,
+  "directories": 6,
+  "skipped": 0
+ },
+ "by_check": {
+  "complex_conditional": 3,
+  "deep_nesting": 2,
+  "duplicated_logic": 5,
+  "god_class": 1,
+  "long_method": 2,
+  "long_parameter_list": 1,
+  "magic_values": 3,
+  "primitive_obsession": 1,
+  "temporary_field": 1
+ },
+ "scope_resolved": null,
+ "limitation": null,
+ "skipped": [],
+ "health": 4.95,
+ "bytes": 68442,
+ "policy": {
+  "present_at": 0.6,
+  "composition": "health is the mean of the catalog answers, computed by this CLI",
+  "aggregation": "directory and repository health weight files by size",
+  "cutoffs": "none; no threshold in this project has survived calibration",
+  "fail_on_finding": false
+ },
+ "usage_this_run": {
+  "input_tokens": 30337,
+  "output_tokens": 1744
+ },
+ "usage_from_cache": {
+  "input_tokens": 0,
+  "output_tokens": 0
+ }
+}
