@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light only">
+<title>DRAFT / ENTWURF – Checkout sketch / Skizze Bestellablauf</title>
+<!--
+  Notes for the mock author; browsers do not show this comment. Full rules: references/mocks.md.
+  KEEP: this <head> (meta tags, <style>), the <svg> filters, the banner, the watermark and the
+  <div class="page"><main> wrapper. REPLACE: the <title> text after "DRAFT / ENTWURF", every
+  <section class="screen"> with its comment, and the shop name. Changing the CSS, the filters or the
+  component set is a design step (SKILL.md, section "Which Model Writes").
+  Step tokens: data-step="F-01/2" names flow F-01, step 2; the comment above the screen names the same
+  token. An extension screen gets the step it branches from (F-01/2) and its comment names the
+  extension (F-01/2a).
+  One language: English spec: delete every element with class="de" and the German half of each
+  "English / German" pair. German spec: delete the English text outside class="de" and the English
+  half of each pair, then remove class="de" from the remaining spans (it sets 14px and #444).
+  Set <html lang>; the banner and the DRAFT / ENTWURF marker stay bilingual.
+-->
+<style>
+:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;color-scheme:light only}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;overflow-x:clip;background:#fff;color:#111;font:400 18px/1.45 "Bradley Hand","Noteworthy","Chalkboard SE","Marker Felt","Segoe Print","Comic Sans MS",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.2;margin:0 0 var(--s4);font-weight:700}
+h1{font-size:36px}h2{font-size:28px}h3{font-size:22px}
+p{margin:0 0 var(--s4);max-width:65ch}
+a{color:#111;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+img,svg,.placeholder{max-width:100%}
+.de{display:block;font-size:14px;font-weight:400;color:#444}
+.small{font-size:14px}
+label .de,th .de{font-weight:400}
+
+/* banner and watermark */
+.banner{position:sticky;top:0;z-index:900;background:#111;color:#fff;font-size:14px;font-weight:700;letter-spacing:.08em;text-align:center;padding:var(--s2) var(--s4)}
+.banner .de{color:#fff}
+.watermark{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1000;user-select:none}
+.watermark span{display:block;transform:rotate(-24deg);font-size:clamp(56px,17vw,220px);font-weight:700;line-height:.95;color:#000;opacity:.07;text-align:center}
+.watermark b{display:block}
+
+/* ink layer */
+.page,.box,.btn,button,.ink,.tab,.tbl-wrap,.list,.placeholder,.panel,.msg,.circle,.mark{position:relative;isolation:isolate;border:0;background:#fff}
+.page::before,.box::before,.btn::before,button::before,.ink::before,.tab::before,.tbl-wrap::before,.list::before,.placeholder::before,.panel::before,.msg::before,.circle::before,.mark::before{
+  content:"";position:absolute;inset:0;border:2px solid #111;border-radius:3px 7px 4px 8px / 7px 4px 8px 3px;
+  filter:var(--f,url(#ink-box-a));transform:rotate(var(--r,0deg));pointer-events:none;z-index:-1}
+.page::after,.btn-primary::after,.panel::after,.tab[aria-current="page"]::after,.is-selected::after,.msg::after{
+  content:"";position:absolute;inset:-1px 1px 1px -1px;border:1.25px solid #111;border-radius:8px 3px 6px 4px / 4px 8px 3px 7px;
+  filter:url(#ink-second);transform:rotate(.5deg);pointer-events:none;z-index:-1}
+.page::before{border-width:2.5px;--f:url(#ink-frame)}
+.page::after{transform:rotate(.25deg);--f:url(#ink-frame)}
+.panel::before{--f:url(#ink-frame)}
+.box:nth-child(3n+1),.tbl-wrap,.list,.placeholder{--f:url(#ink-box-a);--r:-.3deg}
+.box:nth-child(3n+2){--f:url(#ink-box-b);--r:.4deg}
+.box:nth-child(3n){--f:url(#ink-box-c);--r:-.15deg}
+.btn:nth-child(odd),button:nth-child(odd),.ink:nth-child(odd),.tab:nth-child(odd){--f:url(#ink-ctl-a);--r:-.3deg}
+.btn:nth-child(even),button:nth-child(even),.ink:nth-child(even),.tab:nth-child(even){--f:url(#ink-ctl-b);--r:.4deg}
+.mark::before,.circle::before{--f:url(#ink-mark)}
+.tab::before{border-bottom:0}
+.btn:hover::before,button:hover::before{border-width:3px}
+.btn:active,button:active{background:#111;color:#fff}
+
+/* layout */
+.page{max-width:1120px;margin:var(--s5) auto;padding:var(--s5);width:calc(100% - 32px)}
+.screen{display:none;scroll-margin-top:48px}
+.screen:target,.screen:has(:target){display:block}
+main:not(:has(:target)) > .screen:first-of-type{display:block}
+header.top{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:space-between;align-items:flex-end;padding-bottom:var(--s4);margin-bottom:var(--s5);background:linear-gradient(#111,#111) bottom / 100% 2px no-repeat}
+.shop{font-size:22px;font-weight:700}
+nav.tabs{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.tab{display:inline-flex;flex-direction:column;justify-content:center;padding:var(--s2) var(--s4);min-height:44px;text-decoration:none;font-size:16px}
+.tab[aria-current="page"]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.step{font-size:14px;color:#444;margin:0 0 var(--s3)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--s5)}
+.split{display:grid;grid-template-columns:240px 1fr;gap:var(--s5)}
+.stack > * + *{margin-top:var(--s4)}
+.section{margin-bottom:var(--s6)}
+.box{padding:var(--s4)}
+.box h3{padding-bottom:var(--s2);margin-bottom:var(--s3);background:linear-gradient(#111,#111) bottom / 100% 1.5px no-repeat}
+
+/* controls */
+.btn,button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--s2) 20px;min-height:44px;font:inherit;font-weight:700;color:#111;text-decoration:none;cursor:pointer}
+.btn .de,button .de{color:inherit}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s3);margin-top:var(--s5)}
+.field{display:block;margin-bottom:var(--s4)}
+.field > .lbl{display:block;font-size:14px;font-weight:700;margin-bottom:var(--s1)}
+.ink{display:block}
+.ink input,.ink select{border:0;background:transparent;font:inherit;padding:var(--s2) var(--s3);min-height:44px;width:100%;color:#111}
+.ink select{appearance:none;padding-right:40px}
+.ink:has(select)::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;margin-top:-8px;border-right:2px solid #111;border-bottom:2px solid #111;transform:rotate(45deg);filter:url(#ink-mark);pointer-events:none}
+.ink input::placeholder{color:#444;opacity:1}
+[aria-invalid="true"]{outline:0}
+.ink:has([aria-invalid="true"])::before{border-width:3px}
+.ink:has([aria-invalid="true"]){margin-bottom:6px}
+.ink:has([aria-invalid="true"]) .zig{position:absolute;left:0;right:0;bottom:-10px;height:6px;background:repeating-linear-gradient(135deg,#111 0 2px,transparent 2px 5px);filter:url(#ink-line);pointer-events:none}
+:disabled,[aria-disabled="true"]{color:#595959;cursor:not-allowed}
+button:disabled::before,.btn[aria-disabled="true"]::before{border:1.5px dashed #595959}
+button:disabled,.btn[aria-disabled="true"]{background:repeating-linear-gradient(135deg,transparent 0 6px,#8a8a8a 6px 7px);print-color-adjust:exact}
+button:disabled .de,.btn[aria-disabled="true"] .de{background:#fff;padding:0 4px;color:#595959}
+button:disabled:hover::before{border-width:1.5px}
+:focus-visible{outline:3px solid #111;outline-offset:3px}
+.ink:has(:focus-visible){outline:3px solid #111;outline-offset:3px}
+.ink :focus-visible{outline:0}
+input[type="checkbox"]:focus-visible + .mark,input[type="radio"]:focus-visible + .mark{outline:3px solid #111;outline-offset:3px}
+.is-selected,[aria-selected="true"]{font-weight:700;position:relative}
+.is-selected{border-left:5px solid #111}
+
+/* table and list */
+.tbl-wrap{overflow-x:auto;margin-bottom:var(--s4)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:var(--s2) var(--s3);text-align:left;vertical-align:top;border-bottom:1.5px solid #111}
+th{font-weight:700;border-bottom-width:2px}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+.list{list-style:none;margin:0 0 var(--s4);padding:0}
+.list li{padding:var(--s2) var(--s3);border-bottom:1.5px solid #111}
+.list li:last-child{border-bottom:0}
+.totals{display:grid;grid-template-columns:1fr auto;gap:var(--s1) var(--s4);margin:0}
+.totals dt,.totals dd{margin:0}
+.totals dd{text-align:right}
+.totals .sum{font-weight:700}
+
+/* placeholder */
+.placeholder{aspect-ratio:16/9;min-height:96px;display:grid;place-items:center}
+.placeholder::before{background:linear-gradient(to top right,transparent calc(50% - 1px),#111 calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom right,transparent calc(50% - 1px),#111 calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+.placeholder span{background:#fff;padding:0 4px;font-size:14px;text-align:center}
+
+/* error */
+.msg{display:grid;grid-template-columns:32px 1fr;gap:var(--s3);padding:var(--s4);margin-bottom:var(--s4)}
+.msg::before{border-width:3px}
+.msg p{margin:0}
+.circle{width:28px;height:28px;display:grid;place-items:center;font-weight:700}
+
+/* dialog (no instance in this template; copy the pattern) */
+.dialog{display:none}
+.dialog:target{display:grid;position:fixed;inset:0;place-items:center;padding:var(--s4);z-index:800;background:radial-gradient(#111 1px,transparent 1.3px) 0 0 / 9px 9px,rgba(255,255,255,.82);print-color-adjust:exact}
+.panel{width:min(480px,100%);padding:var(--s5);background:#fff}
+.panel .actions{justify-content:flex-end}
+
+@media (max-width:899px){.split{grid-template-columns:1fr}}
+@media (max-width:599px){
+  .page{padding:var(--s4)}
+  h1{font-size:28px}
+  .actions{flex-direction:column}
+  .actions .btn,.actions button{width:100%}
+  .actions{gap:var(--s3)}
+}
+@media (forced-colors:active){
+  .page::before,.box::before,.btn::before,button::before,.ink::before,.tab::before,.tbl-wrap::before,.list::before,.placeholder::before,.panel::before,.msg::before,.circle::before,.mark::before,
+  .page::after,.btn-primary::after,.panel::after,.tab::after,.is-selected::after,.msg::after{filter:none}
+}
+@media print{
+  @page{margin:14mm}
+  body{padding-top:12mm}
+  .banner{position:fixed;top:0;left:0;right:0}
+  .screen{display:block !important;break-after:page}
+  .dialog,.dialog:target{display:block;position:static;background:none}
+  .box,tr,.msg{break-inside:avoid}
+  :focus-visible{outline:0}
+  .btn:hover::before,button:hover::before{border-width:2px}
+  a[href^="#"]::after{content:none}
+}
+</style>
+</head>
+<body>
+<!-- KEEP: SVG filters for the wobbly lines -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <filter id="ink-frame" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-box-a" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-box-b" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="19" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-box-c" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.019" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-ctl-a" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-ctl-b" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.040" numOctaves="2" seed="59" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-mark" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.060" numOctaves="1" seed="71" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-line" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.020 0.070" numOctaves="1" seed="83" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="ink-second" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.030" numOctaves="2" seed="97" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+
+<!-- KEEP: draft banner and watermark -->
+<div class="banner" role="note">
+  <span lang="en">DRAFT – Sketch, not a design. Layout, colours and texts are placeholders. Click through the screens to check the flow.</span>
+  <span lang="de" class="de">ENTWURF – Skizze, kein Design. Layout, Farben und Texte sind Platzhalter. Klicken Sie sich durch die Seiten, um den Ablauf zu prüfen.</span>
+</div>
+<div class="watermark" aria-hidden="true"><span><b>DRAFT</b><b>ENTWURF</b></span></div>
+
+<!-- KEEP: page wrapper; REPLACE only the screens inside <main> -->
+<div class="page">
+<main>
+
+<!-- REPLACE: screen 1, cart, F-01/1 -->
+<section class="screen" id="cart" data-step="F-1/1">
+  <header class="top">
+    <div class="shop">Paper &amp; Lamp <span class="de">Papier &amp; Lampe</span></div>
+    <nav class="tabs" aria-label="Go to screen / Zur Seite">
+      <a class="tab" href="#cart" aria-current="page"><span>Cart</span><span class="de">Warenkorb</span></a>
+      <a class="tab" href="#address"><span>Delivery address</span><span class="de">Lieferadresse</span></a>
+      <a class="tab" href="#summary"><span>Check order</span><span class="de">Bestellung prüfen</span></a>
+      <a class="tab" href="#error-address"><span>We cannot deliver to this address</span><span class="de">An diese Adresse können wir nicht liefern</span></a>
+    </nav>
+  </header>
+  <p class="step">Step 1 of 3 <span class="de">Schritt 1 von 3</span></p>
+  <h1>Your shopping cart <span class="de">Ihr Warenkorb</span></h1>
+  <div class="split">
+    <div class="placeholder" role="img" aria-label="Desk lamp, white / Schreibtischlampe, weiß"><span>Desk lamp, white<br>Schreibtischlampe, weiß</span></div>
+    <div class="stack">
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Your shopping cart / Ihr Warenkorb">
+        <table>
+          <thead><tr>
+            <th scope="col">Item <span class="de">Artikel</span></th>
+            <th scope="col" class="num">Quantity <span class="de">Menge</span></th>
+            <th scope="col" class="num">Unit price <span class="de">Einzelpreis</span></th>
+            <th scope="col" class="num">Total <span class="de">Summe</span></th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Notebook A5, dotted <span class="de">Notizbuch A5, gepunktet</span></td><td class="num">2</td><td class="num">6.50 EUR <span class="de">6,50 EUR</span></td><td class="num">13.00 EUR <span class="de">13,00 EUR</span></td></tr>
+            <tr><td>Ballpoint pen, blue <span class="de">Kugelschreiber, blau</span></td><td class="num">3</td><td class="num">2.90 EUR <span class="de">2,90 EUR</span></td><td class="num">8.70 EUR <span class="de">8,70 EUR</span></td></tr>
+            <tr><td>Desk lamp, white <span class="de">Schreibtischlampe, weiß</span></td><td class="num">1</td><td class="num">34.00 EUR <span class="de">34,00 EUR</span></td><td class="num">34.00 EUR <span class="de">34,00 EUR</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cols">
+        <div class="box">
+          <label class="field" for="voucher"><span class="lbl">Voucher code / Gutscheincode</span>
+            <span class="ink"><input id="voucher" type="text" placeholder="e.g. WINTER5 / z. B. WINTER5" autocomplete="off"></span>
+          </label>
+          <button type="button"><span>Apply</span><span class="de">Einlösen</span></button>
+        </div>
+        <div class="box">
+          <dl class="totals">
+            <dt>Goods value <span class="de">Warenwert</span></dt><dd>55.70 EUR <span class="de">55,70 EUR</span></dd>
+            <dt>Discount (voucher WINTER5) <span class="de">Rabatt (Gutschein WINTER5)</span></dt><dd>-5.00 EUR <span class="de">-5,00 EUR</span></dd>
+            <dt>Shipping <span class="de">Versand</span></dt><dd>Free <span class="de">Kostenlos</span></dd>
+            <dt class="sum">Total <span class="de">Gesamtbetrag</span></dt><dd class="sum">50.70 EUR <span class="de">50,70 EUR</span></dd>
+          </dl>
+          <p class="small" style="margin-top:12px">Free shipping when the goods value is over 50 EUR. Below that, shipping costs 4.90 EUR.
+            <span class="de">Kostenloser Versand ab einem Warenwert über 50 EUR. Darunter kostet der Versand 4,90 EUR.</span></p>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="#address"><span>Continue to delivery address</span><span class="de">Weiter zur Lieferadresse</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REPLACE: screen 2, address, F-01/2 -->
+<section class="screen" id="address" data-step="F-1/2">
+  <header class="top">
+    <div class="shop">Paper &amp; Lamp <span class="de">Papier &amp; Lampe</span></div>
+    <nav class="tabs" aria-label="Go to screen / Zur Seite">
+      <a class="tab" href="#cart"><span>Cart</span><span class="de">Warenkorb</span></a>
+      <a class="tab" href="#address" aria-current="page"><span>Delivery address</span><span class="de">Lieferadresse</span></a>
+      <a class="tab" href="#summary"><span>Check order</span><span class="de">Bestellung prüfen</span></a>
+      <a class="tab" href="#error-address"><span>We cannot deliver to this address</span><span class="de">An diese Adresse können wir nicht liefern</span></a>
+    </nav>
+  </header>
+  <p class="step"><a href="#cart">Back / Zurück</a> · Step 2 of 3 <span class="de">Schritt 2 von 3</span></p>
+  <h1>Delivery address <span class="de">Lieferadresse</span></h1>
+  <div class="box" style="max-width:640px">
+    <p class="small">All fields are required. <span class="de">Alle Felder sind Pflichtfelder.</span></p>
+    <label class="field" for="name"><span class="lbl">Full name / Vor- und Nachname</span><span class="ink"><input id="name" type="text" placeholder="e.g. Alex Sample / z. B. Erika Mustermann" autocomplete="off"></span></label>
+    <label class="field" for="street"><span class="lbl">Street and house number / Straße und Hausnummer</span><span class="ink"><input id="street" type="text" placeholder="e.g. Sample Street 12 / z. B. Musterstraße 12" autocomplete="off"></span></label>
+    <label class="field" for="postcode"><span class="lbl">Postcode / Postleitzahl</span><span class="ink"><input id="postcode" type="text" placeholder="e.g. 12345 / z. B. 12345" autocomplete="off"></span></label>
+    <label class="field" for="town"><span class="lbl">Town / Ort</span><span class="ink"><input id="town" type="text" placeholder="e.g. Sampletown / z. B. Musterstadt" autocomplete="off"></span></label>
+    <label class="field" for="country"><span class="lbl">Country / Land</span><span class="ink"><select id="country">
+      <option value="">Choose a country / Land auswählen</option>
+      <option>Germany / Deutschland</option>
+      <option>Austria / Österreich</option>
+      <option>Switzerland / Schweiz</option>
+      <option>France / Frankreich</option>
+    </select></span></label>
+  </div>
+  <div class="actions">
+    <a class="btn" href="#cart"><span>Back to cart</span><span class="de">Zurück zum Warenkorb</span></a>
+    <a class="btn btn-primary" href="#summary"><span>Continue to order check</span><span class="de">Weiter zur Übersicht</span></a>
+  </div>
+</section>
+
+<!-- REPLACE: screen 3, summary, F-01/3 -->
+<section class="screen" id="summary" data-step="F-1/3">
+  <header class="top">
+    <div class="shop">Paper &amp; Lamp <span class="de">Papier &amp; Lampe</span></div>
+    <nav class="tabs" aria-label="Go to screen / Zur Seite">
+      <a class="tab" href="#cart"><span>Cart</span><span class="de">Warenkorb</span></a>
+      <a class="tab" href="#address"><span>Delivery address</span><span class="de">Lieferadresse</span></a>
+      <a class="tab" href="#summary" aria-current="page"><span>Check order</span><span class="de">Bestellung prüfen</span></a>
+      <a class="tab" href="#error-address"><span>We cannot deliver to this address</span><span class="de">An diese Adresse können wir nicht liefern</span></a>
+    </nav>
+  </header>
+  <p class="step"><a href="#address">Back / Zurück</a> · Step 3 of 3 <span class="de">Schritt 3 von 3</span></p>
+  <h1>Check your order <span class="de">Bestellung prüfen</span></h1>
+  <p>Check your items and the delivery address. You can still change both.
+    <span class="de">Prüfen Sie Ihre Artikel und die Lieferadresse. Sie können beides noch ändern.</span></p>
+  <div class="cols">
+    <div class="box">
+      <h3>Items <span class="de">Artikel</span></h3>
+      <ul class="list">
+        <li>Notebook A5, dotted — 2 × 6.50 EUR — 13.00 EUR <span class="de">Notizbuch A5, gepunktet — 2 × 6,50 EUR — 13,00 EUR</span></li>
+        <li>Ballpoint pen, blue — 3 × 2.90 EUR — 8.70 EUR <span class="de">Kugelschreiber, blau — 3 × 2,90 EUR — 8,70 EUR</span></li>
+        <li>Desk lamp, white — 1 × 34.00 EUR — 34.00 EUR <span class="de">Schreibtischlampe, weiß — 1 × 34,00 EUR — 34,00 EUR</span></li>
+      </ul>
+      <a href="#cart">Change / Ändern</a>
+    </div>
+    <div class="box">
+      <h3>Delivery address <span class="de">Lieferadresse</span></h3>
+      <p>Alex Sample, Sample Street 12, 12345 Sampletown, Germany
+        <span class="de">Erika Mustermann, Musterstraße 12, 12345 Musterstadt, Deutschland</span></p>
+      <a href="#address">Change / Ändern</a>
+    </div>
+  </div>
+  <p style="margin-top:24px;font-weight:700">Total: 50.70 EUR (shipping free) <span class="de">Gesamtbetrag: 50,70 EUR (Versand kostenlos)</span></p>
+  <div class="actions">
+    <a class="btn" href="#address"><span>Back to delivery address</span><span class="de">Zurück zur Lieferadresse</span></a>
+    <a class="btn btn-primary" href="#cart"><span>Place order and pay</span><span class="de">Zahlungspflichtig bestellen</span></a>
+  </div>
+</section>
+
+<!-- REPLACE: screen 4, error, extension F-01/2a, branches from F-01/2 -->
+<section class="screen" id="error-address" data-step="F-1/2">
+  <header class="top">
+    <div class="shop">Paper &amp; Lamp <span class="de">Papier &amp; Lampe</span></div>
+    <nav class="tabs" aria-label="Go to screen / Zur Seite">
+      <a class="tab" href="#cart"><span>Cart</span><span class="de">Warenkorb</span></a>
+      <a class="tab" href="#address" aria-current="page"><span>Delivery address</span><span class="de">Lieferadresse</span></a>
+      <a class="tab" href="#summary"><span>Check order</span><span class="de">Bestellung prüfen</span></a>
+      <a class="tab" href="#error-address"><span>We cannot deliver to this address</span><span class="de">An diese Adresse können wir nicht liefern</span></a>
+    </nav>
+  </header>
+  <p class="step"><a href="#address">Back / Zurück</a> · Step 2 of 3 <span class="de">Schritt 2 von 3</span></p>
+  <h1>We cannot deliver to this address <span class="de">An diese Adresse können wir nicht liefern</span></h1>
+  <div class="msg" role="alert">
+    <span class="circle" aria-hidden="true">!</span>
+    <p>We deliver only to addresses in Germany. Delivery to Austria is not available.
+      <span class="de">Wir liefern nur an Adressen in Deutschland. Eine Lieferung nach Österreich ist nicht möglich.</span></p>
+  </div>
+  <label class="field" for="country-err" style="max-width:420px"><span class="lbl">Country / Land</span>
+    <span class="ink"><select id="country-err" aria-invalid="true"><option>Austria / Österreich</option><option>Germany / Deutschland</option></select><span class="zig" aria-hidden="true"></span></span></label>
+  <p>Enter a delivery address in Germany. Your cart stays saved.
+    <span class="de">Geben Sie eine Lieferadresse in Deutschland an. Ihr Warenkorb bleibt gespeichert.</span></p>
+  <div class="actions">
+    <a class="btn" href="#cart"><span>Back to cart</span><span class="de">Zurück zum Warenkorb</span></a>
+    <a class="btn btn-primary" href="#address"><span>Change address</span><span class="de">Adresse ändern</span></a>
+  </div>
+</section>
+
+<!-- KEEP: end of the page wrapper -->
+</main>
+</div>
+</body>
+</html>

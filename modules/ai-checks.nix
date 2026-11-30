@@ -158,6 +158,10 @@ in
           mkdir -p _files/skills/technical-writing/scripts
           cp ${./ai/_files/skills/technical-writing/scripts/prose-precheck.py} _files/skills/technical-writing/scripts/prose-precheck.py
           python3 tests/test_prose_precheck.py
+          # specification: the checker script and its test (the lock file is read by uv only).
+          mkdir -p _files/skills/specification/scripts
+          cp ${./ai/_files/skills/specification/scripts/spec-check.py} _files/skills/specification/scripts/spec-check.py
+          python3 tests/test_spec_check.py
           cp -R ${./ai/_files} skill_refs_root
           chmod -R u+w skill_refs_root
           SKILL_REFS_ROOT=$PWD/skill_refs_root python3 tests/test_skill_refs.py

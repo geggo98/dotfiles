@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 
 SKILL = "technical-writing"
+SPEC_SKILL = "specification"
 SKILL_FILE = Path("skills") / SKILL / "SKILL.md"
 ROOT = Path(os.environ.get("SKILL_REFS_ROOT", Path(__file__).parent.parent / "_files"))
 
@@ -93,7 +94,17 @@ def check(root):
     elif n > 1024:
         problems.append(f"{SKILL_FILE}: description has {n} characters, the limit is 1024")
 
-    skill_dir = skill_md.parent
+    problems += link_problems(root, skill_md.parent, seen)
+    # Origin: owner request of 2026-11-30 (skill `specification`); same link rule, other skill.
+    spec_dir = root / "skills" / SPEC_SKILL
+    if spec_dir.is_dir():
+        problems += link_problems(root, spec_dir, seen)
+    return problems, seen
+
+
+def link_problems(root, skill_dir, seen):
+    """Every Markdown link inside skill_dir resolves to a file, and to a heading when it has an anchor."""
+    problems = []
     for md in sorted(skill_dir.rglob("*.md")):
         text = re.sub(r"```.*?```", "", md.read_text(), flags=re.S)
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
@@ -106,7 +117,7 @@ def check(root):
                 problems.append(f"{md.relative_to(root)}: link to {target} does not resolve")
             elif anchor and dest.suffix == ".md" and anchor not in {slug(h) for h in headings(dest.read_text())}:
                 problems.append(f"{md.relative_to(root)}: link to {target}: no such heading")
-    return problems, seen
+    return problems
 
 
 def write(root, rel, text):
