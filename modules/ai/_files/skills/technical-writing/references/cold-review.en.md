@@ -113,6 +113,8 @@ call.
 | Reader test | (a) Paraphrase: for each section, say in your own words what it claims and what it requires, list your open questions and every place where you had to guess. (b) Procedure test: walk through each instruction with only the document and report every step where you had to assume something. (c) Kind of text: each chapter, or a short text as a whole, keeps one Diátaxis kind (`mixed-diataxis`) | document-kinds.en.md, "Questions to classify a chapter" |
 | Consistency | Time, logic, actors, triggers, purposes | consistency.en.md, "## Reviewer checklist"; statements.en.md, "Actor, trigger, purpose check" |
 
+A skill may add a fourth role with its own checklist and category; the author starts it as a fresh agent with the same brief as the other roles, and its findings follow section 4 and the stop rules of section 7 (owner approval of 2026-11-30).
+
 The procedure test runs steps only where that is safe: in a scratch directory or a
 sandbox, never against shared systems. Otherwise it reads the steps and reports what it
 would have to assume (inference).

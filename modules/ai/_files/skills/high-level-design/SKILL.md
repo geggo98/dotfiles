@@ -54,6 +54,7 @@ design without them.
   to ask for. Mark each one *deferred* (maybe later) or *excluded* (never, with a reason).
 - Every component, interface and flow in the later chapters serves a goal.
   Work on a non-goal is a defect.
+- When a specification exists (`Skill(specification)`), the design goals trace back to its goals and add only design goals, so the two goal lists do not drift (owner approval of 2026-11-30).
 
 **Do not invent goals or non-goals.** If the request does not state them clearly,
 run `Skill(grilling)` with the user **before you draw anything**. Look up facts
@@ -96,6 +97,7 @@ No full schema; only what a reader needs to judge the design.
 | Non-functional | latency, throughput, availability, idempotency, ordering, authN/authZ, data protection |
 
 State what must change on **both** sides. An interface change with an unnamed consumer is a defect.
+A quality target that the specification gives with a Q id goes into the Non-functional field or chapter 5 as a requirement and keeps its id, so a reader can trace it back (owner approval of 2026-11-30).
 
 ## Flows
 
@@ -181,3 +183,4 @@ Legend: green = new, yellow = changed, grey = external.
 - **`diagram-renderer`**: renders the Mermaid blocks; run it on the finished file.
 - **`grilling`**: clarifies unclear goals and non-goals with the user before you write.
 - **`adr-writing`**: for each significant decision that the high-level design surfaces.
+- **`specification`**: what the user can observe, the business rules, the glossary and the user-level quality targets. A high-level design takes them as its requirement and does not restate them.

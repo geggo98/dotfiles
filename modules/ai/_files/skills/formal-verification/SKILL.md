@@ -65,6 +65,7 @@ Every `extern`, `assume` on an input or the environment, `axiom` or `opaque` abo
 | `coverage-closure` | an input that reaches a branch | Z3 model as test input; expectation per the oracle rule above |
 | `testable-architecture` | the contract behind a port | an environment model with its weak guarantees (`references/infra/`) |
 | `guided-fuzzing` | a seed past a checksum or magic bytes | a Z3 bit-vector model as seed bytes |
+| `specification` | a check of an invariant that the specification states as a rule (BR id) and that examples cannot cover (concurrency, crashes, "for all" claims) | the proof or counterexample with the assumption ledger; the specification keeps the claim as a rule or an open question, and the ledger row stays beside the model with its check (owner approval of 2026-11-30) |
 
 Call Z3 as `uv run --frozen <this skill's directory>/scripts/z3-solve.py FILE.smt2` by absolute path, the query outside the read-only skill directory. It prints one JSON object; lock, first-run download, contract, exit codes: `references/tools/z3.md`, section "Install".
 

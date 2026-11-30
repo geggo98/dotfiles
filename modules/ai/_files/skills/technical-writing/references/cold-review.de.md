@@ -125,6 +125,8 @@ Sitzung erbt); in einem Workflow-Skript ein einfacher Aufruf von
 | Leser-Test | (a) Nachformulieren: je Abschnitt in eigenen Worten sagen, was dort behauptet und verlangt wird, dazu die offenen Fragen und jede Stelle, an der geraten werden musste. (b) Ablauftest: jede Anleitung nur mit dem Dokument durchgehen und jeden Schritt melden, für den eine Annahme nötig war. (c) Textart: Jedes Kapitel, oder ein kurzer Text als Ganzes, bleibt bei einer Diátaxis-Art (`mixed-diataxis`) | document-kinds.de.md, "Fragen zur Einordnung eines Kapitels" |
 | Konsistenz | Zeit, Logik, Akteure, Auslöser, Zwecke | consistency.de.md, "Checkliste für Prüfer"; statements.de.md, "7. Prüfung Akteur, Auslöser, Zweck" |
 
+Ein Skill kann eine vierte Rolle mit eigener Prüfliste und eigener Kategorie hinzufügen; der Autor startet sie als frischen Agenten mit demselben Brief wie die anderen Rollen, und ihre Funde folgen Abschnitt 4 und den Abbruchregeln aus Abschnitt 7 (Freigabe des Eigentümers des Skills vom 2026-11-30).
+
 Der Ablauftest führt Schritte nur aus, wo das gefahrlos geht: in einem Scratch-Verzeichnis oder
 einer Sandbox, nie gegen gemeinsam genutzte Systeme. Sonst liest er die Schritte und meldet, was
 er annehmen müsste (Schlussfolgerung).
