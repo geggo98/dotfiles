@@ -19,7 +19,7 @@ Three operation tiers, gated by global flags (see main()):
   * read      — no flag (whoami/get/status/transitions/comments/user/users/search/
                 links/epic/attachments/download/undo --list)
   * write     — require --write (transition/comment/comment-edit/assign/create/edit/
-                attach/describe/label/link/watch/unwatch/undo)
+                attach/describe/label/flag/unflag/link/watch/unwatch/undo)
   * dangerous — require --dangerous, which implies --write (comment-rm/attach-rm)
 
 Two local SQLite stores back the extra capabilities:
@@ -640,6 +640,12 @@ class UndoJournal:
         q += " ORDER BY id DESC LIMIT 1"
         return self.db.execute(q, args).fetchone()
 
+    def update_prior(self, eid: int, prior: Any) -> None:
+        """Replace an entry's snapshot. `flag` / `unflag` use it to add the id of the
+        comment they posted after the field write (the entry exists before the write)."""
+        self.db.execute("UPDATE undo_log SET prior_json=? WHERE id=?", (json.dumps(prior), eid))
+        self.db.commit()
+
     def mark_undone(self, eid: int) -> None:
         self.db.execute("UPDATE undo_log SET undone=1 WHERE id=?", (eid,))
         self.db.commit()
@@ -890,9 +896,15 @@ def cmd_get(ctx: Ctx, args: list[str]) -> None:
     fmt, key, out = _parse_format_key(args, "get", "json", "tsv")
     key = require_key(key, "get")
     validate_format(fmt, "json", "tsv")
-    d = ctx.client.get(
-        f"/issue/{key}?fields=summary,status,assignee,issuetype,labels,updated,description,parent,duedate"
-    )
+    # A failed field lookup must not take `get` down with it, but it must not pass
+    # silently either: without the warning, a missing "flagged" key reads as "not flagged".
+    fid = None
+    try:
+        fid = _flag_field_id(ctx.client)
+    except SkillError as e:
+        log_warn(f"flagged state omitted: {e}")
+    wanted = "summary,status,assignee,issuetype,labels,updated,description,parent,duedate"
+    d = ctx.client.get(f"/issue/{key}?fields={wanted}{',' + fid if fid else ''}")
     f = d["fields"]
     # The description text itself stays out of `get`: it is unbounded, it would have to be
     # dropped from tsv anyway, and inlining it would cost context on every single call.
@@ -910,6 +922,8 @@ def cmd_get(ctx: Ctx, args: list[str]) -> None:
         "parent": (f.get("parent") or {}).get("key"),
         "due": f.get("duedate"),
     }
+    if fid:
+        rec["flagged"] = FLAG_OPTION in _flag_values(f.get(fid))
     if fmt == "tsv":
         text = f"{rec['key']}\t{rec['status']}\t{rec['type']}\t{rec['assignee'] or '-'}\t{rec['summary']}"
     else:
@@ -2182,6 +2196,155 @@ def cmd_label(ctx: Ctx, args: list[str]) -> None:
     log_success(f"{key}: labels updated (+{len(add)}/-{len(rem)}) (undo available).")
 
 
+# --------------------------------------------------------------------------
+# flag / unflag — the 'Flagged' (Impediment) multi-checkbox field
+# --------------------------------------------------------------------------
+
+FLAG_FIELD_NAME = "Flagged"
+FLAG_OPTION = "Impediment"
+FLAG_COMMENT_FLAGS = {"--file", "--no-comment"}
+# The heading line of the comment, copied from what the Jira UI writes when someone
+# flags or unflags with a comment. `(flag)` / `(flagoff)` are wiki-markup icons.
+FLAG_HEADINGS = {"flag": "(flag) Flag added", "unflag": "(flagoff) Flag removed"}
+
+
+def _flag_field_id(client: JiraClient) -> str:
+    """The id of the field named exactly 'Flagged'. The id differs per Jira site
+    (customfield_NNNNN), so it is looked up, never hard-coded. Zero or several matches
+    stop the command: guessing would write to the wrong field."""
+    hits = [f.get("id") for f in (client.get("/field") or []) if f.get("name") == FLAG_FIELD_NAME]
+    if len(hits) != 1:
+        raise SkillError(
+            f"Expected exactly one field named '{FLAG_FIELD_NAME}', found "
+            f"{len(hits)}: {', '.join(map(str, hits)) or 'none'}.",
+            4,
+        )
+    return str(hits[0])
+
+
+def _flag_values(raw: Any) -> list[str]:
+    """Option names of the field as Jira returns it: null, or [{self, value, id}, ...]."""
+    return [o["value"] for o in (raw or []) if isinstance(o, dict) and o.get("value")]
+
+
+def _read_flag(client: JiraClient, key: str, fid: str) -> list[str]:
+    return _flag_values(client.get(f"/issue/{key}?fields={fid}")["fields"].get(fid))
+
+
+def _put_flag(client: JiraClient, key: str, fid: str, values: list[str]) -> None:
+    """Write the field, then read it back: Jira has answered 204 to a write it did not
+    store (see `edit`), and a flag that silently did not stick must not look like success."""
+    client.put(f"/issue/{key}", {"fields": {fid: [{"value": v} for v in values]}})
+    after = _read_flag(client, key, fid)
+    if sorted(after) != sorted(values):
+        raise SkillError(
+            f"{key}: the PUT succeeded but the read-back disagrees — "
+            f"{FLAG_FIELD_NAME} wanted {values!r}, got {after!r}.\n"
+            f"  A prior value was journaled regardless: undo --issue {key}",
+            3,
+        )
+
+
+def _parse_flag_args(cmd: str, args: list[str]) -> tuple[str, str | None]:
+    """Returns (key, comment). comment is None only when --no-comment was given: the
+    comment is mandatory, so skipping it has to be a visible, deliberate choice."""
+    key = None
+    file = None
+    text = None
+    use_stdin = False
+    have_text = False
+    no_comment = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--file":
+            file = _set_once(file, _flag_value(args, i, a, FLAG_COMMENT_FLAGS), a)
+            i += 2
+        elif a == "--no-comment":
+            no_comment = True
+            i += 1
+        elif a == "-":
+            use_stdin = True
+            i += 1
+        elif a.startswith("--"):
+            raise SkillError(f"Unknown {cmd} flag: '{a}'", 1)
+        else:
+            if key is None:
+                key = a
+            elif not have_text:
+                text, have_text = a, True
+            else:
+                raise SkillError(_second_text_error(cmd, a), 1)
+            i += 1
+    key = require_key(key, cmd)
+    if no_comment:
+        if have_text or file is not None or use_stdin:
+            raise SkillError(
+                f"{cmd}: --no-comment cannot be combined with a comment text, --file or '-'.", 1
+            )
+        return key, None
+    body = _resolve_body(
+        file, text=text, have_text=have_text, use_stdin=use_stdin, implicit_pipe=False, what=cmd
+    ).strip()
+    if not body:
+        what = (
+            "WHY the ticket is flagged and WHEN the flag can be removed (a date, a condition "
+            "or a review interval)"
+            if cmd == "flag"
+            else "WHY the flag is no longer needed"
+        )
+        raise SkillError(
+            f"{cmd} requires a comment saying {what}.\n"
+            f"  Give text, --file PATH or '-' (stdin). To skip the comment on purpose: --no-comment.",
+            1,
+        )
+    return key, body
+
+
+def _flag_command(ctx: Ctx, cmd: str, args: list[str], want_flagged: bool) -> None:
+    key, comment = _parse_flag_args(cmd, args)  # validate everything before any write
+    client = ctx.client
+    fid = _flag_field_id(client)
+    prior = _read_flag(client, key, fid)
+    state = "flagged" if want_flagged else "unflagged"
+    if (FLAG_OPTION in prior) == want_flagged:
+        log_info(f"{key}: already {state}. Nothing written, no comment posted.")
+        return
+    want = (prior + [FLAG_OPTION]) if want_flagged else [v for v in prior if v != FLAG_OPTION]
+    # Journal BEFORE the write so a crash mid-PUT still leaves the prior value on disk.
+    j = UndoJournal()
+    snapshot: dict[str, Any] = {"field": fid, "values": prior}
+    eid = j.record(key, cmd, fid, snapshot)
+    _put_flag(client, key, fid, want)
+    if comment is None:
+        log_success(f"{key}: {state}, no comment (by request) (undo available).")
+        return
+    # Field first, comment second: a failed comment then leaves a flag without its
+    # explanation (reported below), never an explanation of a flag that does not exist.
+    try:
+        resp = client.post(f"/issue/{key}/comment", {"body": f"{FLAG_HEADINGS[cmd]}\n\n{comment}"})
+    except (SkillError, httpx.HTTPError) as e:
+        raise SkillError(
+            f"{key}: {state}, but posting the comment failed: {e}\n"
+            f"  Do NOT re-run {cmd}: the ticket is already {state}, so it would post nothing.\n"
+            f"  Add the comment: --write comment {key} \"{FLAG_HEADINGS[cmd]}\n\n<text>\"\n"
+            f"  Or revert:       --write undo --issue {key}",
+            3,
+        ) from e
+    cid = resp.get("id")
+    j.update_prior(eid, {**snapshot, "comment_id": cid})
+    log_success(f"{key}: {state}, comment {cid} posted (undo available).")
+    print(cid)
+
+
+def cmd_flag(ctx: Ctx, args: list[str]) -> None:
+    _flag_command(ctx, "flag", args, True)
+
+
+def cmd_unflag(ctx: Ctx, args: list[str]) -> None:
+    _flag_command(ctx, "unflag", args, False)
+
+
 def cmd_link(ctx: Ctx, args: list[str]) -> None:
     pos = [a for a in args if not a.startswith("--")]
     flags = [a for a in args if a.startswith("--")]
@@ -2354,6 +2517,15 @@ def _apply_undo(client: JiraClient, row: tuple) -> str:
     if op == "label":
         client.put(f"/issue/{key}", {"fields": {"labels": prior.get("labels", [])}})
         return f"{key}: labels restored."
+    if op in ("flag", "unflag"):
+        # The field id comes from the journal, so the undo hits the field that was changed.
+        values = prior.get("values") or []
+        _put_flag(client, key, prior.get("field") or ref, values)
+        note = ""
+        if prior.get("comment_id"):
+            cid = prior["comment_id"]
+            note = f" Comment {cid} stays; to delete it: --dangerous comment-rm {key} {cid}"
+        return f"{key}: {FLAG_FIELD_NAME} restored to {values or '(not flagged)'}.{note}"
     if op == "edit":
         fields: dict[str, Any] = {}
         expected: dict[str, Any] = {}
@@ -2502,6 +2674,8 @@ COMMANDS: dict[str, tuple[Any, str]] = {
     "attach": (cmd_attach, WRITE),
     "describe": (cmd_describe, WRITE),
     "label": (cmd_label, WRITE),
+    "flag": (cmd_flag, WRITE),
+    "unflag": (cmd_unflag, WRITE),
     "link": (cmd_link, WRITE),
     "unlink": (cmd_unlink, WRITE),
     "watch": (cmd_watch, WRITE),
@@ -2535,7 +2709,7 @@ OUTPUT (every READ command takes --output):
 
 READ (all accept [--output PATH|-]):
   whoami            [--format json|tsv]        Account behind the token (verify auth).
-  get      <KEY>    [--format json|tsv]        Status, type, assignee, labels, description_chars.
+  get      <KEY>    [--format json|tsv]        Status, type, assignee, labels, flagged, description_chars.
   description <KEY>                            The raw description body (read side of 'describe').
   status   <KEY>                               Print the current status name only.
   transitions <KEY> [--format json|tsv]        Available transitions (id, target, name).
@@ -2566,6 +2740,12 @@ WRITE (need --write):
   attach     <KEY> <file>...                   Upload attachment(s).
   describe   <KEY> [text | --file P | --file - | -] [--attach F]... [--embed F]...  Set/replace description.
   label      <KEY> [--add L]... [--remove L]...   Add/remove labels.
+  flag       <KEY> [text | --file P | --file - | -] | --no-comment
+  unflag     <KEY> [text | --file P | --file - | -] | --no-comment
+             Set/clear the 'Flagged' (Impediment) field; undo-journaled, idempotent.
+             The comment is MANDATORY: flag says WHY and WHEN the flag can go (date,
+             condition, review interval); unflag says why it is no longer needed.
+             --no-comment skips it on purpose (and cannot be combined with text).
   link       <KEY> <type|phrase> <other-KEY>   Link two issues; reads as a sentence.
              "Blocks" / "blocks" -> KEY blocks OTHER; "is blocked by" reverses it.
              Idempotent: an identical link is reported, not duplicated.

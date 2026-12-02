@@ -501,6 +501,117 @@ n="$(run epic JIRA-10 --format tsv --max 2 2>/dev/null | wc -l | tr -d ' ')"
 { grep -q -- "--max" <<<"$err" && [[ "$n" == "2" ]]; } \
   && ok "--max caps the children and warns about truncation" || no "--max: n=$n err=$err"
 
+echo "== test 16: flag / unflag — mandatory comment, idempotence, undo =="
+# Expected values come from the Jira wire format (the multi-checkbox field 'Flagged' is
+# written as [{"value":"Impediment"}] and cleared with []) and from the rules of the
+# change request: the comment is mandatory unless --no-comment says otherwise, a flag that
+# is already in the wanted state writes nothing, undo restores the field only.
+# Contribution: new feature, no coverage gap closed.
+FF=customfield_10021
+cposts(){ count "POST /rest/api/2/issue/$1/comment"; }
+puts(){ count "PUT /rest/api/2/issue/$1\$"; }
+# Last PUT body's value for the Flagged field on issue $1, as compact JSON.
+lastflagput(){
+  python3 - "$BODYLOG" "$1" "$FF" <<'PY'
+import json, sys
+log, key, ff = sys.argv[1:4]
+last = None
+for line in open(log):
+    r = json.loads(line)
+    if r["method"] == "PUT" and r["path"].endswith("/issue/" + key) and ff in ((r["body"] or {}).get("fields") or {}):
+        last = r["body"]["fields"][ff]
+print(json.dumps(last, separators=(",", ":")))
+PY
+}
+isflagged(){ run get "$1" --format json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("flagged"))'; }
+entries(){ run undo --list --issue "$1" 2>/dev/null | grep -c . || true; }
+
+err="$(run flag JIRA-40 "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "Refusing to run 'flag'" <<<"$err" && [[ "$(puts JIRA-40)" == "0" ]]; } \
+  && ok "flag without --write is refused (no PUT)" || no "flag gating rc=$rc"
+
+[[ "$(isflagged JIRA-40)" == "False" ]] && ok "get reports flagged=false on an unflagged ticket" || no "get flagged: $(isflagged JIRA-40)"
+
+err="$(run --write flag JIRA-40 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q -- "--no-comment" <<<"$err" && [[ "$(puts JIRA-40)" == "0" ]] && [[ "$(cposts JIRA-40)" == "0" ]]; } \
+  && ok "flag without a comment text is refused and names --no-comment (no PUT, no POST)" || no "mandatory comment rc=$rc err=$err"
+err="$(run --write flag JIRA-40 "   " 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && [[ "$(puts JIRA-40)" == "0" ]]; } \
+  && ok "a whitespace-only comment counts as missing (no PUT)" || no "whitespace comment accepted rc=$rc"
+err="$(run --write flag JIRA-40 "reason" --no-comment 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && [[ "$(puts JIRA-40)" == "0" ]]; } \
+  && ok "text together with --no-comment is an error (no PUT)" || no "text + --no-comment accepted rc=$rc"
+err="$(run --write flag JIRA-40 --bogus "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
+[[ $rc -eq 1 ]] && ok "flag rejects an unknown flag" || no "unknown flag accepted rc=$rc"
+
+REASON="Blocked on team X approval. Remove when JIRA-123 is done; re-check on 2026-12-15."
+cid="$(run --write flag JIRA-40 "$REASON" 2>/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$cid" =~ ^[0-9]+$ ]]; } && ok "flag with a comment succeeds; stdout is only the comment id ($cid)" || no "flag rc=$rc cid='$cid'"
+[[ "$(isflagged JIRA-40)" == "True" ]] && ok "get reports flagged=true after flag" || no "flag did not stick: $(isflagged JIRA-40)"
+[[ "$(lastflagput JIRA-40)" == '[{"value":"Impediment"}]' ]] \
+  && ok "flag PUTs [{value: Impediment}] to the field found by the exact name 'Flagged'" || no "flag PUT body: $(lastflagput JIRA-40)"
+body="$(run comment-get JIRA-40 "$cid" --output - 2>/dev/null)"
+{ [[ "$body" == "(flag) Flag added"* ]] && grep -qF -- "$REASON" <<<"$body"; } \
+  && ok "comment starts with '(flag) Flag added' and carries the caller's text" || no "flag comment body: $body"
+
+p0="$(puts JIRA-40)"; c0="$(cposts JIRA-40)"; e0="$(entries JIRA-40)"
+run --write flag JIRA-40 "again" >/dev/null 2>&1 </dev/null; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(puts JIRA-40)" == "$p0" ]] && [[ "$(cposts JIRA-40)" == "$c0" ]] && [[ "$(entries JIRA-40)" == "$e0" ]]; } \
+  && ok "flag on an already flagged ticket is a no-op: no PUT, no comment, no journal entry" || no "second flag wrote something rc=$rc"
+
+err="$(run --write unflag JIRA-40 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && [[ "$(isflagged JIRA-40)" == "True" ]]; } \
+  && ok "unflag without a comment is refused; the flag stays" || no "unflag mandatory comment rc=$rc"
+
+ucid="$(run --write unflag JIRA-40 "Approval arrived, JIRA-123 done." 2>/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(isflagged JIRA-40)" == "False" ]] && [[ "$(lastflagput JIRA-40)" == "[]" ]]; } \
+  && ok "unflag clears the field with PUT []" || no "unflag rc=$rc flagged=$(isflagged JIRA-40) put=$(lastflagput JIRA-40)"
+[[ "$(run comment-get JIRA-40 "$ucid" --output - 2>/dev/null)" == "(flagoff) Flag removed"* ]] \
+  && ok "unflag comment starts with '(flagoff) Flag removed'" || no "unflag comment body wrong"
+
+p0="$(puts JIRA-40)"; c0="$(cposts JIRA-40)"
+run --write unflag JIRA-40 "again" >/dev/null 2>&1 </dev/null; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(puts JIRA-40)" == "$p0" ]] && [[ "$(cposts JIRA-40)" == "$c0" ]]; } \
+  && ok "unflag on an unflagged ticket is a no-op (no PUT, no comment)" || no "second unflag wrote something rc=$rc"
+
+run undo --list --issue JIRA-40 2>/dev/null | grep -q "unflag" && run undo --list --issue JIRA-40 2>/dev/null | grep -q "flag" \
+  && ok "undo --list shows flag and unflag entries" || no "journal lacks flag entries"
+msg="$(run --write undo --issue JIRA-40 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(isflagged JIRA-40)" == "True" ]] && grep -q "$ucid" <<<"$msg" && grep -q "comment-rm" <<<"$msg"; } \
+  && ok "undo of unflag re-flags, keeps the comment and names it with the comment-rm hint" || no "undo unflag rc=$rc msg=$msg"
+run --write undo --issue JIRA-40 >/dev/null 2>&1
+[[ "$(isflagged JIRA-40)" == "False" ]] && ok "undo of flag clears the field again" || no "undo of flag: $(isflagged JIRA-40)"
+run --write undo --issue JIRA-40 >/dev/null 2>&1; rc=$?
+[[ $rc -eq 4 ]] && ok "journal is exhausted after both undos (exit 4)" || no "extra undo rc=$rc"
+[[ "$(cposts JIRA-40)" == "$((c0))" ]] && ok "undo posted no comment" || no "undo posted a comment"
+
+c0="$(cposts JIRA-40)"
+out="$(run --write flag JIRA-40 --no-comment 2>/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && [[ -z "$out" ]] && [[ "$(isflagged JIRA-40)" == "True" ]] && [[ "$(cposts JIRA-40)" == "$c0" ]]; } \
+  && ok "--no-comment flags without posting a comment" || no "--no-comment rc=$rc out='$out'"
+
+printf 'Waiting for vendor; remove when the patch ships.\n' >"$TMP/flag-reason.txt"
+run --write flag JIRA-41 --file "$TMP/flag-reason.txt" >/dev/null 2>&1 </dev/null; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(isflagged JIRA-41)" == "True" ]]; } \
+  && ok "an already flagged fixture ticket stays flagged; --file text is accepted (no-op)" || no "flag --file rc=$rc"
+uc="$(printf 'Vendor patch shipped.' | run --write unflag JIRA-41 - 2>/dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && [[ "$(isflagged JIRA-41)" == "False" ]] && [[ "$(run comment-get JIRA-41 "$uc" --output - 2>/dev/null)" == *"Vendor patch shipped."* ]]; } \
+  && ok "unflag reads the comment from stdin ('-')" || no "unflag stdin rc=$rc"
+fc="$(run --write flag JIRA-41 --file "$TMP/flag-reason.txt" 2>/dev/null </dev/null)"
+{ [[ "$(isflagged JIRA-41)" == "True" ]] && [[ "$(run comment-get JIRA-41 "$fc" --output - 2>/dev/null)" == *"remove when the patch ships."* ]]; } \
+  && ok "flag reads the comment from --file" || no "flag --file did not post the file's text"
+
+err="$(run --write flag JIRA-42 "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && [[ "$(isflagged JIRA-42)" == "True" ]] && grep -qi "comment" <<<"$err" && grep -q "comment JIRA-42" <<<"$err"; } \
+  && ok "a failed comment POST after a successful flag exits 3 and says how to add the comment" || no "comment failure rc=$rc err=$err"
+run undo --list --issue JIRA-42 2>/dev/null | grep -q "flag" \
+  && ok "the flag is journaled although the comment failed" || no "no journal entry for JIRA-42"
+
+# JIRA-43's PUT 204s without storing the field: the read-back guard must say so.
+err="$(run --write flag JIRA-43 "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q "read-back disagrees" <<<"$err" && [[ "$(cposts JIRA-43)" == "0" ]]; } \
+  && ok "flag detects a PUT that 204s without storing the field; no comment is posted" || no "flag read-back guard rc=$rc err=$err"
+
 echo
 echo "== results: $pass passed, $fail failed =="
 [[ $fail -eq 0 ]]

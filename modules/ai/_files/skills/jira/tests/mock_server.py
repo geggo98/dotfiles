@@ -42,7 +42,7 @@ STATUS_CATEGORY = {
 }
 
 
-def _issue(summary, status, issuetype, *, parent=None, duedate=None, description="", labels=None):
+def _issue(summary, status, issuetype, *, parent=None, duedate=None, description="", labels=None, flagged=False):
     """One STATE['issue'] entry. A tiny constructor because `epic`'s fixtures need
     six near-identical children — spelling all eight keys out six times would bury
     the one thing that differs (status/parent/links) in boilerplate."""
@@ -57,6 +57,7 @@ def _issue(summary, status, issuetype, *, parent=None, duedate=None, description
         "attachment": [],
         "parent": parent,
         "duedate": duedate,
+        "flagged": flagged,
     }
 
 
@@ -122,6 +123,13 @@ STATE = {
         # repeatedly) — deliberately NOT one of JIRA-10's children, so `edit`'s test
         # never changes what `epic JIRA-10` sees.
         "JIRA-31": _issue("edit's scratch ticket", "To Do", "Task"),
+        # `flag` / `unflag` fixtures. JIRA-40 starts unflagged, JIRA-41 starts flagged,
+        # JIRA-42 is unflagged and its comment POST always 500s (flag set, comment lost).
+        "JIRA-40": _issue("flag scratch ticket", "To Do", "Task"),
+        "JIRA-41": _issue("already flagged ticket", "To Do", "Task", flagged=True),
+        "JIRA-42": _issue("flag ticket whose comment POST fails", "To Do", "Task"),
+        # Sabotage fixture: its PUT of the Flagged field answers 204 but stores nothing.
+        "JIRA-43": _issue("flag write is silently ignored", "To Do", "Task"),
     },
     # Pre-seeded issue links (ids 70001+, well below the 9001+ range `next_link_id`
     # hands out to links created during the test run, so the two never collide).
@@ -259,6 +267,17 @@ def _parent_stub(parent_key):
     }
 
 
+FLAG_FIELD_ID = "customfield_10021"
+
+
+def _flag_wire(it):
+    """Jira's wire format of the 'Flagged' multi-checkbox: a list of option objects, or
+    null when nothing is checked (measured against the real API by the reference script)."""
+    if not it.get("flagged"):
+        return None
+    return [{"self": "http://mock/rest/api/2/customFieldOption/10019", "value": "Impediment", "id": "10019"}]
+
+
 def _issue_fields(key, fields=None):
     """Honour the `fields=` query param like real Jira does.
 
@@ -281,6 +300,7 @@ def _issue_fields(key, fields=None):
         "issuelinks": _issue_links(key),
         "parent": _parent_stub(it.get("parent")),
         "duedate": it.get("duedate"),
+        FLAG_FIELD_ID: _flag_wire(it),
     }
     if not fields:
         return all_fields
@@ -360,6 +380,14 @@ class Handler(BaseHTTPRequestHandler):
                 "displayName": "Test Self",
                 "active": True,
             })
+
+        if path == "/rest/api/2/field" and method == "GET":
+            # A decoy with a similar name proves the client matches the name exactly.
+            return self._send(200, [
+                {"id": "summary", "name": "Summary", "custom": False},
+                {"id": "customfield_10099", "name": "Flagged by", "custom": True},
+                {"id": FLAG_FIELD_ID, "name": "Flagged", "custom": True},
+            ])
 
         if path == "/rest/api/2/user/search":
             with LOCK:
@@ -494,6 +522,10 @@ class Handler(BaseHTTPRequestHandler):
                     STATE["issue"][key]["summary"] = fields["summary"]
                 if "duedate" in fields:
                     STATE["issue"][key]["duedate"] = fields["duedate"]
+                if FLAG_FIELD_ID in fields and key != "JIRA-43":
+                    STATE["issue"][key]["flagged"] = any(
+                        o.get("value") == "Impediment" for o in (fields[FLAG_FIELD_ID] or [])
+                    )
                 if "parent" in fields:
                     if key == "JIRA-3":
                         # Sabotage fixture: reproduces JRACLOUD-78657 (204, but the parent
@@ -545,6 +577,8 @@ class Handler(BaseHTTPRequestHandler):
             comments = STATE["comments"].setdefault(key, [])
             if cid is None and method == "GET":
                 return self._send(200, {"comments": comments, "total": len(comments)})
+            if cid is None and method == "POST" and key == "JIRA-42":
+                return self._send(500, {"errorMessages": ["comment store down"]})
             if cid is None and method == "POST":
                 with LOCK:
                     STATE["next_comment_id"] += 1

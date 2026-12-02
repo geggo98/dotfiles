@@ -14,6 +14,7 @@ description: >
   context. Use for: change ticket status / transition, comment, assign, create issue or
   Epic, attach a ticket to an Epic (--parent), edit parent/summary/due date, read or edit
   a description or comment body, upload/embed/delete attachment, add/remove labels,
+  flag or unflag a ticket as an impediment (with a mandatory reason comment),
   link issues, list an Epic's children with their dependency order, search JQL, resolve
   an assignee, or undo a prior change.
 argument-hint: "[--write|--dangerous] <command> [args...] | help"
@@ -63,7 +64,7 @@ J=${CLAUDE_SKILL_DIR}/scripts/jira.sh
 
 # --- read (no flag; every read command also takes --output PATH|-) ---
 $J whoami                                  # account behind the token (verify auth)
-$J get JIRA-3052                         # status/type/assignee/labels/updated/description_chars
+$J get JIRA-3052                         # status/type/assignee/labels/flagged/updated/description_chars
 $J description JIRA-3052                 # the raw description body (read side of describe)
 $J status JIRA-3052                      # current status name only
 $J transitions JIRA-3052                 # available transitions (id, target, name)
@@ -90,6 +91,9 @@ $J --write comment JIRA-3052 --file note.md
 $J --write comment-edit JIRA-3052 121771 --file note.md      # replace a comment body
 $J --write assign JIRA-3052 @me                     # email / accountId / alias / --unassign
 $J --write label JIRA-3052 --add security --remove wip
+$J --write flag JIRA-3052 "Waiting for team X's approval. Remove once JIRA-3060 is Done; re-check on 2026-12-15."
+$J --write unflag JIRA-3052 "JIRA-3060 is Done; the approval arrived."
+$J --write flag JIRA-3052 --no-comment              # only when the user wants no comment
 $J --write link JIRA-3052 "Blocks" JIRA-3060        # -> 3052 blocks 3060
 $J --write link JIRA-3052 "is blocked by" OPS-2328  # the inward phrasing too
 $J --write unlink JIRA-3052 72461                      # remove a link (id from `links`)
@@ -149,6 +153,39 @@ $J --write undo --id 42                                 # revert a specific jour
   convention and this used to be read as the literal text `-`.
 - **`describe`** **replaces** the description (no merge). The prior text is journaled, so
   `undo` restores it.
+- **`flag` / `unflag`** set and clear the Jira field **Flagged** (option `Impediment`).
+  The field id differs per site, so the client looks it up by the exact name `Flagged`
+  and stops if there is not exactly one match. Both commands are **idempotent**: a ticket
+  already in the wanted state gets no PUT, no comment and no undo entry. Every write is
+  **read back and verified**; a mismatch exits `3` and keeps the journal entry. The
+  comment is posted **after** the field write, so a flag without its explanation can
+  happen; the reverse cannot. Exit `3` has two causes (read-back mismatch, failed
+  comment); the stderr message names which one, so read it before you act. After a failed
+  comment the flag is already set, and running `flag` again posts nothing (idempotent).
+  Choose one of the two paths the message prints: post the comment with plain `comment`,
+  starting the text with the heading line (`(flag) Flag added` or `(flagoff) Flag
+  removed`, then a blank line), or `undo --issue KEY` and run the full command again.
+  If the field lookup finds no single `Flagged` field, the command exits `4`. On success
+  with a comment, stdout carries only the comment id; with `--no-comment` or when nothing
+  changed, stdout is empty. `get --format json` shows `flagged: true|false`; if the field
+  lookup fails, `get` warns on stderr and omits the key.
+
+  **The comment is mandatory.** `flag` without text, `--file` or `-` is refused (exit `1`,
+  nothing written). `--no-comment` skips it and cannot be combined with text, so "no
+  comment" is always a deliberate choice; use it only when the user asks for it. A comment
+  that holds only whitespace counts as missing. The script checks that a comment exists,
+  not what it says; what it must say is the rule below.
+
+  - **Rule:** the `flag` comment states **why** the ticket is flagged and **when the flag
+    can be removed**. Name a date, a condition (for example "once JIRA-3060 is Done") or a
+    review interval. The `unflag` comment states why the flag is no longer needed.
+  - **Origin:** the user's request of 2026-12-02, when `flag` was added.
+  - **Rationale:** without a removal condition, whoever sees the flag later cannot tell
+    whether the blocker still exists.
+  - **Limits:** the removal condition is advice to the reader, not a timer; nothing
+    removes the flag automatically. Write the comment as described under "Writing the
+    prose". `flag` and `unflag` add the heading line (`(flag) Flag added` /
+    `(flagoff) Flag removed`) themselves, so the text you pass must not repeat it.
 - **`create --parent KEY`** attaches the new ticket to an Epic (or any issue) at creation.
   Jira has answered a `parent` write with success while silently not storing it
   ([JRACLOUD-78657](https://jira.atlassian.com/browse/JRACLOUD-78657)), so `create` always
@@ -247,7 +284,7 @@ timeouts / **HTTP 429** you hit when repeatedly enumerating a huge user director
 ## Undo journal
 
 Before any op that **overwrites or deletes** data (`transition`, `comment-edit`,
-`assign`, `describe`, `edit`, `label`, `comment-rm`, `attach-rm`), the client snapshots the
+`assign`, `describe`, `edit`, `label`, `flag`, `unflag`, `comment-rm`, `attach-rm`), the client snapshots the
 prior value into a **durable local SQLite journal** (`JIRA_STATE_DIR`, default
 `$XDG_STATE_HOME/jira-skill`); `attach-rm` also backs up the attachment bytes so the
 delete is reversible. `edit` records only the fields it actually changed, so its undo
@@ -256,6 +293,10 @@ touches nothing it did not touch.
 - `undo --list [--issue KEY]` — read; shows recent entries (id, time, key, op, status).
 - `undo [--issue KEY] [--id N]` — write; applies the inverse of the most recent (or
   chosen) entry and marks it undone.
+
+`undo` of `flag` or `unflag` restores the **field only**. Their comment stays, because
+deleting is a dangerous operation; the undo message names the comment id and the
+`--dangerous comment-rm` command that removes it.
 
 Restores are honest about their limits: a deleted comment comes back as a **new**
 comment (original id/author/timestamps can't be recreated); this is stated in the output.
