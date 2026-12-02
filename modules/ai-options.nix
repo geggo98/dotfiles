@@ -113,6 +113,7 @@
         monitoring.enable = mkEnableOption "the work Grafana monitoring MCP (legacy SSE via mcp-remote)";
         superlite.enable = mkEnableOption "the opt-in +agent-claude-superlite wrapper (the plugin is never loaded into plain claude)";
         wallaby.enable = mkEnableOption "the vendor's Wallaby skills (`wallaby`, `wallaby-cli`). Wallaby is a commercial tool: switch this on only where a licence or access is available. The skills may install `@wallabyjs/cli` and contact wallabyjs.com, so the coverage skill tells agents not to let them. Off by default";
+        modernWebGuidance.enable = mkEnableOption "the `modern-web-guidance` skill and CLI (web-platform guides from the Chrome, Edge, Firefox and MDN teams), built from the pinned npm tarball with telemetry off and without `npx`";
         supercov = {
           enable = mkEnableOption "the +supercov coverage wrapper (offline by default)";
           online = mkEnableOption "online use of +supercov: its quality, security and assertion checks send source code to Jev through OpenRouter, a third party. Off by default, because it also needs the user's agreement in each session";

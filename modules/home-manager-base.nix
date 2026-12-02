@@ -18,6 +18,7 @@ in
       mcp.enable = lib.mkDefault true;
       superlite.enable = lib.mkDefault true;
       supercov.enable = lib.mkDefault true;
+      modernWebGuidance.enable = lib.mkDefault true;
     };
     my.devdocs.enable = lib.mkDefault true;
     # iTerm2 is a Homebrew cask on both Macs (homebrew-common.nix).

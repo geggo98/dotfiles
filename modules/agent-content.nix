@@ -85,26 +85,42 @@ in
       # The vendor's Wallaby skills, added only where a Wallaby licence is available
       # (`my.ai.wallaby.enable`). The upstream repository has no licence file, so its text
       # is never copied into this repository: it is joined to ours at build time, by store
-      # path, from the pinned flake input. With the option off the path is `baseSkillsDir`
+      # path, from the pinned flake input. With both joins off the path is `baseSkillsDir`
       # untouched, so no store path moves.
       wallabySkillNames = [ "wallaby" "wallaby-cli" ];
+
+      # The `modern-web-guidance` skill comes from the pinned npm tarball built in
+      # modules/modern-web-guidance.nix (SKILL.md patched to call the installed binary,
+      # not `npx`). Joined by store path like the Wallaby skills; nothing is copied into
+      # this repository.
+      withWallaby = config.my.ai.wallaby.enable;
+      withMwg = config.my.ai.modernWebGuidance.enable;
+      # The join is interpolated into a string: `programs.claude-code.skills` takes a path or a
+      # string, and handed a derivation (an attribute set) the module system descends into its
+      # attributes and fails on `__darwinAllowLocalNetworking`. The interpolation keeps the
+      # store-path context. The Wallaby join had this fault too, unseen while the option stayed off.
       skillsDir =
-        if !config.my.ai.wallaby.enable then baseSkillsDir
+        if !withWallaby && !withMwg then baseSkillsDir
         else
-          pkgs.runCommand "ai-skills-with-wallaby"
-            {
-              preferLocalBuild = true;
-              allowSubstitutes = false;
-            }
-            ''
-              mkdir -p "$out"
-              cp -R ${baseSkillsDir}/. "$out"/
-              chmod -R u+w "$out"
-              ${lib.concatMapStringsSep "\n" (n: ''
-                cp -R ${inputs.wallaby-skills}/skills/${n} "$out"/${n}
-              '') wallabySkillNames}
-              chmod -R u+w "$out"
-            '';
+          "${joinedSkills}";
+      joinedSkills =
+        pkgs.runCommand "ai-skills-joined"
+          {
+            preferLocalBuild = true;
+            allowSubstitutes = false;
+          }
+          ''
+            mkdir -p "$out"
+            cp -R ${baseSkillsDir}/. "$out"/
+            chmod -R u+w "$out"
+            ${lib.optionalString withWallaby (lib.concatMapStringsSep "\n" (n: ''
+              cp -R ${inputs.wallaby-skills}/skills/${n} "$out"/${n}
+            '') wallabySkillNames)}
+            ${lib.optionalString withMwg ''
+              cp -R ${pkgs.modern-web-guidance}/share/modern-web-guidance "$out"/modern-web-guidance
+            ''}
+            chmod -R u+w "$out"
+          '';
 
     in
     {
@@ -137,6 +153,8 @@ in
           # what is actually global: the shared rules.
           opencodeContext = rulesText;
         };
+        # The CLI the skill calls; the skill has no other way to reach the guides.
+        home.packages = lib.optional withMwg pkgs.modern-web-guidance;
         xdg.configFile = {
           "ai/content/skills" = { source = skillsDir; recursive = true; };
           "ai/content/rules" = { source = rulesDir; recursive = true; };

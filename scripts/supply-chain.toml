@@ -434,6 +434,14 @@ match = '^\s+version = "(?P<v>[^"]+)";'
 note = "follow the 4-step bump in modules/camoufox.nix; the asset stamp differs from the tag"
 
 [[pins]]
+name = "modern-web-guidance"
+source = "npm"
+package = "modern-web-guidance"
+file = "modules/modern-web-guidance.nix"
+match = '^\s+version = "(?P<v>[^"]+)";'
+note = "then update `hash` and check that the SKILL.md patches still apply (the build fails if not)"
+
+[[pins]]
 name = "mcp-remote"
 source = "npm"
 package = "mcp-remote"

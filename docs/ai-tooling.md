@@ -7,6 +7,7 @@ paths:
   - "modules/supercov.nix"
   - "modules/_files/supercov/**"
   - "modules/agent-content.nix"
+  - "modules/modern-web-guidance.nix"
 ---
 
 # Adding an MCP server; independent AI aspects
@@ -168,6 +169,7 @@ such as `llm`, Ollama and `+nix-query`.
 | `my.ai.supercov.enable` | `false` (on in `homeManager.base`) | The `+supercov` coverage wrapper, offline by default (see "Supercov and Wallaby" below) |
 | `my.ai.supercov.online` | `false` (on for `FCX19GT9XR` only) | Allows `+supercov online …`, which sends source code to Jev through OpenRouter; each session still needs the user's agreement |
 | `my.ai.wallaby.enable` | `false` | The vendor's `wallaby` and `wallaby-cli` skills, joined to ours by store path; set it only where a Wallaby licence exists |
+| `my.ai.modernWebGuidance.enable` | `false` (on in `homeManager.base`) | The skill and CLI `modern-web-guidance`, built from the pinned npm tarball (see "Modern Web Guidance" below) |
 | `my.ai.mcp.enable` | `false` | MCP wrappers, exports and integration |
 | `my.ai.mcp.clients.<name>.enable` | `true` | MCP integration for this Nix agent; does not suppress explicit exports |
 | `my.ai.mcp.clients.<name>.exclude` | Client-specific | Server names excluded from integration and exports |
@@ -501,4 +503,77 @@ in the Wallaby configuration file; the opt-out does not cover the update server.
 sandbox advice says agents "must be able to connect to Wallaby's update and telemetry servers"
 (`*.wallabyjs.com`, `www.google-analytics.com`). Whether source code is ever sent is not stated
 (unverified). Agents point out a missing `telemetry: false` once and ask before going on.
+
+### Modern Web Guidance
+
+Modern Web Guidance (<https://github.com/GoogleChrome/modern-web-guidance>) holds guides on
+the web platform for coding agents, from the Chrome, Edge, Firefox and MDN (Mozilla Developer
+Network) teams. It ships a skill and a CLI of the same name. The rule
+`modules/ai/_files/rules/model-selection.md` gives 2D design for web and UI to Fable. Fable
+loads the skill first (section "Design, Bilder und GIFs"). Module: `modules/modern-web-guidance.nix`, an overlay that builds `pkgs.modern-web-guidance`.
+`modules/agent-content.nix` joins the skill into the skills directory and puts the CLI
+`modern-web-guidance` into `home.packages`. Both need `my.ai.modernWebGuidance.enable` and
+`my.ai.content.enable`.
+
+**The source is the npm tarball, not GitHub.** The repository lacks `modern-web.mjs` and the
+precomputed search index `gen/`; only the tarball is complete. It has no dependencies. The CLI
+needs Node 22 or newer. The module generates a launcher script, `bin/modern-web-guidance`
+(with `makeWrapper`), that runs it with `nodejs_24`.
+
+**No telemetry, no `npx`.** The CLI starts a watchdog that posts usage data to
+`play.googleapis.com`; the launcher script sets `DISABLE_TELEMETRY=1`. The upstream
+`SKILL.md` calls `npx -y modern-web-guidance@latest …`, which would fetch the newest release
+at run time. A perl patch at build time replaces these calls with the installed binary. Each pattern of the patch
+must match, or the build fails, so a reworded upstream text cannot leave `npx` in the skill.
+The build's `installCheckPhase` (a Nix build phase that runs after the install) verifies at
+least 150 guides, no `npx` in `SKILL.md`, a `search` example and the telemetry variable in the
+launcher script.
+
+**Only the skill `modern-web-guidance` is installed.** The package's second skill,
+`chrome-extensions`, is not, to keep the skill list short.
+
+**The version is pinned to 1.0.1**, published 2026-11-16, because of the 14-day npm cooldown
+(`docs/supply-chain.md`): 1.0.2 (2026-11-23) and 1.0.3 (2026-11-30) were too new on 2026-12-02.
+`scripts/supply-chain.toml` lists the pin under `[[pins]]`, so `just audit` reports a newer
+release once it is old enough. Expiry of the current pin: 1.0.2 becomes eligible on 2026-12-07.
+
+To bump the pin:
+
+1. Pick a release that is at least 14 days old and set `version` in the module.
+   `npm view modern-web-guidance time` lists the dates; `just audit` reports an eligible release.
+2. Set `hash` to a wrong value and run `just build-host <host>` (a bare `just build` can miss
+   the configuration when the macOS hostname has drifted). Nix fails and reports the right
+   `sha256-…` hash. Copy it into `hash`.
+3. Compare the tarball with the registry. npm publishes a sha512 hash, so compute that one:
+   `nix store prefetch-file --hash-type sha512
+   https://registry.npmjs.org/modern-web-guidance/-/modern-web-guidance-<version>.tgz` must
+   print the same value as `npm view modern-web-guidance@<version> dist.integrity`. If they
+   differ, stop and do not commit. (Checked for 1.0.1 on 2026-12-02: both print the same
+   `sha512-…` value.)
+4. Run `just build-host <host>` again. The patch and `installCheckPhase` fail the build if
+   the upstream `SKILL.md` changed in a way they do not expect.
+   In the next steps, `<store path>` is the build output that
+   `nix eval --raw .#darwinConfigurations.<host>.pkgs.modern-web-guidance.outPath` prints
+   (checked for `DKL6GDJ7X1` on 2026-12-02). Several builds of one version can exist in the
+   store. All store paths have the same modification time, so `ls -t` cannot pick one.
+5. Check that the CLI still honours the telemetry variable. `installCheckPhase` checks only
+   the launcher script. `grep -n DISABLE_TELEMETRY
+   <store path>/libexec/modern-web-guidance/modern-web.mjs` must show where the CLI reads it
+   (on 1.0.1: `process2.env.DISABLE_TELEMETRY`). Look for new network calls in the same file.
+6. Check that the rule `model-selection.md` still matches the skill in
+   `<store path>/share/modern-web-guidance/SKILL.md`: the section "Interpreting Browser
+   Support & Fallbacks" and the commands `search` and `retrieve`. Update the version in the
+   rule's section "Herkunft". Update the version and dates in the module's header comment and
+   in this section.
+
+Licences: the code is under the Apache License 2.0, the guides under Creative Commons
+Attribution 4.0. Nothing is copied into this
+repository; the build fetches the tarball.
+
+Origin: all facts above were verified on 2026-12-02; skipping `chrome-extensions` is the owner's
+decision of the same day. Rationale: the tarball pin and the `npx` patch keep every run of the
+skill inside the supply-chain cooldown. The telemetry variable keeps usage data on the
+machine. Limits: the patch covers only the upstream text that it matches. If a later release
+reaches the network in a new way, only the manual check in step 5 can find it. The CLI's
+`update` command still exists; the patched skill tells agents not to run it.
 
