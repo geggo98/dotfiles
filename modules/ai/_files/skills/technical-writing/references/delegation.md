@@ -37,6 +37,13 @@ that may write it. These rules decide the cases that the table rows do not show:
   text to a person, an allowed writer rewrites it as text "For people"; quoted or summarised
   inside the chat reply, it is a reply.
 - **Strings in code:** section 6.
+- **Design exception:** Fable writes the UI texts inside its own 2D design draft, in about
+  their final length, never placeholder text. After seeing the draft, the user decides: the
+  texts stay, or Opus or a Sol-class model writes new ones. The draft and its UI texts get no
+  Cold Review. A Cold Review happens on the finished product; how depends on how that product
+  is built and who reads it. The exception covers only UI texts in the draft, not skills,
+  rules, memory notes, READMEs or docs (`model-selection.md`, section "Design, Bilder und
+  GIFs").
 - **Fits no row:** the text follows the row "For people".
 - **No allowed writer reachable:** post nothing and ask the user (section 4); if the run
   cannot ask, return only facts, marked as input for a writer (section 5).
@@ -44,12 +51,15 @@ that may write it. These rules decide the cases that the table rows do not show:
 **Origin:** the owner's decisions of 2026-11-29 (agent text, commit messages, replies,
 reports). The row for code comments: the owner's decision of 2026-11-29 (session model or
 coding step). The ban on Fable
-and Astra for text for people: origin unknown. The self-check before writing (`SKILL.md`,
+and Astra for text for people: origin unknown; for design tasks, the owner's request of
+2026-11-17 (`model-selection.md`, "Herkunft"). The design exception: the owner's request of
+2026-12-02, including that the draft gets no Cold Review. The self-check before writing (`SKILL.md`,
 section "Which Model Writes") comes from a test of 2026-11-29.
 
 **Rationale:** the reader sets what an error costs. A person cannot repair a defect in a
 text that reaches them, and agents reread durable text in every later session. Transient
-text is checked by the next step before anyone uses it.
+text is checked by the next step before anyone uses it. The design exception lets the user
+judge a design with real texts, because placeholder text hides length and layout problems.
 
 **Limits:** the table and these rules choose only the writer. Every other rule of the skill,
 such as the cold review, keeps its own scope.
@@ -160,10 +170,14 @@ that forbids subagents and runs on a model that may not write the text.
 - A message that any end user can see, also through an exception or an API
   (UI texts, user-facing error messages), is text for people.
   So is a CLI message that a user of the tool reads.
-  `model-selection.md` (section "Design, Bilder und GIFs") also gives UI texts to Opus or a Sol-class model.
-  The coding step delegates these strings as in sections 1 to 3, the Cold Review included,
-  and pastes the final draft unchanged;
-  if it cannot delegate, it follows section 4, or section 5 when it cannot ask the user.
+  `model-selection.md` (section "Design, Bilder und GIFs") also gives UI texts to Opus or a Sol-class model,
+  except the UI texts inside Fable's 2D design draft (design exception, "Rules behind the table").
+  The coding step takes over the draft's UI texts unchanged.
+  These are the texts that the user kept, or the new texts that Opus or a Sol-class model wrote.
+  Their Cold Review happens on the finished product.
+  The coding step delegates all other such strings as in sections 1 to 3, the Cold Review included,
+  and pastes the final draft unchanged.
+  If it cannot delegate, it follows section 4, or section 5 when it cannot ask the user.
 - Log and exception messages written for the maintainers are part of the code,
   and the coding step writes them;
   if such a message also reaches an end user (through an API or an exception), the first bullet wins.
@@ -171,7 +185,8 @@ that forbids subagents and runs on a model that may not write the text.
 The split resolves a conflict between two rules:
 the skill makes UI and error text human-facing,
 and `model-selection.md` gives programming to Sonnet or Terra.
-Status: the owner confirmed this split on 2026-11-29.
+Status: the owner confirmed this split on 2026-11-29; the design exception for UI texts in
+Fable's 2D draft (Rules behind the table) was added by the owner's request of 2026-12-02.
 
 ## 7. Reviewer model and a review without subagents
 
@@ -330,7 +345,8 @@ allows for every row.
 and the owner's decisions of 2026-11-29 on durable agent text, commit messages and replies.
 Sections 3 and 7 decide two conflicts:
 review fixes against "never edit the draft", and the missing reviewer model.
-Section 6 decides a third, strings in code; the owner confirmed that decision on 2026-11-29.
+Section 6 decides a third, strings in code; the owner confirmed that decision on 2026-11-29
+and added the design exception on 2026-12-02.
 
 **Rationale:**
 

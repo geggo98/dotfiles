@@ -60,13 +60,19 @@ Model classes: global rule `model-selection.md`.
 
 | Text | Who writes |
 |---|---|
-| For people, published or read directly: tickets, pull request texts, review comments, Slack messages, ADRs, READMEs, docs, reports, UI texts | Opus or Sol class; never Fable or Astra |
+| For people, published or read directly: tickets, pull request texts, review comments, Slack messages, ADRs, READMEs, docs, reports, UI texts | Opus or Sol class; never Fable or Astra (except the design exception below) |
 | Durable for agents: skills, rules, memory notes | Opus or Sol class; Fable or Astra only with approval (`model-selection.md`) |
 | Transient for agents: briefs, intermediate results, finding lists, JSON | any model |
 | Code comments, docstrings, log and exception messages for maintainers | the session model or the coding step; no Cold Review |
 | Commit messages | any model |
 | Replies in the running conversation | the session model |
 | Fits no row | as "For people" |
+
+Design exception: Fable writes the UI texts inside its own 2D design draft.
+The user then decides whether these texts stay or Opus or a Sol-class model writes new ones
+(`model-selection.md`, section "Design, Bilder und GIFs").
+The draft and its UI texts get no Cold Review.
+A Cold Review happens on the finished product; how depends on how it is built and who reads it.
 
 **Before you write, check your model class against this table;** if it may not write the text,
 delegate with a brief or return facts, also when the task says "write", in a workflow step, a test, or a file.
