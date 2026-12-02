@@ -110,7 +110,7 @@ ${CLAUDE_SKILL_DIR}/scripts/bitbucket_pr.sh status --pr 1234
 ${CLAUDE_SKILL_DIR}/scripts/bitbucket_pr.sh status --pr 1234 --watch --format json
 ```
 
-#### PR description conventions (attribution & prompt reference)
+#### PR description conventions (attribution)
 
 When **you (the agent) create a PR via `create`** (or replace its description via
 `update`), compose the body, then apply these conventions.
@@ -124,8 +124,8 @@ When **you (the agent) create a PR via `create`** (or replace its description vi
 >
 > **An Opus- or Sol-class model drafts it.** On any other model, delegate the
 > draft with a short brief (see "Which Model Writes" in `technical-writing`)
-> instead of writing it yourself. Name the attribution footer and, if the user
-> agreed, the quoted-prompt block as required parts in that brief.
+> instead of writing it yourself. Name the attribution footer as a required
+> part in that brief.
 
 **Attribution footer (on by default, opt-out).** Make the **very last line** of
 the description a single footer line: a robot emoji plus a note that the PR was
@@ -141,46 +141,6 @@ user asks you to.
 add `Co-Authored-By: Claude`, `Generated with Claude Code`, or any other AI/model
 byline anywhere in the PR description (commits are already covered by the global
 `attribution.commit = ""` Claude Code setting).
-
-**Original prompt as reviewer reference (off by default — ask first).**
-**Before** creating the PR, ask the user whether the original prompt that
-triggered the work should be included as a reference for the reviewer. If they
-agree:
-
-- Quote the prompt **verbatim** as a Markdown blockquote (`>`) under a short
-  heading (e.g. `### Original request` / `### Ursprünglicher Auftrag`).
-- Do **not** silently fix typos or mistakes in the original — mark them with
-  `[sic]`.
-- Capture the outcome of any clarifying follow-up questions either **inline** in
-  the quote (a short annotation next to the relevant phrase) **or** as a
-  **bullet list directly below** the quoted prompt — short, location-specific
-  clarifications inline; longer or multiple ones as a list.
-
-Order in the description: PR body → (optional) quoted-prompt block → `---` →
-🤖 footer (the footer always stays the **last** line).
-
-Example description (with prompt reference):
-
-````markdown
-## Summary
-- …
-
-## Test plan
-- [ ] …
-
----
-
-### Original request
-> Pls add retry to the uploader, make it confgiurable [sic]
-
-Clarifications:
-- Max retries default: 3 (confirmed with author)
-- Backoff: exponential, capped at 30s
-
----
-
-🤖 Created with assistance from the `bitbucket-pr` skill.
-````
 
 > **Tip:** route `create` *and* `update` through these scripts — they pipe the
 > description to `bb` via stdin, sidestepping the heredoc escaping problems that
