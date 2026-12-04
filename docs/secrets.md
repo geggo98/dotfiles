@@ -51,6 +51,24 @@ share an auth scheme: Jira Cloud is Basic (email + token), while the
 self-hosted Confluence (Data Center) needs **Bearer**. Guessing wrong
 returns 401 and looks exactly like a dead credential.
 
+**Since 2026-12-04 there are three Atlassian credentials, and the Jira ones are scoped.**
+`jira_api_token` is a *scoped* token: the site answers 401, and only
+`https://api.atlassian.com/ex/jira/<cloudId>` accepts it (measured read-only the same day: site
+401, gateway 200). The `jira` skill, the Jira bridge of `bitbucket-pr` and `just creds-check` go
+through the gateway; `JIRA_API_ROUTE=site` is for a classic token. `atlassian_mcp_token` is a
+second, separate token for the Rovo MCP (`agent-interface` scopes, endpoint
+`https://mcp.atlassian.com/v2/mcp`); it needs the user name from `jira_username` for Basic
+auth and an org admin's switch "Allow API token authentication". `confluence_personal_token`
+stays the Data Center Bearer token. A 401 at the site with a scoped token means the wrong route,
+not an expired token.
+
+The Cloud ID needs no sops file. It names the tenant, so it counts as internal infrastructure
+(rule `third-party-data.md`, "Cloud-Projekt-IDs") and stays out of this public repository, but it
+is no credential: anyone gets it from `<site>/_edge/tenant_info`. The clients look it up and cache
+it; `jira_cloud_id` and `JIRA_CLOUD_ID` only skip the first lookup. Origin: stated by the owner on
+2026-12-04. Limits: `rest/dev-status` answered 401 at the gateway with the scoped token, so the
+`prs`, `branches` and `repos` commands of the Jira bridge cannot list linked PRs.
+
 **Vault, specifically: `-address` never reaches the token helper.** Vault starts
 an external token helper with a plain `os.Environ()`, so the helper sees
 `VAULT_ADDR` and nothing else. `modules/vault.nix` keys its token files on
