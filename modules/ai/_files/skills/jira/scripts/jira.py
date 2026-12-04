@@ -34,9 +34,13 @@ environment variable is a deliberate manual override.
   JIRA_URL        | jira_url            (required; no built-in default)
   JIRA_USERNAME   | jira_username
   JIRA_API_TOKEN  | jira_api_token
+  JIRA_CLOUD_ID   | jira_cloud_id       (optional; else looked up from the site and cached)
   JIRA_PROJECT_KEY | jira_project_key   (create only; --project overrides)
-Auth is HTTP Basic ("$JIRA_USERNAME:$JIRA_API_TOKEN") against the Jira site. httpx
-puts it in a header, so the token never reaches the process argv.
+Auth is HTTP Basic ("$JIRA_USERNAME:$JIRA_API_TOKEN"). The token is a SCOPED token: it only
+works through the Atlassian gateway (<gateway>/ex/jira/<cloudId>), not at the site URL
+(measured 2026-12-04: site 401, gateway 200). JIRA_API_ROUTE=site restores the direct
+site URL for a classic token. httpx puts the token in a header, so it never reaches the
+process argv.
 
 Exit codes: 0 success, 1 bad args / gating refusal, 2 missing prereq/credentials,
             3 API/auth/network, 4 issue/resource not found.
@@ -296,14 +300,121 @@ def _resolve(env_names: list[str], files: list[str], default: str | None = None)
 # --------------------------------------------------------------------------
 
 
+GATEWAY_DEFAULT = "https://api.atlassian.com"
+API_ROUTES = ("gateway", "site")
+# matches:  00000000-0000-4000-8000-000000000000   (any lower-case UUID; placeholder shown)
+_UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
+
+
+def _cache_dir() -> Path:
+    d = os.environ.get("JIRA_CACHE_DIR")
+    if d:
+        return Path(d)
+    return Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "jira-skill"
+
+
+def _check_cloud_id(cid: str, source: str) -> str:
+    cid = cid.strip().lower()
+    if not _UUID_RE.match(cid):
+        # Never echo the value: a Cloud ID names a tenant (internal infrastructure).
+        if source == "tenant_info":
+            # The site itself answered with garbage: an API problem (exit 3), and
+            # the user has no JIRA_CLOUD_ID to fix.
+            raise SkillError(
+                "The site's /_edge/tenant_info returned a cloudId that is not a UUID. "
+                "Set JIRA_CLOUD_ID (or file jira_cloud_id), or use JIRA_API_ROUTE=site "
+                "for a classic token.",
+                3,
+            )
+        raise SkillError(
+            f"Cloud ID from {source} is not a UUID. "
+            "Fix JIRA_CLOUD_ID / jira_cloud_id, or unset it to look it up from the site.",
+            2,
+        )
+    return cid
+
+
+def _resolve_cloud_id(site_url: str) -> tuple[str, str]:
+    """Return (cloud_id, source) for the site; the source never holds the id.
+
+    Order: JIRA_CLOUD_ID, file jira_cloud_id, local cache, then the site's
+    unauthenticated /_edge/tenant_info. The id is no credential, but it names a
+    tenant, so it lives only in the user's cache and never in this repository."""
+    cid, src = _resolve_src(["JIRA_CLOUD_ID"], ["jira_cloud_id"])
+    if cid:
+        return _check_cloud_id(cid, src), src
+    cache = _cache_dir() / "cloud-ids.json"
+    try:
+        known = json.loads(cache.read_text())
+        hit = known.get(site_url) if isinstance(known, dict) else None
+    except (OSError, ValueError):
+        known, hit = {}, None
+    if isinstance(hit, str) and _UUID_RE.match(hit):
+        return hit, f"cache {cache}"
+    try:
+        resp = httpx.get(
+            f"{site_url}/_edge/tenant_info",
+            headers={"Accept": "application/json"},
+            timeout=20.0,
+            follow_redirects=True,
+        )
+        resp.raise_for_status()
+        raw = resp.json().get("cloudId")
+    except (httpx.HTTPError, ValueError, AttributeError) as e:
+        raise SkillError(
+            f"Could not look up the Cloud ID at {site_url}/_edge/tenant_info "
+            f"({type(e).__name__}). Set JIRA_CLOUD_ID (or file jira_cloud_id) "
+            "or use JIRA_API_ROUTE=site for a classic token.",
+            3,
+        ) from e
+    if not isinstance(raw, str):
+        raise SkillError(f"{site_url}/_edge/tenant_info returned no cloudId.", 3)
+    cid = _check_cloud_id(raw, "tenant_info")
+    tmp = cache.with_name(f"{cache.name}.tmp.{os.getpid()}")
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        data = dict(known) if isinstance(known, dict) else {}
+        data[site_url] = cid
+        tmp.write_text(json.dumps(data))
+        os.replace(tmp, cache)
+    except OSError as e:
+        # A half-written temp file must not stay behind (rule: clean stale temp files).
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        log_info(f"could not cache the Cloud ID ({type(e).__name__}); looking it up again next time")
+    return cid, "tenant_info"
+
+
 class JiraClient:
-    def __init__(self, base_url: str, username: str, token: str, token_source: str = "unknown"):
+    def __init__(
+        self,
+        base_url: str,
+        username: str,
+        token: str,
+        token_source: str = "unknown",
+        api_root: str | None = None,
+        route: str = "site",
+        cloud_id_source: str = "none",
+        cloud_id: str | None = None,
+    ):
         self.base_url = base_url.rstrip("/")
         self.username = username
         # Where the token came from, so an auth failure can name its own cause.
         # Never holds the token itself.
         self.token_source = token_source
-        self.api = f"{self.base_url}/rest/api/2"
+        # "gateway": scoped tokens only work at <gateway>/ex/jira/<cloudId>, never
+        # at the site itself (measured 2026-12-04: site 401, gateway 200).
+        self.route = route
+        # Where the Cloud ID came from (never the ID itself), for the same reason as
+        # token_source: a valid UUID of the wrong tenant also ends in 401/404.
+        self.cloud_id_source = cloud_id_source
+        self._cloud_id = cloud_id
+        self.api_root = (api_root or self.base_url).rstrip("/")
+        self.api = f"{self.api_root}/rest/api/2"
         # BasicAuth goes in a header, never the argv. follow_redirects lets
         # attachment `content` URLs 302 to the (pre-signed) media host.
         self._client = httpx.Client(
@@ -313,8 +424,28 @@ class JiraClient:
             follow_redirects=True,
         )
 
+    def mask(self, text: str) -> str:
+        """Hide the Cloud ID in text that gets printed: gateway URLs contain it, and
+        it names a tenant. The request itself still uses the real URL."""
+        return text.replace(self._cloud_id, "<cloudId>") if self._cloud_id else text
+
     def _url(self, path: str) -> str:
-        return path if path.startswith("http") else f"{self.api}{path}"
+        if not path.startswith("http"):
+            return f"{self.api}{path}"
+        # An absolute URL on the site itself (attachment `content`) must follow the
+        # route too, or a scoped token gets 401 there. Other hosts stay untouched:
+        # the media host a download redirects to is not ours to rewrite.
+        # A safeguard, not a measured need: the `content` URL of a real attachment already
+        # points at the gateway (measured 2026-12-04). The match is exact, on purpose:
+        # it continues the site URL at a path boundary, so /jira2 next to /jira stays.
+        site = self.base_url
+        if (
+            self.api_root != site
+            and path.startswith(site)
+            and path[len(site) : len(site) + 1] in ("/", "?", "#", "")
+        ):
+            return self.api_root + path[len(site) :]
+        return path
 
     def _request(
         self,
@@ -338,7 +469,7 @@ class JiraClient:
                     wait = float(ra)
                 except ValueError:
                     wait = min(2**attempts, 10)
-                log_info(f"HTTP {resp.status_code} on {method} {path}; retrying in {wait:g}s")
+                log_info(f"HTTP {resp.status_code} on {method} {self.mask(path)}; retrying in {wait:g}s")
                 time.sleep(wait)
                 continue
             break
@@ -362,11 +493,26 @@ class JiraClient:
         except ValueError:
             msg = resp.text
         code = resp.status_code
+        path = self.mask(path)
+        route_hint = ""
+        if self.route == "site":
+            route_hint = (
+                "  Scoped tokens only work through the gateway; JIRA_API_ROUTE=site\n"
+                "  is for classic tokens. Unset it to use the gateway.\n"
+            )
+        else:
+            route_hint = (
+                f"  cloud id:     {self.cloud_id_source}\n"
+                "  A classic (unscoped) token does not work at the gateway: set\n"
+                "  JIRA_API_ROUTE=site for one. A Cloud ID of another site also fails.\n"
+            )
         if code in (401, 403):
             raise SkillError(
                 f"Jira auth failed (HTTP {code}) on {method} {path}: {msg}.\n"
                 f"  user:         {self.username}\n"
                 f"  token source: {self.token_source}\n"
+                f"  route:        {self.route}\n"
+                f"{route_hint}"
                 "  Run 'whoami' to verify the account behind the token.",
                 3,
             )
@@ -377,6 +523,8 @@ class JiraClient:
             raise SkillError(
                 f"Jira resource not found (HTTP 404): {method} {path}\n"
                 f"  token source: {self.token_source}\n"
+                f"  route:        {self.route}\n"
+                f"{route_hint}"
                 "  Note: Jira also answers 404 when the token is not valid for this\n"
                 "        site. Run 'whoami' to check the account behind the token\n"
                 "        before assuming the key is wrong.",
@@ -441,8 +589,7 @@ class UserDirectory:
         self.client = client
         self.ttl = int(os.environ.get("JIRA_USER_CACHE_TTL", "86400"))
         self.cap = int(os.environ.get("JIRA_USER_SEARCH_CAP", "1000"))
-        d = os.environ.get("JIRA_CACHE_DIR")
-        base = Path(d) if d else Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "jira-skill"
+        base = _cache_dir()
         base.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(base / "users.sqlite3"))
         self.db.execute(
@@ -693,7 +840,22 @@ class Ctx:
             url = url.rstrip("/")
             if not (url.startswith("http://") or url.startswith("https://")):
                 url = "https://" + url
-            self._client = JiraClient(url, user, token, token_source)
+            # The token is scoped, so it only works through the Atlassian gateway
+            # with the site's Cloud ID. JIRA_API_ROUTE=site restores the direct
+            # site URL for a classic (unscoped) token.
+            route = os.environ.get("JIRA_API_ROUTE", "gateway")
+            if route not in API_ROUTES:
+                raise SkillError(
+                    f"JIRA_API_ROUTE must be one of {', '.join(API_ROUTES)} (got '{route}').", 1
+                )
+            api_root, cloud_src, cloud_id = None, "none", None
+            if route == "gateway":
+                cloud_id, cloud_src = _resolve_cloud_id(url)
+                gw = os.environ.get("JIRA_GATEWAY_URL") or GATEWAY_DEFAULT
+                api_root = f"{gw.rstrip('/')}/ex/jira/{cloud_id}"
+            self._client = JiraClient(
+                url, user, token, token_source, api_root, route, cloud_src, cloud_id
+            )
         return self._client
 
 
@@ -1590,7 +1752,7 @@ def cmd_attachments(ctx: Ctx, args: list[str]) -> None:
     key = require_key(key, "attachments")
     data = ctx.client.get(f"/issue/{key}?fields=attachment")
     text = "\n".join(
-        f"{a.get('id')}\t{a.get('filename')}\t{a.get('size')}\t{a.get('mimeType')}\t{a.get('content')}"
+        f"{a.get('id')}\t{a.get('filename')}\t{a.get('size')}\t{a.get('mimeType')}\t{ctx.client.mask(str(a.get('content')))}"
         for a in (data["fields"].get("attachment") or [])
     )
     emit(text, out=out, label=f"attachments-{key}", ext="txt")
@@ -2761,8 +2923,14 @@ DANGEROUS (need --dangerous):
 CREDENTIALS (ONE env name overrides ONE file; files are the default source):
   JIRA_URL | jira_url ;  JIRA_USERNAME | jira_username
   JIRA_API_TOKEN | jira_api_token
+  The token is SCOPED: it only works through the Atlassian gateway with the site's
+  Cloud ID, not at the site URL (measured 2026-12-04: site 401, gateway 200).
 
 ENVIRONMENT:
+  JIRA_CLOUD_ID | jira_cloud_id   Cloud ID of the site (default: looked up at
+                                  <JIRA_URL>/_edge/tenant_info, cached in JIRA_CACHE_DIR)
+  JIRA_API_ROUTE          gateway (default) | site (direct URL, classic tokens only)
+  JIRA_GATEWAY_URL        gateway base (default: https://api.atlassian.com); tests only
   JIRA_PROJECT_KEY | jira_project_key   default project for create (no built-in default)
   JIRA_OUTPUT_MAX_BYTES   spill output > N bytes to a tempfile (default: 32768)
   JIRA_UPLOAD_MAX_TIME    upload timeout in seconds     (default: 300)

@@ -315,6 +315,59 @@ deliberate manual override.
 - `JIRA_URL` | `jira_url` (required — no built-in default)
 - `JIRA_USERNAME` | `jira_username`
 - `JIRA_API_TOKEN` | `jira_api_token`
+- `JIRA_CLOUD_ID` | `jira_cloud_id` (optional; see "Scoped token" below)
+
+### Scoped token: only the gateway with the Cloud ID works
+
+The `jira_api_token` in use since 2026-12-04 is a scoped token. The site URL (`JIRA_URL`) rejects it
+with HTTP 401; only the Atlassian gateway accepts it, at
+`https://api.atlassian.com/ex/jira/<cloudId>`. The Cloud ID is the UUID that identifies the Jira site
+(tenant) at Atlassian. The client (`modules/ai/_files/skills/jira/scripts/jira.py`) uses the gateway
+by default and sends every request there. As a safeguard it also moves an absolute URL that
+continues the site URL onto the gateway; a real attachment's `content` URL already points at the
+gateway, so this rarely applies.
+
+- **Where the Cloud ID comes from:** the client takes the first of `JIRA_CLOUD_ID`, the sops file
+  `jira_cloud_id` (in `$SOPS_SECRETS_DIR`, default `~/.config/sops-nix/secrets`), the cache file
+  `$JIRA_CACHE_DIR/cloud-ids.json` (default `~/.cache/jira-skill/cloud-ids.json`, keyed by the exact
+  `JIRA_URL`), and a lookup at `<JIRA_URL>/_edge/tenant_info`, which needs no login. It caches a
+  looked-up ID, so normally only the first run makes the request; if the cache cannot be written,
+  every run repeats the lookup.
+- **If the lookup fails** (no answer, or no UUID), the client exits 3 and says to set
+  `JIRA_CLOUD_ID`. A `JIRA_CLOUD_ID` that is no UUID exits 2.
+- **The Cloud ID needs no sops file, and it never goes into the repository.** It is no credential:
+  anyone can read it from `tenant_info` without a login. But it names the
+  tenant, and this repository is public. So keep it out of tracked files, command lines and
+  documents; write `<cloudId>` in examples. The cache is enough; the sops file `jira_cloud_id` is
+  optional and only saves the first lookup. The client masks the Cloud ID as `<cloudId>` in error
+  messages, retry notes and the `attachments` listing. Raw JSON from `get --format json` is not
+  masked: replace the ID before you copy such output anywhere.
+- **`JIRA_API_ROUTE=site`** sends requests to the site URL again. Use it only with a classic,
+  unscoped token. `JIRA_GATEWAY_URL` replaces the gateway host; only the tests set it.
+- **With a scoped token, a 401 at the site means the wrong route, not an expired token.** Each
+  401, 403 or 404 error names the route (`route: gateway` or `route: site`). On `site` it names
+  the fix. On `gateway` it names where the Cloud ID came from (never the ID) and says that a
+  classic token needs `JIRA_API_ROUTE=site`. Check the route and the Cloud ID before you replace
+  the token: a valid Cloud ID of another site also gives 401.
+- **Fixing a wrong Cloud ID:** if the error names the cache as its source, delete the entry for
+  your `JIRA_URL` in `cloud-ids.json` (or the whole file); the next run looks it up again. If it
+  names `$JIRA_CLOUD_ID` or the file `jira_cloud_id`, correct or remove that.
+
+Origin: stated by the user on 2026-12-04, after every call with the new `jira_api_token` failed with
+HTTP 401. Measured the same day against the real site, read-only: `/rest/api/2/myself` and
+`/rest/api/3/myself` at the site gave 401; `/rest/api/2/myself` and `/rest/api/2/field` at the
+gateway gave 200. The classification of the Cloud ID (no credential, but kept out of the public
+repository) follows the rule on internal infrastructure in `AGENTS.md`, section "Public
+repository: what needs explicit clearance", of the nix-darwin repository that ships this skill
+(`modules/ai/_files/skills/jira/`).
+Rationale: a scoped token carries no permission for the site URL (inferred from the measurement), so
+the route, not the token, decides whether a call works. Caching the Cloud ID removes the need to store it anywhere tracked.
+Limits: measured only for `whoami`, `search` and the endpoints named above, and for one attachment
+download: its `content` URL was a gateway URL (`<gateway>/ex/jira/<cloudId>/rest/api/<n>/attachment/content/<id>`)
+and answered 303 to a media host. Upload and the write commands went through the same
+route in the tests against a mock, not against the real site. REST endpoints that the gateway does not serve are out of reach
+for this token: the `dev-status` endpoint answered 401 at the gateway. That affects the Jira bridge
+of the `bitbucket-pr` skill, not this skill.
 
 There is deliberately **no generic alias tier** (no `ATLASSIAN_API_TOKEN`, no
 `atlassian_c24_bitbucket_api_token`). It was removed on 2026-08-24: the shell
@@ -324,11 +377,12 @@ correct `jira_api_token` file and every call failed. Worse, it failed as **HTTP
 404**, since Jira hides issue existence from unauthenticated callers — so it read
 as "that ticket does not exist". Do not reintroduce it.
 
-HTTP Basic against the Jira site; httpx puts the token in a header, so it never reaches
-the process argv. Missing credentials → exit 2 with a clear hint (no silent 401). A 401
-or 404 now also names the source the token came from (`$JIRA_API_TOKEN` vs. the file),
-never the token itself.
-Exit codes: `0` ok, `1` bad args / gating refusal, `2` missing prereq/credentials,
+The client authenticates with HTTP Basic (`JIRA_USERNAME` and `JIRA_API_TOKEN`). It sends each
+request to the gateway (subsection "Scoped token" above). httpx puts the token in a header, so it
+never reaches the process argv. Missing credentials → exit 2 with a clear hint (no silent 401). A 401
+or 404 also names the source the token came from (`$JIRA_API_TOKEN` vs. the file) and the
+route, never the token itself. The same holds for a 403.
+Exit codes: `0` ok, `1` bad args, bad `JIRA_API_ROUTE` value or gating refusal, `2` missing prereq/credentials (also a `JIRA_CLOUD_ID` that is no UUID),
 `3` API/auth/network, `4` not found, `124` timeout (killed by gtimeout).
 
 ## Security

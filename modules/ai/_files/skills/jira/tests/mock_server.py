@@ -21,6 +21,23 @@ from urllib.parse import urlparse, parse_qs
 
 PORTFILE, REQLOG, BODYLOG = sys.argv[1], sys.argv[2], sys.argv[3]
 
+# Gateway mode (optional flags after the three positional arguments):
+#   --require-gateway   answer 401 to every REST call that is not under
+#                       /ex/jira/<tenant id>/ -- how a scoped token behaves on the real
+#                       site (measured 2026-12-04: site 401, gateway 200).
+#   --tenant-id=VALUE   what /_edge/tenant_info reports (default: a fixed test UUID)
+#   --no-tenant-info    answer 404 to /_edge/tenant_info (a site that does not serve it)
+# One mock plays both the site and the gateway, told apart by the Host header: the site is
+# 127.0.0.1, the gateway is localhost. /_edge/tenant_info exists only on the SITE, as on the
+# real one (the gateway host does not serve it), so a client that asks the wrong host fails.
+# Without the flags the mock serves both the bare paths and the gateway prefix.
+REQUIRE_GATEWAY = "--require-gateway" in sys.argv[4:]
+NO_TENANT_INFO = "--no-tenant-info" in sys.argv[4:]
+TENANT_ID = next(
+    (a.split("=", 1)[1] for a in sys.argv[4:] if a.startswith("--tenant-id=")),
+    "11111111-2222-4333-8444-555555555555",
+)
+
 LOCK = threading.Lock()
 
 # Issue-type hierarchy, so `epic`'s "is this actually an Epic?" check and `create
@@ -83,6 +100,58 @@ STATE = {
             "updated": "2026-07-20T10:00:00.000+0000",
             "description": "TARGET",
             "attachment": [],
+        },
+        # A site-style `content` URL. The real gateway does not return one (measured 2026-12-04,
+        # see JIRA-62); it stays to test the client's rewrite safeguard.
+        "JIRA-60": {
+            **_issue("Has an attachment", "To Do", "Task"),
+            "attachment": [
+                {
+                    "id": "9001",
+                    "filename": "note.txt",
+                    "size": 16,
+                    "content": "{BASE}/secure/attachment/9001/note.txt",
+                }
+            ],
+        },
+        # An attachment exactly as the real gateway lists it (measured 2026-12-04): the
+        # `content` URL already points at the gateway, not at the site.
+        "JIRA-62": {
+            **_issue("Attachment with a gateway URL", "To Do", "Task"),
+            "attachment": [
+                {
+                    "id": "9003",
+                    "filename": "g.bin",
+                    "size": 11,
+                    "content": "{GATEWAY}/ex/jira/11111111-2222-4333-8444-555555555555/rest/api/2/attachment/content/9003",
+                }
+            ],
+        },
+        # Gateway-style `content` URL of an attachment the server does not have: a failed
+        # download prints the URL, which holds the Cloud ID.
+        "JIRA-63": {
+            **_issue("Attachment that 404s", "To Do", "Task"),
+            "attachment": [
+                {
+                    "id": "9999",
+                    "filename": "gone.bin",
+                    "size": 1,
+                    "content": "{GATEWAY}/ex/jira/11111111-2222-4333-8444-555555555555/rest/api/2/attachment/content/9999",
+                }
+            ],
+        },
+        # `content` URL on the same host but under a LOOKALIKE path (`/jira2` next to a
+        # site URL ending in `/jira`): it is not on the site and must not be rewritten.
+        "JIRA-61": {
+            **_issue("Attachment on a lookalike path", "To Do", "Task"),
+            "attachment": [
+                {
+                    "id": "9002",
+                    "filename": "x.txt",
+                    "size": 1,
+                    "content": "{BASE}/jira2/secure/attachment/9002/x.txt",
+                }
+            ],
         },
         # ~60 KB description: proves `get --format json` stays parseable (it must not be
         # routed through the spill guard) and that `description` does spill.
@@ -348,7 +417,15 @@ class Handler(BaseHTTPRequestHandler):
         if obj is None:
             self.end_headers()
             return
-        data = json.dumps(obj).encode()
+        # {BASE} in a fixture stands for the SITE URL and {GATEWAY} for the gateway URL
+        # of this server (known only after bind), e.g. the `content` URL of an attachment.
+        port = self.server.server_address[1]
+        data = (
+            json.dumps(obj)
+            .replace("{BASE}", f"http://127.0.0.1:{port}")
+            .replace("{GATEWAY}", f"http://localhost:{port}")
+            .encode()
+        )
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -372,6 +449,43 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         path = u.path
         q = parse_qs(u.query)
+
+        # Unauthenticated, like the real site's /_edge/tenant_info -- and only on the site.
+        if path == "/_edge/tenant_info":
+            if NO_TENANT_INFO or self.headers["Host"].startswith("localhost"):
+                return self._send(404, {"message": "not found"})
+            return self._send(200, {"cloudId": TENANT_ID})
+        # The media host an attachment download is redirected to (303): no gateway prefix,
+        # no login needed, as on the real one (measured 2026-12-04: gateway answers 303).
+        if path == "/media/9003" and method == "GET":
+            data = b"media-bytes"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        prefix = f"/ex/jira/{TENANT_ID}"
+        if path.startswith(prefix + "/"):
+            path = path[len(prefix):]
+        elif REQUIRE_GATEWAY:
+            return self._send(401, {"message": "Unauthorized"})
+
+        # Attachment bytes: the `content` URL of the JIRA-60 fixture below.
+        if path == "/secure/attachment/9001/note.txt" and method == "GET":
+            data = b"attachment-bytes"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
+        # Attachment content as the real gateway serves it (measured 2026-12-04: the
+        # `content` URL is <gateway>/ex/jira/<cloudId>/rest/api/<n>/attachment/content/<id>
+        # and answers 303 to a media host).
+        if path == "/rest/api/2/attachment/content/9003" and method == "GET":
+            return self._send(303, headers={"Location": f"http://{self.headers['Host']}/media/9003"})
 
         if path == "/rest/api/2/myself":
             return self._send(200, {
@@ -554,6 +668,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(204)
 
         # /issue/<KEY>/transitions
+        if sub == "/attachments" and method == "POST":
+            return self._send(200, [{"id": "9100", "filename": "up.txt", "size": 3}])
+
         if sub == "/transitions":
             if method == "GET":
                 return self._send(200, {"transitions": TRANSITIONS})

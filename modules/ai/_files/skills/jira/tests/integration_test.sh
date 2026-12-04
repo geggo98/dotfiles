@@ -22,7 +22,13 @@ pass=0; fail=0
 ok(){ echo "  PASS: $1"; pass=$((pass+1)); }
 no(){ echo "  FAIL: $1"; fail=$((fail+1)); }
 
-cleanup(){ [[ -n "${MOCK_PID:-}" ]] && kill "$MOCK_PID" 2>/dev/null; rm -rf "$TMP"; }
+cleanup(){
+  local p
+  for p in "${MOCK_PID:-}" "${GW_PID:-}" "${BAD_PID:-}" "${NOLOOK_PID:-}"; do
+    [[ -n "$p" ]] && kill "$p" 2>/dev/null
+  done
+  rm -rf "$TMP"
+}
 trap cleanup EXIT
 
 echo "== starting mock =="
@@ -37,6 +43,11 @@ export JIRA_URL="$BASE"
 export JIRA_USERNAME="test@example.com"
 export JIRA_API_TOKEN="secret-token"
 export JIRA_PROJECT_KEY="PROJ"
+# The tests above talk to a plain mock at the site URL, as a classic token would. The
+# gateway tests at the end set the route themselves.
+export JIRA_API_ROUTE="site"
+# A Cloud ID or gateway set in the developer's shell must not leak into the cases.
+unset JIRA_CLOUD_ID JIRA_GATEWAY_URL
 
 run(){ "$CLIENT" "$@"; }
 count(){ grep -c "$1" "$REQLOG" 2>/dev/null || true; }
@@ -611,6 +622,146 @@ run undo --list --issue JIRA-42 2>/dev/null | grep -q "flag" \
 err="$(run --write flag JIRA-43 "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
 { [[ $rc -eq 3 ]] && grep -q "read-back disagrees" <<<"$err" && [[ "$(cposts JIRA-43)" == "0" ]]; } \
   && ok "flag detects a PUT that 204s without storing the field; no comment is posted" || no "flag read-back guard rc=$rc err=$err"
+
+echo "== test: gateway route for a scoped token =="
+# Oracle for this block: the token is scoped and works only at <gateway>/ex/jira/<cloudId>,
+# never at the site (measured 2026-12-04: site /rest/api/2/myself 401, gateway 200; stated by
+# the user the same day). One mock plays both: the SITE is 127.0.0.1 and the GATEWAY is
+# localhost; with --require-gateway it answers 401 to every REST call outside
+# /ex/jira/<tenant>/, and it serves /_edge/tenant_info on the site host only. Nothing below
+# is read from the client's own output.
+TENANT="11111111-2222-4333-8444-555555555555"   # test fixture, no real tenant
+OTHER="99999999-8888-4777-8666-555555555555"    # another valid UUID: the wrong tenant
+start_mock(){  # <name> <flags...>  -> sets <name>_PID, <name>_BASE; logs in $TMP/<name>.*
+  local n="$1"; shift
+  : >"$TMP/$n.req"; : >"$TMP/$n.body"; rm -f "$TMP/$n.port"
+  python3 "$HERE/mock_server.py" "$TMP/$n.port" "$TMP/$n.req" "$TMP/$n.body" "$@" &
+  eval "${n}_PID=$!"
+  for _ in $(seq 1 50); do [[ -s "$TMP/$n.port" ]] && break; sleep 0.1; done
+  eval "${n}_BASE=http://127.0.0.1:\$(cat \"$TMP/$n.port\" 2>/dev/null)"
+}
+start_mock GW --require-gateway
+start_mock BAD --require-gateway --tenant-id=not-a-uuid
+start_mock NOLOOK --require-gateway --no-tenant-info
+GW_HOST="http://localhost:${GW_BASE##*:}"       # the gateway side of the same mock
+gw(){ # the client against the gateway-only mock; each case passes its own GW_CACHE
+  JIRA_URL="$GW_BASE" JIRA_API_ROUTE=gateway JIRA_GATEWAY_URL="$GW_HOST" \
+    JIRA_CACHE_DIR="${GW_CACHE:?each gateway case needs its own cache dir}" "$CLIENT" "$@"
+}
+gcount(){ grep -c "$1" "$TMP/GW.req" 2>/dev/null || true; }
+lookups(){ gcount '^GET /_edge/tenant_info'; }
+
+GW_CACHE="$TMP/gc-a"
+out="$(gw whoami 2>"$TMP/gw.err")"; rc=$?
+{ [[ $rc -eq 0 ]] && grep -q "acc-self" <<<"$out"; } \
+  && ok "whoami works against a gateway-only site (scoped token)" || no "gateway whoami rc=$rc err=$(<"$TMP/gw.err")"
+{ [[ "$(gcount "^GET /ex/jira/$TENANT/rest/api/2/myself")" == "1" ]] && [[ "$(gcount '^GET /rest/api/2/')" == "0" ]]; } \
+  && ok "the REST call goes to /ex/jira/<cloudId>/, never to the bare site path" || no "gateway path wrong: $(<"$TMP/GW.req")"
+# (the Cloud ID lookup went to the site host: the gateway host answers 404 to tenant_info,
+# so a client that asked the gateway would have failed above)
+
+n1="$(lookups)"
+gw whoami >/dev/null 2>&1; rc=$?
+{ [[ $rc -eq 0 && "$n1" == "1" && "$(lookups)" == "1" ]] && [[ "$(gcount "^GET /ex/jira/$TENANT/rest/api/2/myself")" == "2" ]]; } \
+  && ok "second run: Cloud ID from the cache (no new lookup) and the call still succeeds" || no "cache: rc=$rc lookups $n1 -> $(lookups)"
+
+GW_CACHE="$TMP/gc-env"; n0="$(lookups)"
+JIRA_CLOUD_ID="$TENANT" gw whoami >/dev/null 2>&1; rc=$?
+{ [[ $rc -eq 0 && "$(lookups)" == "$n0" ]]; } \
+  && ok "JIRA_CLOUD_ID skips the tenant_info lookup" || no "JIRA_CLOUD_ID rc=$rc lookups $n0 -> $(lookups)"
+
+# Oracle: the token is scoped, so with NO route setting the client must already use the
+# gateway. `env -u` removes the suite-wide JIRA_API_ROUTE=site.
+env -u JIRA_API_ROUTE JIRA_URL="$GW_BASE" JIRA_GATEWAY_URL="$GW_HOST" JIRA_CACHE_DIR="$TMP/gc-default" \
+  "$CLIENT" whoami >/dev/null 2>&1; rc=$?
+[[ $rc -eq 0 ]] && ok "the default route is the gateway (no JIRA_API_ROUTE set)" || no "default route rc=$rc"
+
+# Oracle: measured 2026-12-04, a real attachment's `content` URL is already a gateway URL
+# (<gateway>/ex/jira/<cloudId>/rest/api/<n>/attachment/content/<id>) and answers 303 to a
+# media host. The client must follow it.
+GW_CACHE="$TMP/gc-att"
+out="$(gw download JIRA-62 g.bin --output - 2>"$TMP/gw.err")"; rc=$?
+{ [[ $rc -eq 0 && "$out" == "media-bytes" ]] \
+  && [[ "$(gcount "^GET /ex/jira/$TENANT/rest/api/2/attachment/content/9003")" == "1" ]] \
+  && [[ "$(gcount '^GET /media/9003')" == "1" ]]; } \
+  && ok "an attachment download follows the gateway URL and its 303 to the media host" || no "gateway attachment rc=$rc err=$(<"$TMP/gw.err")"
+
+# Oracle: the Cloud ID names a tenant (internal infrastructure, repository rule
+# third-party-data), so nothing the client prints may contain it. Gateway URLs do contain
+# it, so the listing and the error text show <cloudId> instead.
+out="$(gw attachments JIRA-62 2>/dev/null)"; rc=$?
+{ [[ $rc -eq 0 ]] && grep -q "<cloudId>/rest/api/2/attachment/content/9003" <<<"$out" && ! grep -q "$TENANT" <<<"$out"; } \
+  && ok "the attachment listing masks the Cloud ID in the content URL" || no "attachments listing rc=$rc out=$out"
+err="$(gw download JIRA-63 gone.bin --output - 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -ne 0 ]] && grep -q "<cloudId>" <<<"$err" && ! grep -q "$TENANT" <<<"$err"; } \
+  && ok "an error about a gateway URL masks the Cloud ID" || no "error text rc=$rc err=$err"
+
+# Oracle (a design safeguard, NOT measured: the real gateway returns gateway URLs, see
+# above): an absolute URL that continues the site URL is sent through the gateway too.
+out="$(gw download JIRA-60 note.txt --output - 2>"$TMP/gw.err")"; rc=$?
+{ [[ $rc -eq 0 && "$out" == "attachment-bytes" ]] \
+  && [[ "$(gcount "^GET /ex/jira/$TENANT/secure/attachment/9001/note.txt")" == "1" ]] \
+  && [[ "$(gcount '^GET /secure/attachment')" == "0" ]]; } \
+  && ok "a site-style attachment URL is rewritten onto the gateway (safeguard)" || no "attachment download rc=$rc err=$(<"$TMP/gw.err")"
+
+# Oracle: an absolute URL counts as "on the site" only when it continues the site URL at a
+# path boundary. With a site URL ending in /jira, /jira2/... is another path: it is sent as
+# written (the gateway-only mock answers 401, so exit 3) and never rewritten to /ex/jira/<id>2/.
+err="$(JIRA_URL="$GW_BASE/jira" JIRA_CLOUD_ID="$TENANT" JIRA_API_ROUTE=gateway JIRA_GATEWAY_URL="$GW_HOST" \
+  JIRA_CACHE_DIR="$TMP/gc-look" "$CLIENT" download JIRA-61 x.txt --output - 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && [[ "$(gcount '^GET /jira2/secure/attachment/9002/x.txt')" == "1" ]] \
+  && [[ "$(gcount "^GET /ex/jira/${TENANT}2")" == "0" ]]; } \
+  && ok "a URL under a lookalike path of the site is not rewritten onto the gateway" || no "lookalike path rc=$rc err=$err req=$(<"$TMP/GW.req")"
+
+# Oracle: an upload is a REST call like any other, so a scoped token needs it at the gateway.
+printf 'abc' >"$TMP/up.txt"
+GW_CACHE="$TMP/gc-up"
+out="$(gw --write attach JIRA-60 "$TMP/up.txt" 2>"$TMP/gw.err")"; rc=$?
+{ [[ $rc -eq 0 ]] && grep -q "9100" <<<"$out" \
+  && [[ "$(gcount "^POST /ex/jira/$TENANT/rest/api/2/issue/JIRA-60/attachments")" == "1" ]] \
+  && [[ "$(gcount '^POST /rest/api/2/issue/JIRA-60/attachments')" == "0" ]]; } \
+  && ok "an attachment upload goes through the gateway" || no "gateway upload rc=$rc err=$(<"$TMP/gw.err")"
+
+err="$(JIRA_URL="$GW_BASE" JIRA_API_ROUTE=site JIRA_CACHE_DIR="$TMP/gc-site" "$CLIENT" whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q "route:        site" <<<"$err" && grep -q "only work through the gateway" <<<"$err"; } \
+  && ok "route=site against a scoped-token site: exit 3, and the message names the route and the fix" || no "site route rc=$rc err=$err"
+
+# Oracle: a valid UUID of the wrong tenant also ends in 401. The message must name where
+# the Cloud ID came from (never the ID itself) and the classic-token switch.
+err="$(GW_CACHE="$TMP/gc-wrong" JIRA_CLOUD_ID="$OTHER" gw whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q 'cloud id:     \$JIRA_CLOUD_ID' <<<"$err" && grep -q "JIRA_API_ROUTE=site" <<<"$err" \
+  && ! grep -q "$OTHER" <<<"$err"; } \
+  && ok "401 at the gateway names the Cloud ID source and the classic-token switch, not the ID" || no "wrong tenant rc=$rc err=$err"
+
+err="$(JIRA_URL="$BAD_BASE" JIRA_API_ROUTE=gateway JIRA_GATEWAY_URL="http://localhost:${BAD_BASE##*:}" JIRA_CACHE_DIR="$TMP/gc-bad" "$CLIENT" whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q "not a UUID" <<<"$err" && ! grep -q "not-a-uuid" <<<"$err"; } \
+  && ok "a malformed Cloud ID from the site is an API error (exit 3) and its value is not echoed" || no "bad tenant id rc=$rc err=$err"
+
+err="$(GW_CACHE="$TMP/gc-envbad" JIRA_CLOUD_ID="not-a-uuid-env" gw whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 2 ]] && grep -q "not a UUID" <<<"$err" && ! grep -q "not-a-uuid-env" <<<"$err"; } \
+  && ok "a malformed JIRA_CLOUD_ID is refused (exit 2) and its value is not echoed" || no "bad JIRA_CLOUD_ID rc=$rc err=$err"
+
+err="$(JIRA_URL="$NOLOOK_BASE" JIRA_API_ROUTE=gateway JIRA_GATEWAY_URL="http://localhost:${NOLOOK_BASE##*:}" JIRA_CACHE_DIR="$TMP/gc-nolook" "$CLIENT" whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q "JIRA_CLOUD_ID" <<<"$err"; } \
+  && ok "a failed Cloud ID lookup exits 3 and names JIRA_CLOUD_ID as the way out" || no "failed lookup rc=$rc err=$err"
+
+# Oracle: the cache is a convenience, never a trust anchor: a damaged or tampered file
+# falls back to a fresh lookup and is replaced by a valid one.
+mkdir -p "$TMP/gc-corrupt"; printf '{not json' >"$TMP/gc-corrupt/cloud-ids.json"
+GW_CACHE="$TMP/gc-corrupt"; n0="$(lookups)"
+gw whoami >/dev/null 2>&1; rc=$?
+{ [[ $rc -eq 0 && "$(lookups)" == "$((n0+1))" ]] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMP/gc-corrupt/cloud-ids.json"; } \
+  && ok "a corrupt cache file is replaced by a fresh lookup" || no "corrupt cache rc=$rc lookups $n0 -> $(lookups)"
+
+mkdir -p "$TMP/gc-tamper"; printf '{"%s": "x/../../y"}' "$GW_BASE" >"$TMP/gc-tamper/cloud-ids.json"
+GW_CACHE="$TMP/gc-tamper"; n0="$(lookups)"
+gw whoami >/dev/null 2>&1; rc=$?
+{ [[ $rc -eq 0 && "$(lookups)" == "$((n0+1))" ]] && ! grep -q '/ex/jira/x/' "$TMP/GW.req"; } \
+  && ok "a cache entry that is not a UUID is ignored (fresh lookup, never put into a URL)" || no "tampered cache rc=$rc lookups $n0 -> $(lookups)"
+
+err="$(JIRA_API_ROUTE=bogus "$CLIENT" whoami 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "JIRA_API_ROUTE" <<<"$err"; } \
+  && ok "an unknown JIRA_API_ROUTE is refused (exit 1)" || no "bogus route rc=$rc err=$err"
 
 echo
 echo "== results: $pass passed, $fail failed =="
