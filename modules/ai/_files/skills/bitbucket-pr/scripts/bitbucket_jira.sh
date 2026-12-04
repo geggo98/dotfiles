@@ -110,6 +110,46 @@ load_credentials() {
 
   while [[ "$JIRA_URL" == */ ]]; do JIRA_URL="${JIRA_URL%/}"; done
   [[ "$JIRA_URL" == http://* || "$JIRA_URL" == https://* ]] || JIRA_URL="https://$JIRA_URL"
+  resolve_api_base
+}
+
+# --- Route ----------------------------------------------------------------
+#
+# The jira token is SCOPED: only <gateway>/ex/jira/<cloudId> accepts it, never the site
+# (measured 2026-12-04: site 401, gateway 200). JIRA_API_ROUTE=site restores the direct URL
+# for a classic token. The Cloud ID names the tenant, so it is never printed: error text
+# goes through masked_url.
+typeset -g JIRA_API_BASE="" JIRA_API_ROUTE_USED="site" JIRA_CLOUD_ID_USED=""
+
+resolve_api_base() {
+  JIRA_API_BASE="$JIRA_URL"
+  case "${JIRA_API_ROUTE:-gateway}" in
+    site) return 0 ;;
+    gateway) ;;
+    *) log_error "JIRA_API_ROUTE must be gateway or site (got '${JIRA_API_ROUTE}')"; exit 1 ;;
+  esac
+  resolve_secret JIRA_CLOUD_ID jira_cloud_id
+  local cid="${JIRA_CLOUD_ID:-}" body=""
+  if [[ -z "$cid" ]]; then
+    # Unauthenticated, like the site's own /_edge/tenant_info.
+    body="$("$CURL_PATH" -sS --connect-timeout 10 --max-time 30 -H 'Accept: application/json' \
+        "$JIRA_URL/_edge/tenant_info" 2>/dev/null)" || body=""
+    cid="$("$JQ_PATH" -r '.cloudId // empty' <<< "$body" 2>/dev/null)" || cid=""
+  fi
+  cid="${cid:l}"
+  # matches: 00000000-0000-4000-8000-000000000000 (placeholder)
+  if [[ ! "$cid" =~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' ]]; then
+    log_error "Could not get the site's Cloud ID (JIRA_CLOUD_ID, file jira_cloud_id, or \$JIRA_URL/_edge/tenant_info). Set one, or use JIRA_API_ROUTE=site for a classic token."
+    exit 3
+  fi
+  JIRA_CLOUD_ID_USED="$cid"
+  JIRA_API_BASE="${JIRA_GATEWAY_URL:-https://api.atlassian.com}/ex/jira/$cid"
+  JIRA_API_ROUTE_USED="gateway"
+}
+
+# masked_url <url> — the URL with the Cloud ID replaced, for anything that gets printed.
+masked_url() {
+  if [[ -n "$JIRA_CLOUD_ID_USED" ]]; then print -r -- "${1//$JIRA_CLOUD_ID_USED/<cloudId>}"; else print -r -- "$1"; fi
 }
 
 # --- HTTP -----------------------------------------------------------------
@@ -136,7 +176,7 @@ jira_get() {
       -w '%{http_code}' -o "$body_file" \
       "$url" 2>"$err_file")" || curl_rc=$?
   if (( curl_rc != 0 )); then
-    log_error "curl failed (exit $curl_rc) requesting $url"
+    log_error "curl failed (exit $curl_rc) requesting $(masked_url "$url")"
     [[ -s "$err_file" ]] && head -n 5 "$err_file" >&2
     rm -f "$body_file" "$err_file"
     exit 3
@@ -146,20 +186,29 @@ jira_get() {
       cat "$body_file"; rm -f "$body_file" "$err_file"; return 0 ;;
     401|403)
       log_error "Jira authentication failed (HTTP $http_code). Check JIRA_USERNAME + token; run '$SCRIPT_NAME whoami' to verify the account behind the token."
-      printf '  user:         %s\n  token source: %s\n' "$JIRA_USERNAME" "$JIRA_TOKEN_SOURCE" >&2
+      printf '  user:         %s\n  token source: %s\n  route:        %s\n' "$JIRA_USERNAME" "$JIRA_TOKEN_SOURCE" "$JIRA_API_ROUTE_USED" >&2
+      if [[ "$JIRA_API_ROUTE_USED" == site ]]; then
+        printf '  Scoped tokens only work through the gateway; JIRA_API_ROUTE=site is for classic tokens.\n' >&2
+      elif [[ "$url" == */rest/dev-status/* ]]; then
+        # Measured 2026-12-04: the gateway answers 401 for dev-status with a token that works
+        # for /rest/api/2/myself. The endpoint is not part of the scoped REST API.
+        printf '  The dev-status endpoint (linked PRs, branches, repos) is not served to a scoped token.\n  This bridge cannot list them with it; open the ticket'"'"'s Development panel instead.\n' >&2
+      else
+        printf '  A classic (unscoped) token does not work at the gateway: set JIRA_API_ROUTE=site for one.\n' >&2
+      fi
       jira_err_snippet "$body_file"; rm -f "$body_file" "$err_file"; exit 3 ;;
     404)
       # Jira hides issue existence from unauthenticated callers, so a bad token
       # surfaces here as 404 rather than 401. Say so — otherwise this reads as
       # "the ticket does not exist" and sends the reader after the wrong thing.
-      log_error "Jira resource not found (HTTP 404): $url"
-      printf '  token source: %s\n' "$JIRA_TOKEN_SOURCE" >&2
+      log_error "Jira resource not found (HTTP 404): $(masked_url "$url")"
+      printf '  token source: %s\n  route:        %s\n' "$JIRA_TOKEN_SOURCE" "$JIRA_API_ROUTE_USED" >&2
       printf '  Note: Jira also answers 404 when the token is not valid for this\n' >&2
       printf '        site. Run '"'"'%s whoami'"'"' to check the account behind the\n' "$SCRIPT_NAME" >&2
       printf '        token before assuming the key is wrong.\n' >&2
       rm -f "$body_file" "$err_file"; exit 4 ;;
     *)
-      log_error "Jira request failed (HTTP $http_code): $url"
+      log_error "Jira request failed (HTTP $http_code): $(masked_url "$url")"
       jira_err_snippet "$body_file"; rm -f "$body_file" "$err_file"; exit 3 ;;
   esac
 }
@@ -175,7 +224,7 @@ jira_fetch() {
 # devstatus <issue-id> <pullrequest|branch|repository> — fetch dev-status detail.
 devstatus() {
   local id="$1" dtype="$2"
-  jira_fetch "$JIRA_URL/rest/dev-status/1.0/issue/detail?issueId=$id&applicationType=$APPLICATION_TYPE&dataType=$dtype"
+  jira_fetch "$JIRA_API_BASE/rest/dev-status/1.0/issue/detail?issueId=$id&applicationType=$APPLICATION_TYPE&dataType=$dtype"
   local errs
   errs="$("$JQ_PATH" -r '(.errors // []) | length' <<< "$JIRA_BODY" 2>/dev/null || echo 0)"
   if [[ -n "$errs" && "$errs" != "0" ]]; then
@@ -188,7 +237,7 @@ resolve_issue_id() {
   local ref="$1"
   RESOLVED_KEY=""; RESOLVED_SUMMARY=""
   if [[ "$ref" =~ ^[0-9]+$ ]]; then RESOLVED_ID="$ref"; JIRA_BODY=""; return 0; fi
-  jira_fetch "$JIRA_URL/rest/api/3/issue/$ref?fields=summary"
+  jira_fetch "$JIRA_API_BASE/rest/api/3/issue/$ref?fields=summary"
   RESOLVED_ID="$("$JQ_PATH" -r '.id // empty'            <<< "$JIRA_BODY")"
   RESOLVED_KEY="$("$JQ_PATH" -r '.key // empty'          <<< "$JIRA_BODY")"
   RESOLVED_SUMMARY="$("$JQ_PATH" -r '.fields.summary // empty' <<< "$JIRA_BODY")"
@@ -393,7 +442,7 @@ cmd_whoami() {
     esac
   done
   validate_format "$format"
-  jira_fetch "$JIRA_URL/rest/api/3/myself"
+  jira_fetch "$JIRA_API_BASE/rest/api/3/myself"
 
   if [[ "$format" == tsv ]]; then
     "$JQ_PATH" -r '[ .accountId, .emailAddress, .displayName ] | @tsv' <<< "$JIRA_BODY" \

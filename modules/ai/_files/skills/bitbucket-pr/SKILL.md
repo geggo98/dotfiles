@@ -275,6 +275,8 @@ echo "Fixed in <commit-hash>" | \
 | `JIRA_URL`             | (JIRA bridge) Jira base URL; else file `jira_url` in `$SOPS_SECRETS_DIR`                     |
 | `JIRA_USERNAME`        | (JIRA bridge) Jira account email for Basic auth; else file `jira_username`                   |
 | `JIRA_API_TOKEN`       | (JIRA bridge) Atlassian API token; else file `jira_api_token`. Manual override only          |
+| `JIRA_API_ROUTE`       | (JIRA bridge) `gateway` (default, scoped token) or `site` (classic token)                    |
+| `JIRA_CLOUD_ID`        | (JIRA bridge) the site's Cloud ID; else file `jira_cloud_id`, else looked up at `<JIRA_URL>/_edge/tenant_info` |
 | `SOPS_SECRETS_DIR`     | (JIRA bridge) sops-nix secrets dir (default `~/.config/sops-nix/secrets`)                    |
 | `JIRA_DEV_APPLICATION_TYPE` | (JIRA bridge) dev-status `applicationType` (default `bitbucket`)                        |
 
@@ -306,7 +308,8 @@ echo "Fixed in <commit-hash>" | \
 | `status` reports `stopped after N pages … with more to come` | More than `--max-pages` (default 20 ≈ 2000 statuses) exist on the target | Raise `--max-pages`. This is a hard error on purpose — a silently truncated page could be hiding a `FAILED` stage. |
 | (JIRA bridge) `Missing Jira credentials` | `JIRA_URL`/`JIRA_USERNAME`/token absent from env **and** `$SOPS_SECRETS_DIR` | Set the env vars, or ensure the `jira_url`/`jira_username`/`jira_api_token` sops-nix secrets exist; confirm with `bitbucket_jira.sh whoami`. |
 | (JIRA bridge) empty `pullRequests` / `detail: []` | `--application-type stash` against a Cloud site, or the issue has no linked dev data | Use the default `bitbucket`; verify the issue really has a linked branch/PR. |
-| (JIRA bridge) `HTTP 401/403` | Wrong account/token, or token lacks access | `bitbucket_jira.sh whoami` shows the token's account; use the Jira token via Basic auth (not a Bitbucket Bearer token). |
+| (JIRA bridge) `HTTP 401/403` | Wrong account/token, or token lacks access | `bitbucket_jira.sh whoami` shows the token's account; use the Jira token via Basic auth (not a Bitbucket Bearer token). The error names the route: with a scoped token, `route: site` means the wrong route (unset `JIRA_API_ROUTE`). |
+| (JIRA bridge) `prs`/`repos`/`branches` fail with 401 and say "dev-status … not served to a scoped token" | The scoped `jira_api_token` reaches the gateway, but the gateway answers 401 for the dev-status endpoint (measured 2026-12-04) | `whoami` and issue lookups work; the linked PRs do not. Open the ticket's Development panel, or give `bb` the repo and branch name directly. |
 | (JIRA bridge) PR URL full of `%7B…%7D` UUIDs | `--no-resolve-repo` used, or multiple repos linked to the issue | Run without `--no-resolve-repo`; for multi-repo issues take the slug from `bitbucket_jira.sh repos`. |
 
 ## 9. Known quirks
@@ -405,7 +408,21 @@ error listing what to set:
 Auth is **HTTP Basic** (`"$JIRA_USERNAME:$JIRA_API_TOKEN"`) against the Jira site —
 an Atlassian API token works for Jira this way. (The same token does **not** work as
 a Bearer token against `api.bitbucket.org`; use the bridge, not raw Bitbucket API
-calls.) These are the same secrets the Atlassian MCP server uses.
+calls.) The Atlassian MCP uses its own token (`atlassian_mcp_token`), not these.
+
+**The token is scoped, so the bridge calls the gateway:** `https://api.atlassian.com/ex/jira/<cloudId>`
+instead of the site (site 401, gateway 200, measured 2026-12-04). The Cloud ID comes from
+`JIRA_CLOUD_ID`, the file `jira_cloud_id`, or `<JIRA_URL>/_edge/tenant_info`; error text shows
+`<cloudId>`, never the ID. `JIRA_API_ROUTE=site` restores the direct URL for a classic token.
+**Limit:** the dev-status endpoint, which `prs`, `branches` and `repos` read, answered 401 at the
+gateway with this token, so those three commands cannot list linked PRs until a token exists that
+the endpoint accepts. `whoami` works.
+
+**Fallback:** if the bridge or the `jira` skill fails or lacks a function, the Atlassian MCP
+(server `atlassian`) can read and write tickets. It needs an org admin to allow API token
+authentication, and a tool list does not show whether that happened: check with a real read. See
+the `jira` skill, section "Fallback: the Atlassian MCP". The MCP has no dev-status tool among the
+26 it listed on 2026-12-04, so it does not replace this bridge for linked PRs.
 
 ### Commands
 
