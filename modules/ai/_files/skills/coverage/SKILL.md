@@ -7,16 +7,21 @@ description: "Measure code coverage honestly: line, branch, condition and MC/DC,
 
 Coverage shows which code ran during the tests, not that any test checked the result.
 Scope: measuring, reporting and marking code. Closing a gap: skill `coverage-closure`. Whether a test notices a wrong result: mutation testing (skill `testing`, section "Mutations").
+What 100 % branch coverage or MC/DC (modified condition/decision coverage: each condition changes the outcome on its own) does not show, such as a boundary that moved: skill `testing`, `references/adequacy-limits.md`.
 
 ## Honesty Rules
 
 1. **Report what ran, not what was checked.** A line can run in a test with no assertion. SQLite calls coverage "a test of the test - a meta-test" (<https://www.sqlite.org/testing.html>, read 2026-11-27).
 2. **Name tool and criterion together.** "JaCoCo branch coverage 91 %", never "91 % coverage": tools count the same `if (a && b)` differently.
-3. **Count the tests that ran.** Measured with Supercov 4.28.0: after `pytest -k nomatch` (exit 5) no run was published, and `runs latest` still showed the previous run. Check the run id after every run (`+supercov runs`, or `SUPERCOV_RUN_ID_FILE`).
-4. **A failed suite gives no coverage figure.** Report the failure, not the number. Measured output: `references/supercov.md`, "Measured Run".
+3. **Count the tests that ran.** Measured with Supercov 4.28.0 (a coverage CLI for coding agents that reports line, branch and MC/DC; `references/supercov.md`): after `pytest -k nomatch` (exit 5) no run was published, and `runs latest` still showed the previous run. Check the run id after every run (`+supercov runs`, or `SUPERCOV_RUN_ID_FILE=<file>`, a file into which Supercov writes the run id; `references/supercov.md`).
+4. **A failed suite gives no coverage figure.** Report the failure, not the number. Measured output: `references/supercov.md`, "Measured Run, 2026-11-27".
 5. **Measure with the complete command of the project's coverage suite** (skill `testing`, `references/test-suites.md`), before and after. A subset hides losses.
 
-Exception to 4 and 5, for code you were not asked to change: a spec-derived test that fails against that code is a finding. The gating run may deselect exactly that test and must name it; one diagnostic run with the test included is recorded too. A **gating run** is a complete-suite run that exited 0 apart from the named, deselected findings. A **diagnostic run** is a run whose wrapped command failed; Supercov labels it so, and with another tool you write "diagnostic, test command exited <n>" beside the figure. Details: skill `coverage-closure`, "The Loop", "A red suite".
+Exception to 4 and 5, for code you were not asked to change: a spec-derived test that fails against that code is a finding. The gating run deselects exactly that test and names it; one diagnostic run with the test included is recorded too. A **gating run** is a run of the complete coverage suite that deselects exactly the named red findings and exits 0; it counts as the complete run of item 5. A **diagnostic run** is a run whose wrapped command failed; Supercov labels it so, and with another tool you write "diagnostic, test command exited <n>" beside the figure. A diagnostic run's figure may be shown only labelled "diagnostic"; it never counts as a gain or a baseline. This paragraph owns both terms. How to deselect per runner: skill `coverage-closure`, `references/evidence.md`; when to record the diagnostic run: skill `testing`, "Coverage", bullet "A red final run".
+
+Origin: items 3 and 4, the runs with Supercov 4.28.0 of 2026-11-27 quoted in them; item 5, a review of 2026-11-28 (not stored; reviewer unknown; skill `testing`, `references/test-suites.md`); the exception: decisions of 2026-12-02 and 2026-12-03 after cold reviews (skill `technical-writing`, `references/cold-review.en.md`) of the skills `testing`, `coverage` and `coverage-closure`, which are not stored; items 1 and 2: origin unknown (item 1 quotes SQLite).
+Rationale: a figure without tool and criterion, from a failed run or from a subset of the suite looks like a result and is none.
+Limits: these rules say how to report a figure, not which figure to aim for (section "Targets by Layer").
 
 ## The Criteria Ladder
 
@@ -34,19 +39,19 @@ Under short circuit, `b` takes both values only when `a` is true twice; hence 3.
 
 ## How to Measure
 
-Prefer Supercov through the wrapper `+supercov`: Java, Kotlin, JavaScript/TypeScript, Python, Rust and Go; among the free tools checked, it is the only MC/DC tool for them (`references/lang/<language>.md`, "Tools"); Scala and Clojure have no Supercov. If `command -v +supercov` prints nothing, tell the user, install nothing, use the language's own tool and report MC/DC as checked by hand or not measured.
+Prefer Supercov through the wrapper `+supercov`: Java, Kotlin, JavaScript/TypeScript, Python, Rust and Go; among the free tools checked, it is the only MC/DC tool for them (`references/lang/<language>.md`, "Tools"); Scala and Clojure have no Supercov. If `command -v +supercov` prints nothing, tell the user and install nothing. Where `+supercov` is missing or does not support the language (Scala, Clojure), use the language's own tool only if it is already installed in the project's environment or already configured in its build (for example coverage.py in the project's virtual environment), and report MC/DC as checked by hand or not measured; otherwise report `not measured: no tool available`. Fetching a package for the run (for example `uv run --with coverage`) counts as installing, and so does changing build files: both need the user's approval.
 ```zsh
 +supercov -- <complete test command>        # e.g. +supercov -- .venv/bin/python -m pytest -q
 +supercov runs latest scope                 # whole repository by default: set SUPERCOV_SOURCE_ROOTS, re-run
 +supercov runs latest                       # summary, including tests total/passed/failed
 +supercov runs latest gaps --limit 5        # files still listing uncovered lines, branches or MC/DC conditions
 +supercov runs latest decision src/x.py:2   # missing conditions of one decision
-+supercov diff <run-before> latest          # proves a gain; quote it in the commit or PR
++supercov diff <run-before> <run-after>   # <run-after>: the run ID of the gating run; after a diagnostic run, latest is that run
 ```
 
 **Offline by default.** `+supercov` removes provider keys and points the provider URL at a closed port; commands that send source code to Jev (a hosted model) exit 64: `quality` and `security` (except readers of saved assessments such as `security gaps`), `assertions assess`. `--sandbox` denies direct connections to other hosts, not DNS or a proxy or daemon on 127.0.0.1 (`references/supercov-sandbox.md`).
 
-**The Jev question.** Rule set by the user on 2026-11-27. Ask it once per session, the first time Supercov is about to be used, and only when `+supercov online --check` exits 0 (host option `my.ai.supercov.online` on, a key present: sops secret `openrouter_api_key` or `TYPESAFE_API_KEY`). If `--check` exits 77 or 78, or your permissions forbid running it, or you cannot ask the user, the answer is `never`: stay offline, ask nothing. Under `SUPERCOV_JEV=ask`, an `online` call exits 75 after a dry run that finished: show it, ask, repeat with `--approved`. Set `SUPERCOV_APPROVAL_NOTE` on that `online --approved` call: the approval quoted in a few words, no secrets, keys or third-party names (the wrapper cannot check it); afterwards show the user `+supercov usage --last`. Use the agent's structured question tool (AskUserQuestion in Claude Code), in the user's language:
+**The Jev question.** Rule set by the skill owner on 2026-11-27. Ask it once per session, the first time Supercov is about to be used, and only when `+supercov online --check` exits 0 (the machine allows online use and a key is present; `--check` decides, you need not inspect either). If `--check` exits 77 or 78, or your permissions forbid running it, or you cannot ask the user, the answer is `never`: stay offline, ask nothing. Under `SUPERCOV_JEV=ask`, an `online` call exits 75 after a dry run that finished: show it, ask, repeat with `--approved`. Set `SUPERCOV_APPROVAL_NOTE` on that `online --approved` call: the approval quoted in a few words, no secrets, keys or third-party names (the wrapper cannot check it); afterwards show the user `+supercov usage --last`. Use the agent's structured question tool (AskUserQuestion in Claude Code), in the user's language:
 
 1. never (the default if there is no answer)
 2. per request: `SUPERCOV_JEV=ask`; every send first shows a dry run, and the user confirms that send
@@ -57,17 +62,21 @@ Tell the user which value you chose. On `never`, make no `+supercov online` call
 
 **The wrapper's limit.** It cannot see whether the user agreed; an agent can set `SUPERCOV_JEV` itself. It stops accidents, not intent.
 
+Origin of the rule on a missing `+supercov`: installing nothing: origin unknown; using a tool only when it is already installed or configured, and fetching or changing the build only with approval: decisions of 2026-12-03 after the cold reviews named in section "Honesty Rules". Rationale: a tool added to the build or fetched for the run changes what the user's project depends on, and the fetch bypasses the project's own pins. Limit: the worked cases of `coverage-closure` (`references/classify-gaps.md`) fetch their tools, because they run on a scratch copy of the skill's own files, not on a user's project.
+
 ## Targets by Layer
 
 100 % MC/DC everywhere is not the goal. SQLite, which holds it, says: "The level of effort needed to maintain full-coverage testing is probably not cost effective for a typical application" (<https://www.sqlite.org/testing.html>, section 7.7, read 2026-11-27). Set the target by what a defect in that layer costs:
 
 | Layer | Example | Target | Plus |
 |---|---|---|---|
-| Pure core | pricing, permissions, state machines, parsers | MC/DC on every decision | mutation testing |
+| Pure core | pricing, permissions, state machines, parsers | MC/DC on every decision | – |
 | Adapter | repository, HTTP client, queue consumer | branch coverage | contract test against the real dependency |
 | Glue | wiring, `main`, generated code, configuration | none; exclude with a reason | a start-up or smoke test |
 
-Origin: the design of the skills `coverage` and `coverage-closure`, approved by the user on 2026-11-27, following the SQLite quote. Limit: the boundary is a judgement; code that decides something counts as core.
+In every layer, each new or changed test gets its manual mutation, and a mutation tool runs only on the user's explicit request, on top of the manual mutation (skill `testing`, section "Mutations").
+
+Origin: the design of the skills `coverage` and `coverage-closure`, approved by the skill owner on 2026-11-27, following the SQLite quote; the manual mutation in every layer and the mutation tool only on request: the skill owner's request of 2026-12-02 (skill `testing`, section "Mutations"); until then, the mutation tool was the "Plus" of the pure core. Limit: the boundary is a judgement; code that decides something counts as core.
 
 ## Defensive Code and Exclusions
 

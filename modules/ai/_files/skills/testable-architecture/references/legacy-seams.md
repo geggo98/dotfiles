@@ -32,11 +32,13 @@ Each step changes application code, so it is its own change and needs the user's
 
 Feathers: "The purpose of characterization testing is to document your system's actual behavior" (https://michaelfeathers.silvrback.com/characterization-testing, 2016-08-08). Such a test records what the code does today, right or wrong.
 
-Rules shared by this skill and `coverage-closure`:
+A characterisation test has two uses: it protects a refactoring, or it stands in for an unanswered question about the specification. An example of the second use is a boundary that no specification names, in a run that has no user to ask (a headless run, a workflow step; `testing`, "Sharp Boundary Conditions").
 
-- **Label it** `characterised, not derived` in the test, and say which refactoring it protects.
-- **It never counts as a closed coverage gap.** Its expected value comes from the code, so it confirms the code. Origin: rule set by the user on 2026-11-27 (`coverage-closure`, section Two Notes on Every Test). Rationale: coverage rises and no requirement is checked.
-- **It is temporary.** After the refactoring, replace each case with a test whose expected value comes from a requirement, or delete it. Feathers suggests revisiting such tests over time to "tighten up their conditions" once you decide what the behaviour should be.
+Rules shared by this skill, `testing` and `coverage-closure`:
+
+- **Label it** `characterised, not derived` in the test, and say which refactoring it protects or which question it stands in for. A test that characterises a decision's boundary for want of a specification counts among the tests of that decision for the manual mutation; a characterisation test that protects a refactoring does not (`testing`, "Mutations"). Origin: the label, origin unknown; its place among the tests of a decision, decisions of 2026-12-02 and 2026-12-03 after cold reviews of the skills `testing`, `coverage` and `coverage-closure` (not stored; method as in the bullet "It is temporary").
+- **It never counts as a closed coverage gap.** Its expected value comes from the code, so it confirms the code. Origin: rule set by the skill owner on 2026-11-27 (`coverage-closure`, section Two Notes on Every Test). Rationale: coverage rises and no requirement is checked.
+- **It is temporary.** After the refactoring, or when the user answers the question, replace each case with a test whose expected value comes from a requirement or the answer, or delete it. Origin of the second use: decision of 2026-12-03 after a cold review (skill `technical-writing`, `references/cold-review.en.md`) of the skills `testing`, `coverage` and `coverage-closure` (not stored). Rationale: the label already marks an expected value taken from the code, whatever the reason. Limit: it stands in only while the question is open. Feathers suggests revisiting such tests over time to "tighten up their conditions" once you decide what the behaviour should be.
 - **A surprising value is a finding**, not an expected value. Report it: either a bug or an undocumented requirement. Ask the user which.
 
 ## Golden-Master Pitfalls

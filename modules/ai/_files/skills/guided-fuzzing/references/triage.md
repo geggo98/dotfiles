@@ -36,7 +36,7 @@ Shrink the input before you read it:
 Every finding becomes a test in the fast suite (`testing`, `references/test-suites.md`). Write it as a readable test, not as an opaque byte file, when the input has structure.
 
 - **Code you own:** the test fails before the fix and passes after it (gate in `testing`).
-- **Code you were not asked to change:** the test stays red and goes at the top of the report; gating runs deselect exactly the named red findings and name them (`coverage-closure`, section "The Loop", paragraph "A red suite").
+- **Code you were not asked to change:** the test stays red and goes into the report in the order of `testing`, `references/report-lines.md`, "Order of the Final Message"; gating runs deselect exactly the named red findings and name them (`coverage-closure`, section "The Loop", paragraph "A red suite").
 - **JVM, `OutOfMemoryError`:** catch it and call `fail(...)`, or the runner dies instead of reporting a failure (`references/lang/java.md`, Pitfalls).
 
 The test carries the two notes of `coverage-closure`, section "Two Notes on Every Test" (Rule set by the user on 2026-11-27). Specific to fuzzing: if the input reached a branch that was already covered, the test is a **regression pin** and says so in its criterion; it closes no gap. Name the harness that found the input and how it was shrunk.

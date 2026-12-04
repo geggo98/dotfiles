@@ -11,7 +11,7 @@ Every test that closes a gap states, in a comment (the rule and its origin: SKIL
 - **Input** (optional): where a constructed input came from, when it is not obvious (a published check value, a solver model, a fuzzer find).
 - **Seam** (class B and E): which wrapper or real fault the test uses.
 
-If the test is a characterisation test, the first line is `characterised, not derived`, and the test is not listed as a closed gap.
+If the test is a characterisation test, the first line is `characterised, not derived`, followed by the refactoring it protects or the open question it stands in for (`testable-architecture`, `references/legacy-seams.md`), and the test is not listed as a closed gap.
 
 ## Templates
 
@@ -45,6 +45,8 @@ Clojure:
 
 For a JavaScript or TypeScript test with a descriptive name, the note still goes in a comment: a test name is too short for the condition, the outcome and the source.
 
+Origin unknown. Rationale: the same fields in every language let a reader find the condition and the source without knowing the language. Limit: only the comment syntaxes shown; for another language, use its line comment.
+
 ## Commit Message
 
 One commit per gap or per small group of gaps in the same decision. Use the project's commit convention; with Conventional Commits:
@@ -63,10 +65,16 @@ Coverage evidence:
   +supercov diff <before> <after>:
     <paste the summary lines of the diff output unchanged>
 
-Mutation check: negating `isTrusted()` makes the new test fail.
+Mutation gate: decision OrderService.place `qty > limit && !customer.isTrusted()`:
+5 of 5 killed (`qty > limit + 1`, `qty > limit - 1`, `qty > limit + 10`,
+`qty > limit - 10`, `!customer.isTrusted()` negated).
 ```
 
+The label form and what the count includes: `testing`, `references/report-lines.md`. The decision above holds the ordered boundary `qty > limit` (four mutants) and the boolean operand `!customer.isTrusted()` (one mutant, its negation; `testing`, `references/manual-mutation.md`, "Choosing the Mutant").
+
 Do not shorten or retype the `diff` output; paste it. Supercov and its wrapper `+supercov`: skill `coverage`, `references/supercov.md`. If the project does not use Supercov, name the tool and paste the before and after lines of its report.
+
+Origin unknown. Rationale: one commit per gap keeps each gain attributable, and the pasted `diff` lets a reviewer check it. Limit: the project's own commit convention decides the form of the subject line.
 
 ## Pull Request Text
 
@@ -76,16 +84,22 @@ Start with a TL;DR (skill `technical-writing`).
 TL;DR: Closes 4 of 6 coverage gaps in `orders` with 3 new tests; 1 branch is marked
 defensive with a proof, 1 needs a decision on the specification.
 
+Findings: <the exit-4 lines, if any; the red tests, deselected, each with the source it cites or that you traced it to; the `finding:` lines>.
+
 | Gap | Class | Action | Evidence |
 |---|---|---|---|
 | ... | ... | ... | ... |
 
+Baseline: <the figures, or the `not measured` / `baseline not measured` line of `testing`, "Coverage">.
 Run IDs: first `<run id>`, last `<run id>`. Diff summary: <pasted lines>.
-Mutation gate: <tool or manual>, <killed> of <total> mutants killed, survivors triaged below.
+Mutation gate: manual, one line `decision <d>: <k> of <n> killed` per decision; plus <tool>, <killed> of <total>, if requested; survivors triaged below.
+Unmutated or without a verdict: <the `decision <d>: …` lines of `testing`, `references/report-lines.md`>.
 Open question: <the specification gap, quoted>.
 ```
 
 The table is the same as in the final report (`final-report.md`).
+
+Origin: the TL;DR, skill `technical-writing`; the line "Mutation gate": the skill owner's request of 2026-12-02 (`testing`, "Mutations"); the lines "Baseline" and "Unmutated or without a verdict", and the line "Findings" directly below the TL;DR: decisions of 2026-12-02 and 2026-12-03 after cold reviews (skill `technical-writing`, `references/cold-review.en.md`) of the skills `testing`, `coverage` and `coverage-closure`, which are not stored; the rest: origin unknown.
 
 ## Worked Example
 

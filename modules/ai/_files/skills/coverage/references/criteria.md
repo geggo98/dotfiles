@@ -10,7 +10,7 @@ Source of the definitions: Hayhurst, Veerhusen, Chilenski, Rierson, *A Practical
 - **Decision:** "A Boolean expression composed of conditions and zero or more Boolean operators. … If a condition appears more than once in a decision, each occurrence is a distinct condition."
 - **Independence pair:** "Two test cases that show the independent effect of a condition within a decision."
 
-A decision is not only the condition of an `if`. Supercov also treats `ok = a && b` as a decision in Java, Kotlin, Go and Rust (Supercov 4.28.0, `supercov docs coverage-model`).
+A decision is not only the condition of an `if`. Supercov also treats `ok = a && b` as a decision in Java, Kotlin, Go and Rust (Supercov 4.28.0, `+supercov docs coverage-model`).
 
 ## The Criteria
 
@@ -41,7 +41,7 @@ The tutorial's appendix defines two ways to show independence:
 
 "Unique-Cause MC/DC and Masking MC/DC are identical for decisions with a common logical operator", such as `a && b && c`. They differ for mixed operators and for coupled conditions (the same variable twice). Masking allows a pair where a masked condition also changes.
 
-With short-circuit operators, a condition that was not evaluated (`–` below) is treated as matching anything. This is how the tools below read a pair.
+With short-circuit operators, a condition that was not evaluated (`–` below) is treated as matching anything. This is how Supercov read a pair in the measurement below.
 
 ## `a && b`
 
@@ -74,7 +74,7 @@ Pairs: `a` by tests 1 and 3, `b` by tests 2 and 3.
 
 Pairs: `a` by 1 and 2, `b` by 3 and 2, `c` by 3 and 4. Four tests, n + 1 = 4.
 
-Measured with Supercov 4.28.0 on Python 3.12.12, 2026-11-27. A vector is one observed combination of condition values and its outcome; `confidence=executed` means it was observed at run time: the four tests above as `gate(a, b, c)` with `if (a or b) and c:`. `+supercov runs latest decision src/probe.py:2` printed:
+Measured with Supercov 4.28.0 on Python 3.12.12, 2026-11-27: the four tests above as `gate(a, b, c)` with `if (a or b) and c:`. In the output, a vector is one observed combination of condition values and its outcome, and `confidence=executed` means that it was observed at run time. `+supercov runs latest decision src/probe.py:2` printed:
 
 ```text
 (a or b) and c
@@ -97,7 +97,7 @@ vectors:
 
 ## What Supercov Calls "Independence Witnesses"
 
-Supercov reports an "MC/DC witness": "Was each condition shown to affect the decision independently?" (`supercov docs coverage-model`, v4.28.0). Its message for a missing pair is "no witness pair shows `!expired` independently changing the decision result" (`supercov docs agent-loop`). Its documentation does not say whether this is unique-cause or masking MC/DC.
+Supercov reports an "MC/DC witness": "Was each condition shown to affect the decision independently?" (`+supercov docs coverage-model`, v4.28.0). Its message for a missing pair is "no witness pair shows `!expired` independently changing the decision result" (`+supercov docs agent-loop`). Its documentation does not say whether this is unique-cause or masking MC/DC.
 
 Measured 2026-11-27, Supercov 4.28.0, Python, decision `(a or b) and c`, two tests `(T,–,T) → T` and `(F,T,F) → F`. Under masking these are a valid pair for `c`: `a || b` is true in both, so the change of `a` is masked. Supercov answered:
 
@@ -107,7 +107,12 @@ C3 MISSING: c (seen both ways, never deciding alone)
 
 After adding `(F,T,T) → T`, it reported `C3 covered: c`. So in this one case Supercov behaved like unique-cause MC/DC with short-circuit don't-cares, and it did not accept a masking pair.
 
-**Unverified:** that this holds for every language and construct, and that Supercov's MC/DC equals MC/DC as DO-178C defines it. Supercov's release checks compare MC/DC "with an independent LLVM implementation" (`supercov docs verification`). That is a consistency check, not a certification. For any MC/DC claim outside JavaScript/TypeScript, Python and Rust, where the vendor shows no recorded MC/DC example, check one decision by hand with a truth table as above.
+**Unverified:** that this holds for every language and construct, and that Supercov's MC/DC equals MC/DC as DO-178C (the avionics software standard) defines it. Supercov's release checks compare MC/DC "with an independent LLVM implementation" (`+supercov docs verification`). That is a consistency check, not a certification. For any MC/DC claim outside JavaScript/TypeScript, Python and Rust, where the vendor shows no recorded MC/DC example, check one decision by hand with a truth table as above.
+
+## What a Covered Decision Does Not Show
+
+Every criterion above asks which outcomes a decision took, not where its boundary lies. `x > 10` rewritten as `x > 11` or `x >= 10` keeps 100 % branch coverage and 100 % MC/DC when the tests use values far from 10. MC/DC also depends on the structure of the code, and a covered fault shows only if it reaches a checked output.
+Tests at the ON and OFF points of each boundary close the first gap (skill `testing`, section "Sharp Boundary Conditions"); the evidence and the other limits: skill `testing`, `references/adequacy-limits.md`, section 2.
 
 ## C and C++
 

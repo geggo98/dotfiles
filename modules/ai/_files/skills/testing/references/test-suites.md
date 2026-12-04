@@ -8,7 +8,7 @@ The model is SQLite, which describes its testing in <https://www.sqlite.org/test
 
 SQLite runs "four independent test harnesses", and "Each test harness is designed, maintained, and managed separately from the others" (testing.html, section 2). The four are the TCL tests (the original suite, written in the Tcl scripting language), TH3 (Test Harness #3, SQLite's proprietary C test harness), SQL Logic Test (compares query results with other database engines) and dbsqlfuzz (SQLite's proprietary fuzzer, which mutates the SQL and the database file at the same time; section 4.1.3, read 2026-11-28).
 
-Only one subset is the coverage gate: "Using one particular subset of the available TH3 test modules (the "cov1" tests) SQLite obtained 100% branch test coverage and 100% MC/DC as measured by gcov" (th3.html, section 4). The other suites have other jobs: finding wrong answers, crashes and regressions.
+Only one subset is the coverage gate: "Using one particular subset of the available TH3 test modules (the "cov1" tests) SQLite obtained 100% branch test coverage and 100% MC/DC as measured by gcov" (th3.html, section 4; gcov is the coverage tool of GCC). The other suites have other jobs: finding wrong answers, crashes and regressions.
 
 Rule: keep suites with different purposes separate, and give each its own gate.
 
@@ -21,7 +21,7 @@ Rule: keep suites with different purposes separate, and give each its own gate.
 | Suite | SQLite | Runs | Holds |
 |---|---|---|---|
 | fast | the "veryquick" subset of the TCL tests | before every commit, in minutes | unit and regression tests, fuzz-corpus replay |
-| full | all harnesses | before a merge or nightly | everything below except the release-only parts |
+| full | all harnesses | before a merge or nightly | every suite in section "Suites by Purpose" except the release-only ones and the mutation tool run |
 | release | soak tests, the release checklist | before a release | long runs, platforms, configurations, a human check |
 
 SQLite: the veryquick tests "are sufficient to catch most errors, but also run in only a few minutes instead of a few hours", and "All of the tests above must run successfully, on multiple platforms and under multiple compile-time configurations, before each release" (testing.html, section 2).
@@ -32,24 +32,24 @@ Adapted for application code from the SQLite harnesses. The counterparts are SQL
 
 | Suite (purpose) | SQLite counterpart | Cadence | Gate |
 |---|---|---|---|
-| Fast: unit and regression | TCL "veryquick" | every commit | green, except named open findings (a test derived from the specification that fails against code you were not asked to change; `coverage-closure`, "The Loop", "A red suite"), which the gating run deselects and names; the number of tests run is above 0 |
+| Fast: unit and regression | TCL "veryquick" | every commit | green, except named red findings (a test derived from the specification, or traced to it, that fails against code you were not asked to change; `testing`, "Gate", item 4), which a run of the fast suite deselects and names, as a gating run of the coverage suite does (skill `coverage`, "Honesty Rules"); the number of tests run is above 0 |
 | Coverage suite, independent of the others | TH3 "cov1" | merge | the branch or MC/DC target per layer (skill `coverage`) |
 | Contract: fake against the real adapter | – | adapter change, nightly | the same tests green on both (skill `testable-architecture`) |
 | Integration with real infrastructure (containers) | TH3, "Test what you fly" | merge | green on the production version of each dependency |
 | Differential or oracle | SQL Logic Test | release | the same answers as the reference or the model |
 | Property and model (stateful) | – | merge | seed logged, failures shrunk to a minimal case (`stateful-testing.md`) |
-| Fuzzing; corpus replay in the fast suite | dbsqlfuzz, OSS-Fuzz; fuzzcheck | continuous | coverage plateau, no open crash (skill `guided-fuzzing`) |
+| Fuzzing; corpus replay in the fast suite | dbsqlfuzz, OSS-Fuzz (Google's continuous fuzzing service for open-source projects); fuzzcheck (SQLite's program that replays past fuzz cases on `make test`) | continuous | coverage plateau, no open crash (skill `guided-fuzzing`) |
 | Fault injection: the N-th call fails, a crash in the middle | out-of-memory, I/O error and crash tests | merge | invariants hold after every failure point |
-| Mutation (a meta-test) | `mutation-test.tcl` in TH3 | changed code, periodically | every surviving mutant triaged (`mutation.md`) |
+| Mutation (a meta-test) | `mutation-test.tcl` in TH3 | a tool run only on the user's explicit request (since 2026-12-02); the manual mutation of each new or changed test comes with the test (`manual-mutation.md`) | every mutant that survives the final run triaged (`mutation.md`) |
 | Soak and concurrency | soak tests, `threadtest3.c` | release | no invariant violation, no crash, no leak |
 | Load and performance | – | release | within a limit stated in advance against a reviewed baseline from the same machine; one run is no measurement, so compare the median of several runs |
 | Release checklist (a person) | about 200 items | release | every item checked |
 
-Origin: the design of the skills `testing`, `coverage`, `coverage-closure`, `guided-fuzzing`, `formal-verification` and `testable-architecture`, approved by the user on 2026-11-27. Limit: the cadences are a starting point; move a suite to the fast tier when it is cheap enough. The load row was split from "soak, concurrency, load" on 2026-11-28, because timings vary between runs and "no deviation" could never pass.
+Origin: the design of the skills `testing`, `coverage`, `coverage-closure`, `guided-fuzzing`, `formal-verification` and `testable-architecture`, approved by the skill owner on 2026-11-27; the exception for named red findings in the fast row: decisions of 2026-12-02 and 2026-12-03 after cold reviews (skill `technical-writing`, `references/cold-review.en.md`) of the skills `testing`, `coverage` and `coverage-closure`, which are not stored. Rationale of that exception: a red test against code you were not asked to change is a finding to report, and deselecting it by name keeps the rest of the suite a working gate. Limit: the cadences are a starting point; move a suite to the fast tier when it is cheap enough. The load row was split from "soak, concurrency, load" on 2026-11-28, because timings vary between runs and "no deviation" could never pass.
 
-Rule: the gated coverage figure comes from the complete command of the coverage suite alone, as cov1 alone supplies SQLite's figure (skill `coverage`, rule 5: "Measure with the complete command of the project's coverage suite", before and after; a subset of that suite hides losses). If a project has no separate coverage suite, the fast suite is the coverage suite. Tests written to close coverage gaps (skill `coverage-closure`) go into the coverage suite, in their own directory or under their own tag; if the project has neither, propose `closure/` beside `tests/`, the layout of the worked cases in `coverage-closure`, `references/classify-gaps.md`.
+Rule: the gated coverage figure comes from the complete command of the coverage suite alone, as cov1 alone supplies SQLite's figure (skill `coverage`, "Honesty Rules", item 5: "Measure with the complete command of the project's coverage suite", before and after; a subset of that suite hides losses). Which suite counts as the coverage suite when a project has no separate one: `testing`, "Coverage", bullet "Suite". Tests written to close coverage gaps (skill `coverage-closure`) go into the coverage suite, in their own directory or under their own tag; if the project has neither, propose `closure/` beside `tests/`, the layout of the worked cases in `coverage-closure`, `references/classify-gaps.md`.
 
-- Origin: review of 2026-11-28; the skills named no suite for the gate figure and no place for gap tests.
+- Origin: review of 2026-11-28 (not stored; reviewer unknown); the skills named no suite for the gate figure and no place for gap tests.
 - Rationale: one named command makes the before and after runs comparable, and a separate place keeps the gap tests apart from the tests whose independence the gate relies on.
 - Limit: when the coverage suite is the fast suite, the gap tests run on every commit as well.
 
