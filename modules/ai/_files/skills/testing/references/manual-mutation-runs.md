@@ -1,6 +1,22 @@
 # Manual Mutation: Measured Runs
 
-Read this when you want the evidence behind a fact in [manual-mutation.md](manual-mutation.md): the script's exit codes, the ownership of mutants, the steps without git, or the baseline on `HEAD`. The rules are in the `testing` skill, section "Mutations". Each run has a fixed label, its date and a letter in the order of the runs of that day, and describes the script it used by what that version did. This file does not store older versions of the script; the committed ones are in the git history of `modules/ai/_files/skills/testing/references/manual-mutation.md`, in the repository this skill is built from (the path above). The runs 2026-11-28 A to 2026-12-03 D used versions in which a failed revert check also ended with exit 3.
+Read this when you want the evidence behind a fact in [manual-mutation.md](manual-mutation.md): the script's exit codes, the ownership of mutants, the steps without git, or the baseline on `HEAD`. The rules are in the `testing` skill, section "Mutations". Each run has a fixed label, its date and a letter in the order of the runs of that day, and describes the script it used by what that version did. This file does not store older versions of the script; the committed ones are in the git history of `modules/ai/_files/skills/testing/references/manual-mutation.md`, in the repository this skill is built from (the path above). The runs 2026-11-28 A to 2026-12-03 D used versions in which a failed revert check also ended with exit 3. Runs before 2026-12-04 quote the exit-4 messages of an earlier wording that mentioned a question to the user.
+
+## Run 2026-12-04 A: the Exit-4 Messages Without a Question
+
+Versions: zsh 5.9.1, git 2.54.0, Python 3.13.17 with `python3 -m unittest`, GNU `timeout` 9.11 as `gtimeout`, openrsync protocol version 29. The script and the block of "Without a Git Repository" differed from those of run H only in three texts about exit 4: the header comment, the `withheld` message of the script and the block's message after exit 4. Neither text mentions a question to the user any more. Extracted with the one-liners of "How to call it" and "Without a Git Repository": each exit 0, 67 and 24 lines, each byte-identical to its fenced block, `zsh -n` passed for both. Every directory lay in a scratch directory outside any real project, and `TMPDIR` pointed to a scratch directory as well.
+
+The git repository held the committed `src/pricing.py` with `return 0 if total >= limit else 5`, an uncommitted edit to `README`, and the untracked `tests/test_ship.py` with `test_on_50_ships_free` and `test_off_49_pays`, passed with `MUTRUN_COPY=tests/test_ship.py`:
+
+| Case | Result |
+|---|---|
+| `s/>= limit/>= limit + 1/`, both tests | `FAIL: test_on_50_ships_free`, `AssertionError: 5 != 0 : 50 EUR must ship free`, `KILLED (check that the failure points at the mutated decision); revert proven: scratch diff empty, suite green, user tree unchanged`, exit 0 |
+| `s/>= limit/>= limit - 1/`, only `test_on_50_ships_free` | `Ran 1 test`, `OK`, `SURVIVED; revert proven: scratch diff empty, suite green, user tree unchanged`, exit 1 |
+| `s/>= limit/>= limit + 1/`, test command `zsh -c 'echo pass >> tests/__init__.py; …'`, which writes into a tracked file of the worktree | `FAIL: test_on_50_ships_free`, then `revert failed: scratch diff not empty; the mutant ran; no verdict, make no further mutant of this run and report this first`, exit 4 |
+
+A comparison of `git status`, `git diff`, `HEAD` and the worktree list was the same before and after the three cases, and no worktree was left.
+
+The block, with only its test command changed to `zsh -c "echo pass >> tests/__init__.py; python3 -m unittest tests.test_ship"`, run from the root of a project without git (`return 5 if total < limit else 0`, the same two tests): `FAIL: test_off_49_pays`, `revert failed: scratch diff not empty; the mutant ran; no verdict, make no further mutant of this run and report this first`, `mutant s/< limit/< limit - 1/: exit 4`, `exit 4: no further mutant; the rest get no verdict: not run after exit 4`; the second mutant did not start; `user tree unchanged`, block exit 4. The file list of the project was the same before and after.
 
 ## Run 2026-12-03 H: the Header Wording of Exit 3
 

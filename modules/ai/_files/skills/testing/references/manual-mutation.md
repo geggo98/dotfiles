@@ -67,7 +67,7 @@ How to call it:
 # Run anywhere in the repository; <file> and MUTRUN_COPY paths are relative to the repository root.
 # Mutates only inside the new worktree. exit: 0 KILLED, 1 SURVIVED; no verdict: 2 BROKEN (the run before the
 #   mutation was red, or the mutated run's exit code is no kill), 3 setup or substitution failed before the mutated run, 4 the mutant
-#   ran but the revert check failed (stop all further mutants until the user answers), 130/143 interrupted
+#   ran but the revert check failed (make no further mutant of the run; the report names it first), 130/143 interrupted
 scratch=${1:A} file=$2 subst=$3
 [[ $# -ge 5 && $4 == -- ]] || { print -u2 "usage: see header"; exit 3 }
 shift 4; test_cmd=("$@")
@@ -120,7 +120,7 @@ elif (( ${kill_codes[(Ie)$rc]} )); then verdict="KILLED (check that the failure 
 else verdict="BROKEN: test exit $rc is no kill (MUTRUN_KILL_EXIT: $kill_codes)" code=2
 fi
 git -C $scratch checkout --quiet -- $file; unpyc
-withheld="the mutant ran; no verdict, run no further mutant until the user answers"
+withheld="the mutant ran; no verdict, make no further mutant of this run and report this first"
 git -C $scratch diff --exit-code >/dev/null || { print -u2 "revert failed: scratch diff not empty; $withheld"; exit 4 }
 run >/dev/null 2>&1 || { print -u2 "suite not green after the revert; $withheld"; exit 4 }
 [[ $(git -C $top status --porcelain=v1; git -C $top diff) == $before ]] ||
@@ -172,7 +172,7 @@ rsync -a --exclude build --exclude target --exclude dist --exclude __pycache__ \
 stop=0 n=0; for s in 's/< limit/< limit - 1/' 's/< limit/< limit + 1/'; do              # once per mutant
   zsh $TMPDIR/mutrun.zsh $copy.mut$((++n)) src/pricing.py $s -- python3 -m unittest tests.test_ship
   rc=$?; print "mutant $s: exit $rc"
-  (( rc == 4 )) && { stop=1; print -u2 "exit 4: no further mutant until the user answers"; break }
+  (( rc == 4 )) && { stop=1; print -u2 "exit 4: no further mutant; the rest get no verdict: not run after exit 4"; break }
 done
 cd $src && rm -rf $copy                                                                  # step 5
 find "$src" -type f -print0 | sort -z | xargs -0 shasum | shasum | cmp -s - $copy.sha   # step 6
