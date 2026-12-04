@@ -1982,6 +1982,62 @@ def cmd_assign(ctx: Ctx, args: list[str]) -> None:
     log_success(f"{key}: assigned to {who or acc} ({acc}) (undo available).")
 
 
+PROJECT_RE = re.compile(r"^[A-Z][A-Z0-9_]+$")  # matches: PROJ
+
+
+def _project_of(key: str) -> str:
+    """Project key of an issue key. matches: PROJ-123 -> PROJ"""
+    return key.rsplit("-", 1)[0]
+
+
+def _project_components(client: JiraClient, project: str) -> list[dict]:
+    data = client.get(f"/project/{project}/components")
+    return [c for c in (data or []) if isinstance(c, dict) and c.get("name")]
+
+
+def _resolve_components(client: JiraClient, project: str, names: list[str]) -> list[str]:
+    """The project's exact component names for the requested ones, matched without regard
+    to case. An unknown name is refused with the valid ones listed: Jira's own 400 names
+    only the bad value, and a typo must not cost a second round trip to find the right one."""
+    available = {c["name"].lower(): c["name"] for c in _project_components(client, project)}
+    resolved: list[str] = []
+    unknown: list[str] = []
+    for n in names:
+        real = available.get(n.strip().lower())
+        if real is None:
+            unknown.append(n)
+        elif real not in resolved:
+            resolved.append(real)
+    if unknown:
+        raise SkillError(
+            f"Unknown component(s) in project {project}: {', '.join(unknown)}. "
+            f"Available: {', '.join(sorted(available.values())) or '(none)'}. "
+            f"List them with: components {project}",
+            1,
+        )
+    return resolved
+
+
+def _component_names(fields: dict) -> list[str]:
+    return sorted(c["name"] for c in (fields.get("components") or []) if isinstance(c, dict) and c.get("name"))
+
+
+def cmd_components(ctx: Ctx, args: list[str]) -> None:
+    project, out = _parse_positional_output(args, "components", "PROJECT")
+    project = project or _resolve(["JIRA_PROJECT_KEY"], ["jira_project_key"])
+    if not project:
+        raise SkillError("components needs a project: pass PROJECT or set JIRA_PROJECT_KEY", 2)
+    if not PROJECT_RE.match(project):
+        raise SkillError(f"components: invalid project key '{project}' (expected e.g. PROJ)", 1)
+    rows = sorted(_project_components(ctx.client, project), key=lambda c: c["name"].lower())
+    emit(
+        "\n".join(f"{c.get('id')}\t{c['name']}" for c in rows),
+        out=out,
+        label=f"components-{project}",
+        ext="txt",
+    )
+
+
 CREATE_FLAGS = {
     "--type",
     "--summary",
@@ -1990,6 +2046,7 @@ CREATE_FLAGS = {
     "--description",
     "--description-file",
     "--parent",
+    "--component",
 }
 
 
@@ -2003,6 +2060,7 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
     desc_stdin = False
     have_desc = False
     labels: list[str] = []
+    components: list[str] = []
     i = 0
     while i < len(args):
         a = args[i]
@@ -2023,6 +2081,10 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
             parent = require_key(_set_once(parent, v, a), "create --parent")
         elif a == "--label":
             labels.append(v)
+        elif a == "--component":
+            if not v.strip():
+                raise SkillError("--component cannot be empty.", 1)
+            components.append(v)
         elif a == "--description-file":
             desc_file = _set_once(desc_file, v, a)
         elif a == "--description":
@@ -2071,6 +2133,10 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
         fields["labels"] = labels
     if parent:
         fields["parent"] = {"key": parent}
+    comp_names: list[str] = []
+    if components:
+        comp_names = _resolve_components(ctx.client, project, components)
+        fields["components"] = [{"name": n} for n in comp_names]
     resp = ctx.client.post("/issue", {"fields": fields})
     key = resp.get("key")
     # Report what was actually sent: a create that silently lost its body still exits 0 and
@@ -2091,6 +2157,19 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
                 3,
             )
         log_success(f"{key}: parent set to {parent}.")
+    if comp_names:
+        # Same reasoning as the parent read-back: a create that lost a field still prints a key.
+        got = _component_names(ctx.client.get(f"/issue/{key}?fields=components")["fields"])
+        if got != sorted(comp_names):
+            print(key)
+            raise SkillError(
+                f"{key}: created, but components were not stored (requested "
+                f"{', '.join(sorted(comp_names))}, got {', '.join(got) or '(none)'}). "
+                f"Retry with: --write edit {key} "
+                + " ".join(f"--component '{n}'" for n in comp_names),
+                3,
+            )
+        log_success(f"{key}: components set to {', '.join(sorted(comp_names))}.")
     print(key)
 
 
@@ -2109,13 +2188,21 @@ def _diff_fields(after: dict, expected: dict[str, Any]) -> list[str]:
     undo both work with). Returns one human-readable line per mismatch."""
     out = []
     for name, want in expected.items():
-        got = (after.get("parent") or {}).get("key") if name == "parent" else after.get(name)
+        if name == "parent":
+            got = (after.get("parent") or {}).get("key")
+        elif name == "components":
+            got = _component_names(after)  # `want` is the sorted list of names
+        else:
+            got = after.get(name)
         if got != want:
             out.append(f"{name} (wanted {want!r}, got {got!r})")
     return out
 
 
-EDIT_FLAGS = {"--parent", "--no-parent", "--summary", "--title", "--due", "--no-due"}
+EDIT_FLAGS = {
+    "--parent", "--no-parent", "--summary", "--title", "--due", "--no-due",
+    "--component", "--no-component",
+}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -2137,10 +2224,21 @@ def cmd_edit(ctx: Ctx, args: list[str]) -> None:
     summary_flag = None
     due = None
     no_due = False
+    components: list[str] = []
+    no_component = False
     i = 0
     while i < len(args):
         a = args[i]
-        if a == "--parent":
+        if a == "--component":
+            v = _flag_value(args, i, a, EDIT_FLAGS)
+            if not v.strip():
+                raise SkillError("--component cannot be empty.", 1)
+            components.append(v)
+            i += 2
+        elif a == "--no-component":
+            no_component = True
+            i += 1
+        elif a == "--parent":
             parent = require_key(_set_once(parent, _flag_value(args, i, a, EDIT_FLAGS), a), "edit --parent")
             i += 2
         elif a == "--no-parent":
@@ -2172,19 +2270,25 @@ def cmd_edit(ctx: Ctx, args: list[str]) -> None:
         raise SkillError("edit: --parent and --no-parent are mutually exclusive.", 1)
     if due is not None and no_due:
         raise SkillError("edit: --due and --no-due are mutually exclusive.", 1)
+    if components and no_component:
+        raise SkillError("edit: --component and --no-component are mutually exclusive.", 1)
     if parent == key:
         raise SkillError(f"Refusing to set {key} as its own parent.", 1)
     if summary is not None and not summary.strip():
         raise SkillError(f"{summary_flag} cannot be empty.", 1)
-    if parent is None and not no_parent and summary is None and due is None and not no_due:
+    if (
+        parent is None and not no_parent and summary is None and due is None and not no_due
+        and not components and not no_component
+    ):
         raise SkillError(
             "edit requires at least one change: --parent/--no-parent KEY, "
-            "--summary/--title TEXT, or --due/--no-due YYYY-MM-DD.",
+            "--summary/--title TEXT, --due/--no-due YYYY-MM-DD, or "
+            "--component NAME/--no-component.",
             1,
         )
 
     client = ctx.client
-    prior = client.get(f"/issue/{key}?fields=summary,parent,duedate")["fields"]
+    prior = client.get(f"/issue/{key}?fields=summary,parent,duedate,components")["fields"]
     prior_parent = (prior.get("parent") or {}).get("key")
 
     changes: dict[str, Any] = {}
@@ -2211,6 +2315,16 @@ def cmd_edit(ctx: Ctx, args: list[str]) -> None:
         else:
             changes["duedate"] = target
             prior_for_undo["duedate"] = prior.get("duedate")
+    if components or no_component:
+        # --component REPLACES the whole set (the PUT does), so a caller who wants to add
+        # one passes the existing ones too; `get KEY --format json` shows them.
+        target_names = [] if no_component else sorted(_resolve_components(client, _project_of(key), components))
+        prior_names = _component_names(prior)
+        if target_names == prior_names:
+            skipped.append("components")
+        else:
+            changes["components"] = [{"name": n} for n in target_names]
+            prior_for_undo["components"] = prior_names
 
     if skipped:
         log_info(f"{key}: already at the requested value for {', '.join(skipped)} — no change.")
@@ -2231,6 +2345,8 @@ def cmd_edit(ctx: Ctx, args: list[str]) -> None:
         expected["summary"] = changes["summary"]
     if "duedate" in changes:
         expected["duedate"] = changes["duedate"]
+    if "components" in changes:
+        expected["components"] = sorted(c["name"] for c in changes["components"])
     mismatches = _diff_fields(after, expected)
     if mismatches:
         raise SkillError(
@@ -2247,6 +2363,8 @@ def cmd_edit(ctx: Ctx, args: list[str]) -> None:
         parts.append("summary updated")
     if "duedate" in changes:
         parts.append(f"due → {expected['duedate'] or '(none)'}")
+    if "components" in changes:
+        parts.append(f"components → {', '.join(expected['components']) or '(none)'}")
     log_success(f"{key}: {'; '.join(parts)} (undo available).")
 
 
@@ -2708,6 +2826,9 @@ def _apply_undo(client: JiraClient, row: tuple) -> str:
         if "duedate" in prior:
             fields["duedate"] = prior["duedate"]
             expected["duedate"] = prior["duedate"]
+        if "components" in prior:
+            fields["components"] = [{"name": n} for n in prior["components"]]
+            expected["components"] = sorted(prior["components"])
         restored = ", ".join(sorted(expected.keys()))
         if fields:
             after = _put_fields_verified(client, key, fields, ",".join(sorted(expected.keys())))
@@ -2824,6 +2945,7 @@ COMMANDS: dict[str, tuple[Any, str]] = {
     "links": (cmd_links, READ),
     "epic": (cmd_epic, READ),
     "attachments": (cmd_attachments, READ),
+    "components": (cmd_components, READ),
     "download": (cmd_download, READ),
     "undo": (cmd_undo, READ),  # apply path enforces --write internally
     # write
@@ -2886,6 +3008,8 @@ READ (all accept [--output PATH|-]):
                      All children of an Epic (parent = EPIC), dependency-sorted from
                      Blocks/Depends/Used/Follows links; --open drops done children.
   attachments <KEY>                            List attachments (id/name/size/mime/url).
+  components [PROJECT]                         List a project's components (id, name); default
+                                               project: JIRA_PROJECT_KEY.
   download <KEY> <att-id|filename> [--output P|-]   Download an attachment.
   undo     --list [--issue KEY]                List undoable journal entries.
 
@@ -2894,11 +3018,16 @@ WRITE (need --write):
   comment    <KEY> [text | --file P | --file - | -] [--attach F]... [--embed F]...  Add a comment.
   comment-edit <KEY> <id> [text | --file P | --file - | -]   Replace a comment body.
   assign     <KEY> <email|accountId|@me|alias|--unassign>   Set/clear the assignee.
-  create     --summary S [--type T] [--project K] [--label L]... [--parent EPIC-KEY]
+  create     --summary S [--type T] [--project K] [--label L]... [--component NAME]...
+             [--parent EPIC-KEY]
              [--description TEXT | --description-file P | --description-file - | -]
+             --component names are matched to the project's components (any case);
+             an unknown name is refused with the valid ones listed.
   edit       <KEY> [--parent EPIC-KEY | --no-parent] [--summary S | --title S]
-             [--due YYYY-MM-DD | --no-due]      Change parent/summary/due; idempotent,
+             [--due YYYY-MM-DD | --no-due] [--component NAME]... | --no-component
+             Change parent/summary/due/components; idempotent, undo-journaled,
              read-back verified (Jira has 204'd a parent write it didn't store).
+             --component REPLACES the whole set: repeat it to keep the existing ones.
   attach     <KEY> <file>...                   Upload attachment(s).
   describe   <KEY> [text | --file P | --file - | -] [--attach F]... [--embed F]...  Set/replace description.
   label      <KEY> [--add L]... [--remove L]...   Add/remove labels.

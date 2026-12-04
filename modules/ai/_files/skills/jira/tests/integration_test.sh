@@ -623,6 +623,71 @@ err="$(run --write flag JIRA-43 "reason" 2>&1 >/dev/null </dev/null)"; rc=$?
 { [[ $rc -eq 3 ]] && grep -q "read-back disagrees" <<<"$err" && [[ "$(cposts JIRA-43)" == "0" ]]; } \
   && ok "flag detects a PUT that 204s without storing the field; no comment is posted" || no "flag read-back guard rc=$rc err=$err"
 
+echo "== test: components (create --component, edit --component, components) =="
+# Oracle for this block: Jira's REST API v2 takes `components` as a list of {"name": ...}, lists a
+# project's components at GET /project/<KEY>/components as {id, name}, and answers 400 for a name
+# the project does not have. The requirement (user request of 2026-12-04): create and edit must
+# be able to set a component, because neither could before. The mock holds two components,
+# Alpha and Beta Team; nothing here is read from the client's own output except where a case
+# says so.
+lastbody(){  # <METHOD> <path regex>: the components of the last matching request body, as JSON
+  python3 -I - "$BODYLOG" "$1" "$2" <<'PY'
+import json, re, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+hit = [r for r in rows if r["method"] == sys.argv[2] and re.search(sys.argv[3], r["path"])]
+print(json.dumps(((hit[-1]["body"] or {}).get("fields") or {}).get("components")) if hit else "NO-REQUEST")
+PY
+}
+out="$(run components PROJ 2>/dev/null)"; rc=$?
+[[ $rc -eq 0 && "$out" == $'10001\tAlpha\n10002\tBeta Team' ]] \
+  && ok "components lists the project's components (id, name)" || no "components rc=$rc out=$out"
+
+ck="$(run --write create --summary C1 --component alpha --component 'beta team' 2>"$TMP/ec1")"; rc=$?
+{ [[ $rc -eq 0 && "$ck" == PROJ-* ]] && [[ "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Alpha"}, {"name": "Beta Team"}]' ]]; } \
+  && ok "create --component sends the project's exact names (matched without regard to case)" || no "create --component rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ec1")"
+err="$(run --write edit "$ck" --component Alpha --component 'Beta Team' 2>&1 >/dev/null)"
+grep -q "already at the requested value for components" <<<"$err" \
+  && ok "the created ticket really holds both components (a repeat edit is a no-op)" || no "components not stored on create: $err"
+
+before="$(count 'POST /rest/api/2/issue$')"
+err="$(run --write create --summary C2 --component Gamma 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "Unknown component" <<<"$err" && grep -q "Available: Alpha, Beta Team" <<<"$err" \
+  && [[ "$(count 'POST /rest/api/2/issue$')" == "$before" ]]; } \
+  && ok "create with an unknown component is refused (exit 1), lists the valid ones, creates nothing" || no "unknown component rc=$rc err=$err"
+
+run --write edit "$ck" --component Alpha >/dev/null 2>"$TMP/ec2"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody PUT "/issue/$ck\$")" == '[{"name": "Alpha"}]' ]]; } \
+  && ok "edit --component replaces the set" || no "edit --component rc=$rc body=$(lastbody PUT "/issue/$ck\$") err=$(<"$TMP/ec2")"
+
+run --write edit "$ck" --no-component >/dev/null 2>"$TMP/ec3"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody PUT "/issue/$ck\$")" == '[]' ]]; } \
+  && ok "edit --no-component clears the set" || no "edit --no-component rc=$rc body=$(lastbody PUT "/issue/$ck\$")"
+
+run --write undo --issue "$ck" >/dev/null 2>"$TMP/ec4"; rc=$?
+err="$(run --write edit "$ck" --component Alpha 2>&1 >/dev/null)"
+{ [[ $rc -eq 0 ]] && grep -q "already at the requested value for components" <<<"$err"; } \
+  && ok "undo restores the components from before the edit" || no "undo components rc=$rc err=$err"
+
+before="$(count "PUT /rest/api/2/issue/$ck\$")"
+err="$(run --write edit "$ck" --component Gamma 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "Unknown component" <<<"$err" && [[ "$(count "PUT /rest/api/2/issue/$ck\$")" == "$before" ]]; } \
+  && ok "edit with an unknown component is refused (exit 1) and sends no PUT" || no "edit unknown rc=$rc err=$err"
+
+err="$(run --write edit "$ck" --component Alpha --no-component 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "mutually exclusive" <<<"$err"; } \
+  && ok "--component with --no-component is refused" || no "component exclusion rc=$rc err=$err"
+
+out2="$(run components 2>/dev/null)"
+[[ "$out2" == "$out" ]] && ok "components without an argument uses JIRA_PROJECT_KEY" || no "components default project: $out2"
+
+out="$(run --write create --summary components-lost --component Alpha 2>"$TMP/ec5")"; rc=$?
+{ [[ $rc -eq 3 && "$out" == PROJ-* ]] && grep -q "components were not stored" "$TMP/ec5"; } \
+  && ok "create detects components that Jira dropped: exit 3, and the key is still printed" || no "create read-back rc=$rc out=$out err=$(<"$TMP/ec5")"
+
+err="$(run --write edit JIRA-64 --component Alpha 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 3 ]] && grep -q "read-back disagrees" <<<"$err" && grep -q "components" <<<"$err"; } \
+  && ok "edit detects a components write that Jira 204s without storing" || no "components read-back rc=$rc err=$err"
+
 echo "== test: gateway route for a scoped token =="
 # Oracle for this block: the token is scoped and works only at <gateway>/ex/jira/<cloudId>,
 # never at the site (measured 2026-12-04: site /rest/api/2/myself 401, gateway 200; stated by

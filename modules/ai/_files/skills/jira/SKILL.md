@@ -2,7 +2,7 @@
 name: jira
 description: >
   Control JIRA Cloud tickets over the REST API v2: arbitrary status transitions,
-  comments, assignee, create issues (including Epics), edit parent/summary/due date,
+  comments, assignee, create issues (including Epics), edit parent/summary/due date/components,
   set descriptions, upload/embed attachments, labels, links, watchers, JQL search,
   list an Epic's children in dependency order, and assignable-user lookup. A reliable
   fallback for the Atlassian MCP's gaps (no arbitrary transitions; comment Markdown
@@ -75,6 +75,7 @@ $J links JIRA-3052                       # issue links: id, relation, key, statu
 $J epic JIRA-3000                        # an Epic's children, dependency-sorted (see below)
 $J epic JIRA-3000 --format json --open   # JSON, done children dropped from list and order
 $J attachments JIRA-3052                 # id/filename/size/mime/content-url per attachment
+$J components PROJ                       # a project's components (id, name); default JIRA_PROJECT_KEY
 $J download JIRA-3052 crawllog.zip       # download an attachment (by id or filename)
 $J user alex.beispiel@example.com        # resolve accountId (cached; see below)
 $J users bob --issue JIRA-3052           # assignable-user search (paged + cached)
@@ -103,10 +104,13 @@ printf '%s' "<description>" | \
 $J --write create --summary "…" --description-file finding.wiki    # or from a file
 $J --write create --type Epic --summary "Login Redesign"           # an Epic is just a type
 $J --write create --summary "…" --parent JIRA-3000                 # attach to an Epic at creation
+$J --write create --summary "…" --component "Beta Team" --component Alpha   # set components at creation
 $J --write edit JIRA-3052 --parent JIRA-3000       # attach an existing ticket to an Epic
 $J --write edit JIRA-3052 --no-parent                # detach it again
 $J --write edit JIRA-3052 --title "…" --due 2026-10-01   # summary and/or due date
 $J --write edit JIRA-3052 --no-due                   # clear the due date
+$J --write edit JIRA-3052 --component Alpha --component "Beta Team"   # REPLACES the whole set
+$J --write edit JIRA-3052 --no-component             # clear the components
 
 # --- attachments (write) ---
 $J --write attach JIRA-3052 screenshot.png crawllog.zip     # upload only
@@ -272,6 +276,28 @@ Reference syntax (Jira **v2** wiki-markup; `--embed` generates it automatically)
 - **Everything else** (ZIP/PDF/log/…): `[^name.zip]` (clickable file link).
 - Order is upload-then-body, so a failed upload never leaves a dead reference.
 
+## Components
+
+`create --component NAME` (repeatable) and `edit --component NAME` (repeatable) set the
+components of a ticket. `edit --no-component` clears them. Run `components PROJECT` first to see
+the valid names.
+
+- **Names are matched to the project's components without regard to case**, and the exact
+  name is what the client sends. A name the project does not have is refused with exit 1 and
+  the valid names; nothing is created or changed.
+- **`edit --component` replaces the whole set.** To add one component, repeat the existing
+  ones as well (`get KEY --format json` lists them). A request that equals the current set
+  changes nothing and says so.
+- **Read-back:** `create` and `edit` read the components after the write, because Jira has
+  answered success without storing a field (see `--parent`). A mismatch exits 3 and, for
+  `create`, still prints the key. `undo` of an `edit` restores the previous components.
+
+Origin: user request of 2026-12-04; before, neither `create` nor `edit` could set a component,
+and an agent had to report "set the component by hand". The REST shape (`components` as a
+list of `{"name": …}`, `GET /project/<KEY>/components`) is Jira Cloud's documented API v2.
+Limits: tested against a mock that reproduces that shape, not against the real site. The
+project key for the name lookup is the part of the issue key before the dash.
+
 ## Assignable-user search (paged + cached)
 
 `user` and `users` (and `assign`'s email resolution) page through
@@ -427,6 +453,33 @@ rather than switching.
 model, delegate the draft with a short brief instead of writing it yourself; see
 "Which Model Writes" in `technical-writing`. Post the returned draft with
 `--file`.
+
+## Fallback: the Atlassian MCP (server `atlassian`)
+
+Use the MCP only when this script cannot do the job: a function is missing, the script has a
+bug, or its token (`jira_api_token`) fails. The MCP has its **own token**
+(`atlassian_mcp_token`), so one token failing does not take the other down.
+
+- **Tools.** Load them through `ToolSearch`. On the v2 endpoint, 26 tools were listed on
+  2026-12-04, among them `searchJiraIssuesUsingJql`, `getJiraIssue`, `transitionJiraIssue`,
+  `addOrEditJiraIssueComment`, `listJiraIssueComments`, `editJiraIssue` and `createJiraIssue`.
+  Most calls need a `cloudId`: take it from `getAccessibleAtlassianResources` and pick the
+  entry that has the Jira product and the URL of `JIRA_URL`. The list holds other sites
+  and a Confluence entry too.
+- **Check with a real read, never with the tool list.** The list looked complete while every call
+  failed with "You don't have permission to connect via API token. Please ask your organization
+  admin for access." That message means an org admin has not yet allowed API token
+  authentication for the Rovo MCP server. Run one small read first, for example
+  `searchJiraIssuesUsingJql` with a bounded JQL.
+- **A write through the MCP is as consequential as `--write`.** It has no undo journal here.
+  Read the ticket first and report what you changed.
+
+Origin: user request of 2026-12-04. Measured the same day: the v1 endpoint showed only 6
+Teamwork Graph tools, v2 showed 26; Basic and Bearer both got HTTP 200 at v2; the first real call
+failed with the permission message above. Rationale: two independent credentials and two code
+paths make a failure of one recoverable. Limits: no attachment upload tool is among the 26. How the
+MCP treats Markdown in comments is not measured. The org switch was still off on 2026-12-04;
+remove that sentence once a real read succeeds.
 
 ## Related skills
 

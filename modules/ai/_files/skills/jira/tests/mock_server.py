@@ -78,6 +78,25 @@ def _issue(summary, status, issuetype, *, parent=None, duedate=None, description
     }
 
 
+# The project's components, as `GET /project/<KEY>/components` lists them (the same two for
+# every project in the mock). Issues store component NAMES; the API answers {id, name}.
+COMPONENTS = [
+    {"id": "10001", "name": "Alpha"},
+    {"id": "10002", "name": "Beta Team"},
+]
+
+
+def _component_fields(names):
+    by_name = {c["name"]: c for c in COMPONENTS}
+    return [dict(by_name[n]) for n in names if n in by_name]
+
+
+def _bad_components(requested):
+    """Jira answers 400 for a component name the project does not have."""
+    known = {c["name"] for c in COMPONENTS}
+    return [c.get("name") for c in requested or [] if c.get("name") not in known]
+
+
 STATE = {
     "issue": {
         "JIRA-1": {
@@ -127,6 +146,8 @@ STATE = {
                 }
             ],
         },
+        # Sabotage fixture for `edit --component`: its PUT 204s without storing.
+        "JIRA-64": _issue("Components never stick", "To Do", "Task"),
         # Gateway-style `content` URL of an attachment the server does not have: a failed
         # download prints the URL, which holds the Cloud ID.
         "JIRA-63": {
@@ -369,6 +390,7 @@ def _issue_fields(key, fields=None):
         "issuelinks": _issue_links(key),
         "parent": _parent_stub(it.get("parent")),
         "duedate": it.get("duedate"),
+        "components": _component_fields(it.get("components") or []),
         FLAG_FIELD_ID: _flag_wire(it),
     }
     if not fields:
@@ -587,8 +609,15 @@ class Handler(BaseHTTPRequestHandler):
 
         # Bare POST /issue — create. Must come before the /issue/<KEY> regex below, which
         # does not match this path (which is why `create` was untestable until now).
+        m = re.match(r"^/rest/api/2/project/([A-Z][A-Z0-9_]+)/components$", path)
+        if m and method == "GET":
+            return self._send(200, COMPONENTS)
+
         if path == "/rest/api/2/issue" and method == "POST":
             fields = (body or {}).get("fields") or {}
+            bad = _bad_components(fields.get("components"))
+            if bad:
+                return self._send(400, {"errors": {"components": f"Component name '{bad[0]}' is not valid"}})
             parent_field = fields.get("parent")
             parent_key = None
             if parent_field:
@@ -609,6 +638,9 @@ class Handler(BaseHTTPRequestHandler):
                 "attachment": [],
                 "parent": parent_key,
                 "duedate": None,
+                # Sabotage: a create with this summary answers 201 but drops the components.
+                "components": [] if fields.get("summary") == "components-lost"
+                else [c["name"] for c in fields.get("components") or []],
             }
             return self._send(201, {"id": str(STATE["next_issue_id"]), "key": key})
 
@@ -636,6 +668,14 @@ class Handler(BaseHTTPRequestHandler):
                     STATE["issue"][key]["summary"] = fields["summary"]
                 if "duedate" in fields:
                     STATE["issue"][key]["duedate"] = fields["duedate"]
+                if "components" in fields:
+                    bad = _bad_components(fields["components"])
+                    if bad:
+                        return self._send(400, {"errors": {"components": f"Component name '{bad[0]}' is not valid"}})
+                    # Sabotage fixture: JIRA-64 answers 204 but stores nothing, so `edit`'s
+                    # read-back guard has a real mismatch to catch.
+                    if key != "JIRA-64":
+                        STATE["issue"][key]["components"] = [c["name"] for c in fields["components"]]
                 if FLAG_FIELD_ID in fields and key != "JIRA-43":
                     STATE["issue"][key]["flagged"] = any(
                         o.get("value") == "Impediment" for o in (fields[FLAG_FIELD_ID] or [])
