@@ -32,6 +32,8 @@ Run when:
 - You need multiple tools available together for a pipeline.
 - You need a specific (usually older) version of a package, and want to know the nixpkgs commit that ships it and whether the binary cache still has it.
 
+To isolate a program on Linux instead of just running it, use the skill `linux-sandbox`.
+
 ## 3. Helper Scripts
 
 | Script                    | Purpose                                               | Arguments                                              |
