@@ -27,6 +27,9 @@
   jira_url = { };
   jira_username = { };
   jira_api_token = { };
+  # Scoped token for the Atlassian Rovo MCP server (+mcp-atlassian). Not
+  # interchangeable with jira_api_token: the two expire and fail separately.
+  atlassian_mcp_token = { };
   jira_project_key = { };
   jira_projects_filter = { };
   confluence_url = { };
