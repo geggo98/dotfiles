@@ -56,11 +56,12 @@ in
     homebrew.masApps = { };
 
     home-manager.users."stefan.schwetschke" = {
-      # The Atlassian integration lives on the work host alone: +mcp-atlassian
-      # and the jira / bitbucket-pr skills all need the jira_* / confluence_*
-      # credentials, which are declared in hosts/DKL6GDJ7X1/secrets.nix.
-      # (Claude does not get the MCP server — see my.ai.mcp.clients.claude.exclude in
-      # ai-options.nix — but opencode, codex and the CLI still do.)
+      # The Atlassian integration lives on the work host alone: the jira and
+      # bitbucket-pr skills need the jira_* credentials, +mcp-atlassian needs
+      # jira_username and atlassian_mcp_token, all declared in
+      # hosts/DKL6GDJ7X1/secrets.nix. Claude reaches the Rovo MCP remote and lazily; codex
+      # and opencode use the stdio wrapper. Antigravity is excluded
+      # (my.ai.mcp.clients.antigravity.exclude in ai-options.nix).
       my.ai.atlassian.enable = true;
       # Work-only monitoring MCP; its URL is the monitoring_mcp_url secret.
       my.ai.monitoring.enable = true;

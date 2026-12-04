@@ -36,6 +36,21 @@ and see whether it speaks streamable HTTP. Four of the seven servers here were
 literally `npx mcp-remote@0.1.38 <url>`, i.e. a stdio-to-HTTP bridge for a
 client that needs none.
 
+**Auth kinds: `bearer` and `basic`.** `bearer` sends `Authorization: Bearer <secret>`. `basic`
+sends `Basic base64(user:secret)`, with the user from a second sops file named by
+`remote.auth.userSecret`; the Atlassian Rovo MCP is the one user (`jira_username` and
+`atlassian_mcp_token`, `modules/mcp-servers.nix`). Only claude-code carries `basic`
+(`authKinds` in `modules/mcp-clients.nix`); codex, opencode and the exports fall back to the stdio
+wrapper `+mcp-atlassian`, which builds the same header for `mcp-remote` from a variable, so `ps`
+shows only the pattern `${ATLASSIAN_MCP_BASIC}`. Origin: owner's decision of 2026-12-04. Measured
+the same day against `https://mcp.atlassian.com/v2/mcp`: Basic and Bearer both answer 200; the
+stdio wrapper listed 26 tools through `mcp-remote` and the token appeared in no command line.
+Limits: **a tool list is no proof of access.** Until an org admin allows API token authentication
+for the Rovo MCP server, every real call fails with "You don't have permission to connect via API
+token"; `just creds-check` makes one real Jira read for that reason. The endpoint sits behind
+Cloudflare, which refuses urllib's default `Python-urllib` user agent with error 1010 (measured
+2026-12-04), so a probe script must send its own name.
+
 **Credentials never go in the config.** `remote.auth` names a *sops file*, never
 a value, so no renderer can put a secret in `/nix/store`. Each agent carries it
 its own way: claude-code via `headersHelper` (a command printing JSON headers at
@@ -88,8 +103,9 @@ tool schema into every turn's context.
 often better as a skill CLI: `nixos` was a server holding 15,2 MiB per session
 to answer HTTP lookups, and is now `+nix-query`, which imports the same upstream
 code (`mcp_nixos.server.nix.fn`) and reimplements none of it. See
-`modules/ai/_files/mcp-nixos/nixos-cli.py`. The same reasoning retired
-`atlassian` in favour of the `jira` and `bitbucket-pr` skills.
+`modules/ai/_files/mcp-nixos/nixos-cli.py`. The same reasoning made the `jira` and
+`bitbucket-pr` skills the first choice for Atlassian. The MCP stays as their documented
+fallback (the Rovo v2 server, since 2026-12-04; it replaced the Docker image of mcp-atlassian).
 
 1. Add the server entry through `my.ai.mcp.servers`, with a `stdio` wrapper and,
    where supported, a `remote` endpoint.
@@ -97,7 +113,8 @@ code (`mcp_nixos.server.nix.fn`) and reimplements none of it. See
 3. Gate host-specific servers with their feature option. `my.ai.atlassian.enable`
    remains the host gate for Atlassian MCP and the Jira/Bitbucket skills.
 4. Use `my.ai.mcp.clients.<name>.exclude` to hide servers from one client.
-   Claude and Antigravity exclude `atlassian` by default. Set
+   Antigravity excludes `atlassian` by default (no remote transport with Basic auth, so the
+   stdio wrapper would start a node process in every session); Claude reaches it lazily. Set
    `my.ai.mcp.servers.<name>.enable = false` to exclude a server from every
    client and export while retaining its wrapper. Devenv is disabled centrally
    until devenv#3065 is fixed; its skill supplies direct CLI calls instead.

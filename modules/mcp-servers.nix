@@ -5,8 +5,6 @@ in
 {
   flake.modules.homeManager.mcp-servers = { config, pkgs, lib, ... }:
     let
-      dockerPkg = if builtins.hasAttr "docker-client" pkgs then pkgs."docker-client" else pkgs.docker;
-
       loadSecretsLib = builtins.readFile ./_files/shell/load-secrets.sh;
 
       # Pinned NPM versions for `npx -y <pkg>@<ver>` wrappers. Picks
@@ -19,35 +17,38 @@ in
         context7-mcp = "4.4.4";
       };
 
+      # Atlassian Rovo MCP, v2 (https://mcp.atlassian.com/v2/mcp), replaces the Docker
+      # image of mcp-atlassian (sooperset) since 2026-12-04, by the owner's decision.
+      # It speaks streamable HTTP, so Claude reaches it remote and lazily
+      # (modules/mcp-clients.nix); this wrapper serves the clients that cannot.
+      #
+      # Auth, measured 2026-12-04: Basic (`user:token`) and Bearer both got 200 with the
+      # scoped `atlassian_mcp_token`. Basic is what Atlassian documents for personal
+      # tokens, so Basic it is. The v1 endpoint showed only 6 Teamwork Graph tools; v2
+      # shows 26, among them the Jira ones. A tool list is NOT proof of access: a real
+      # call fails with "You don't have permission to connect via API token" until an
+      # org admin allows API token authentication for the Rovo MCP server. Check with a
+      # real read, never with tools/list.
+      #
+      # Like +mcp-travily, the credential travels as a header VARIABLE that mcp-remote
+      # expands itself, so `ps` shows the pattern and never the value. The user name is
+      # the Jira account (jira_username); there is no second e-mail secret.
       mcp-atlassian = (pkgs.writeShellApplication {
         name = "+mcp-atlassian";
-        runtimeInputs = [ dockerPkg ];
+        runtimeInputs = [ pkgs.nodejs_24 pkgs.coreutils ];
         text = ''
           ${loadSecretsLib}
-          load_from_secret CONFLUENCE_URL            confluence_url
-          load_from_secret CONFLUENCE_USERNAME       confluence_username
-          load_from_secret CONFLUENCE_PERSONAL_TOKEN confluence_personal_token
-          load_from_secret JIRA_URL                  jira_url
-          load_from_secret JIRA_USERNAME             jira_username
-          load_from_secret JIRA_API_TOKEN            jira_api_token
-          load_from_secret JIRA_PROJECTS_FILTER      jira_projects_filter
-          require_secrets \
-            CONFLUENCE_URL CONFLUENCE_USERNAME CONFLUENCE_PERSONAL_TOKEN \
-            JIRA_URL JIRA_USERNAME JIRA_API_TOKEN JIRA_PROJECTS_FILTER
-          IMAGE="''${MCP_ATLASSIAN_IMAGE:-ghcr.io/sooperset/mcp-atlassian:latest}"
-          args=(
-            run -i --rm
-            -e CONFLUENCE_URL
-            -e CONFLUENCE_USERNAME
-            -e CONFLUENCE_PERSONAL_TOKEN
-            -e JIRA_URL
-            -e JIRA_USERNAME
-            -e JIRA_API_TOKEN
-            -e "ENABLED_TOOLS=jira_get_issue,jira_get_sprint_issues,jira_search,jira_create_issue,jira_update_issue,jira_transition_issue,jira_add_comment,confluence_get_page,confluence_get_page_children,confluence_get_labels,confluence_search"
-            -e JIRA_PROJECTS_FILTER
-            "$IMAGE"
-          )
-          exec docker "''${args[@]}" "$@"
+          load_from_secret ATLASSIAN_MCP_USER  jira_username
+          load_from_secret ATLASSIAN_MCP_TOKEN atlassian_mcp_token
+          require_secrets ATLASSIAN_MCP_USER ATLASSIAN_MCP_TOKEN
+          # coreutils base64 wraps at 76 characters; the header must be one line.
+          ATLASSIAN_MCP_BASIC="$(printf '%s:%s' "$ATLASSIAN_MCP_USER" "$ATLASSIAN_MCP_TOKEN" | base64 | tr -d '\n')"
+          export ATLASSIAN_MCP_BASIC
+          unset ATLASSIAN_MCP_USER ATLASSIAN_MCP_TOKEN
+          # SC2016 is the point: the single quotes keep bash from expanding it.
+          # shellcheck disable=SC2016
+          exec npx -y "mcp-remote@${npmVersions.mcp-remote}" "https://mcp.atlassian.com/v2/mcp" \
+            --header 'Authorization: Basic ''${ATLASSIAN_MCP_BASIC}'
         '';
       });
 
@@ -189,7 +190,22 @@ in
           };
         };
       }
-      // lib.optionalAttrs config.my.ai.atlassian.enable { atlassian = { stdio = mcp-atlassian; }; }
+      // lib.optionalAttrs config.my.ai.atlassian.enable {
+        # Remote with Basic auth: only Claude carries it (authKinds in mcp-clients.nix); the
+        # other clients use the stdio wrapper. The user name is the sops file jira_username.
+        atlassian = {
+          stdio = mcp-atlassian;
+          remote = {
+            url = "https://mcp.atlassian.com/v2/mcp";
+            auth = {
+              kind = "basic";
+              secret = "atlassian_mcp_token";
+              userSecret = "jira_username";
+              var = "ATLASSIAN_MCP_TOKEN";
+            };
+          };
+        };
+      }
       # stdio only: the endpoint speaks legacy SSE and its URL lives in sops,
       # so there is no `remote` entry (it would need the URL as a literal).
       // lib.optionalAttrs config.my.ai.monitoring.enable { monitoring = { stdio = mcp-monitoring; }; };

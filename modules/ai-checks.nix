@@ -95,8 +95,12 @@ in
         (builtins.all (client: client ? devenv) (lib.attrValues devenvReenabled.config.my.ai.mcp.rendered))
         (builtins.elem "+mcp-devenv" (names mcpOnly.config))
         (full.config.my.ai.mcp.rendered.claude ? context7)
-        (!(full.config.my.ai.mcp.rendered.claude ? atlassian))
+        # Claude reaches Atlassian remote and lazily, with a Basic-auth headersHelper.
+        (full.config.my.ai.mcp.rendered.claude.atlassian.type == "http")
+        (full.config.my.ai.mcp.rendered.claude.atlassian ? headersHelper)
+        (!(full.config.my.ai.mcp.rendered.antigravity ? atlassian))
         (full.config.my.ai.mcp.rendered.codex ? atlassian)
+        (!(full.config.my.ai.mcp.rendered.codex.atlassian ? url))
         (full.config.my.ai.mcp.rendered.claude ? monitoring)
         (full.config.my.ai.mcp.rendered.codex ? monitoring)
         (builtins.all (client: !(client ? monitoring)) (lib.attrValues mcpOnly.config.my.ai.mcp.rendered))

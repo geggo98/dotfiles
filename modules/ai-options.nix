@@ -129,8 +129,11 @@
             };
             exclude = mkOption {
               type = types.listOf types.str;
-              # Skills replace Atlassian for these clients.
-              default = lib.optionals (builtins.elem name [ "claude" "antigravity" ]) [ "atlassian" ];
+              # The jira and bitbucket-pr skills replace the Atlassian MCP for Antigravity,
+              # which has no remote transport with Basic auth: the stdio wrapper would
+              # start a node process in every session. Claude reaches it lazily, remote,
+              # as the documented fallback of those skills.
+              default = lib.optionals (name == "antigravity") [ "atlassian" ];
               description = "Server names omitted from this client's integration and exports.";
             };
           });
@@ -159,8 +162,14 @@
                         default = null;
                         type = types.nullOr (types.submodule {
                           options = {
-                            kind = mkOption { type = types.enum [ "bearer" ]; };
+                            kind = mkOption { type = types.enum [ "bearer" "basic" ]; };
                             secret = mkOption { type = types.strMatching "[a-zA-Z0-9_-]+"; };
+                            # basic only: the sops file holding the user name (Atlassian: the
+                            # account e-mail), sent as `user:secret`. A file NAME, like `secret`.
+                            userSecret = mkOption {
+                              default = null;
+                              type = types.nullOr (types.strMatching "[a-zA-Z0-9_-]+");
+                            };
                             var = mkOption { type = types.strMatching "[A-Z_][A-Z0-9_]*"; };
                           };
                         });

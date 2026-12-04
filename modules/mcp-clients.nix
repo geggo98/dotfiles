@@ -22,16 +22,32 @@ in
       # jq, not printf: a key containing " or \\ would otherwise produce invalid
       # JSON. require_secrets exiting non-zero is deliberate — claude then fails
       # the connection loudly instead of connecting anonymously.
-      mkHeadersHelper = name: auth: (pkgs.writeShellApplication {
-        name = "+mcp-headers-${name}";
-        runtimeInputs = [ pkgs.jq ];
-        text = ''
-          ${loadSecretsLib}
-          load_from_secret ${auth.var} ${auth.secret}
-          require_secrets ${auth.var}
-          jq -n --arg v "''${${auth.var}}" '{ Authorization: ("Bearer " + $v) }'
-        '';
-      });
+      #
+      # kind = "basic" sends `Basic base64(user:secret)`, the user from the sops file
+      # named by `userSecret`. jq encodes it, so the credential never touches argv.
+      mkHeadersHelper = name: auth:
+        assert lib.assertMsg (auth.kind != "basic" || auth.userSecret != null)
+          "MCP server '${name}': auth kind \"basic\" needs userSecret";
+        let
+          isBasic = auth.kind == "basic";
+          userVar = "${auth.var}_USER";
+          jqFilter =
+            if isBasic
+            then ''{ Authorization: ("Basic " + (($u + ":" + $v) | @base64)) }''
+            else ''{ Authorization: ("Bearer " + $v) }'';
+          userArg = lib.optionalString isBasic ''--arg u "''${${userVar}}" '';
+        in
+        (pkgs.writeShellApplication {
+          name = "+mcp-headers-${name}";
+          runtimeInputs = [ pkgs.jq ];
+          text = ''
+            ${loadSecretsLib}
+            load_from_secret ${auth.var} ${auth.secret}
+            ${lib.optionalString isBasic "load_from_secret ${userVar} ${auth.userSecret}"}
+            require_secrets ${auth.var}${lib.optionalString isBasic " ${userVar}"}
+            jq -n ${userArg}--arg v "''${${auth.var}}" '${jqFilter}'
+          '';
+        });
 
       # Deliberately NOT in home.packages: these print credentials.
       headersHelpers = lib.mapAttrs (name: s: mkHeadersHelper name s.remote.auth)
@@ -83,7 +99,7 @@ in
           # check instead.
           remote = true;
           exclude = config.my.ai.mcp.clients.claude.exclude;
-          authKinds = [ "none" "bearer" ];
+          authKinds = [ "none" "bearer" "basic" ];
           mkRemote = name: r: { type = "http"; url = r.url; }
             // lib.optionalAttrs (r.auth != null) { headersHelper = headersHelperCmd name; };
           mkStdio = name: pkg: { type = "stdio"; command = mcpCmd name pkg; args = [ ]; };
