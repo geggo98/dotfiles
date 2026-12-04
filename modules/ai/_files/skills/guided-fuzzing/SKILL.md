@@ -9,6 +9,8 @@ A coverage-guided fuzzer keeps each input that reaches new code and mutates it. 
 
 The rules on generators, dictionaries, shrinking and fuzzing builds in `testing`, section "Property-Based Testing and Fuzzing", apply.
 
+**Fuzzing secures existing code; it is not the first tool to find logic bugs.** It raises coverage and drives unusual data and call sequences through the code. To find logic bugs, start with `testing`, `references/finding-bugs.md`: an agentic code review, then an informal correctness proof. Origin: the user's decision of 2026-12-04, after the first article in that reference's section "Sources". Rationale: in that article, a large language model (LLM) wrote asserts as the fuzzing oracle. This found 0 of 21 logic bugs blind and 1 informed; the agentic code review found 11 blind. A fuzzing variant with control over seeds and harnesses found 15 of 21 informed, all 15 because the LLM spotted the bug in the source. Limits: the article did not measure what fuzzing adds to coverage and boundaries; that role is the user's decision. A fuzz harness with a property (section "The Oracle") still finds wrong answers.
+
 Two words for "seed": a **seed input** is a file in the starting corpus; the **random seed** fixes the fuzzer's random choices (libFuzzer: `-seed=1`).
 
 **Worked example** means runs made on 2026-11-27 on the frame parser in `coverage-closure`, `references/worked-cases/frames/`, which has a CRC-32 gate, with Atheris 3.0.0 and `go test -fuzz` (Go 1.27.3, port in `references/go-port/`). Numbers: `references/blockers-and-plateaus.md`.

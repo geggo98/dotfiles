@@ -3,6 +3,9 @@
 Wer Tests schreibt, ändert oder reviewt, lädt zuerst den Skill `testing`. Er beschreibt, wie
 Mutationen die Tests prüfen, welche Abdeckung zählt, woher Testdaten kommen, wie
 eigenschaftsbasierte Tests und Fuzzing gelenkt werden und wie Tests deterministisch bleiben.
+Wer Fehler finden soll, beginnt, nachdem er den Skill `testing` geladen hat, mit einem
+agentischen Code-Review und danach einem informellen Korrektheitsbeweis. Erst dann folgen Fuzzing und eigenschaftsbasierte Tests
+(Entscheidung des Users vom 04.12.2026; `testing`, `references/finding-bugs.md`).
 
 Für Abdeckung, Abdeckungslücken, Fuzzing, formale Verifikation und testbare Architektur
 verweist `testing` auf eigene Skills: `coverage`, `coverage-closure`, `guided-fuzzing`,
@@ -18,7 +21,9 @@ Regressionstest, der einen Fehler oder Fuzz-Fund auf einem schon abgedeckten Zwe
 nennt außerdem diese Quelle und in einem Kommentar seinen Beitrag zur Abdeckung.
 
 - **Herkunft:** vom User am 27.11.2026 festgelegt; die Regel selbst steht im Skill
-  `coverage-closure`, Abschnitt „Two Notes on Every Test“.
+  `coverage-closure`, Abschnitt „Two Notes on Every Test“. Der Satz zum Finden von Fehlern:
+  Entscheidung des Users vom 04.12.2026; Begründung und Grenzen stehen im
+  Skill `testing`, `references/finding-bugs.md`, Abschnitt „Origin, Rationale, Limits“.
 - **Begründung:** Ohne Beitragsnotiz weiß niemand, welcher Test welche Lücke schließt und
   welcher entbehrlich ist. Ein aus dem Code abgelesener Sollwert bestätigt nur den Code: Die
   Abdeckung steigt, geprüft wird nichts.

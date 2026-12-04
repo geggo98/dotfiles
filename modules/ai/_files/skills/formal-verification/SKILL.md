@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: "Choose the cheapest method that answers a question about code or a design, and report what stays assumed. A ladder from a DB constraint or type, through stateful property tests with a model, an SMT query (Z3), bounded model checking (CBMC, JBMC, Kani, ESBMC) and design models (TLA+ with TLC or Apalache, P, Quint, FizzBee, Alloy, Spin) to deductive proofs (Dafny, Stainless, Lean 4, Verus, Gobra). Every result carries an assumption ledger, each row checked against the real system. Owns the honest environment models of a database, a queue and a cache; the seam or fake in code: `testable-architecture`. Use to prove a branch unreachable, to solve a path condition for a test input, or to check a distributed flow. Triggers: formal verification, prove, path condition, SMT, Z3, model checking, TLA+, TLC, Alloy, Spin, Dafny, Lean, Kani, CBMC, invariant, liveness, isolation level, at-least-once, stale cache. Not for closing a coverage gap step by step: for a branch found by coverage, start with `coverage-closure`."
+description: "Choose the cheapest method that answers a question about code or a design, and report what stays assumed. A ladder from a DB constraint or type, through stateful property tests with a model, an SMT query (Z3), bounded model checking (CBMC, JBMC, Kani, ESBMC) and design models (TLA+ with TLC or Apalache, P, Quint, FizzBee, Alloy, Spin) to deductive proofs (Dafny, Stainless, Lean 4, Verus, Gobra). Every result carries an assumption ledger, each row checked against the real system. Owns honest environment models of a database, queue and cache (seam or fake in code: `testable-architecture`). To find bugs (no guarantee), start with review and informal proof (`testing`). Use to prove a branch unreachable, solve a path condition for a test input, or check a distributed flow. Triggers: formal verification, prove, path condition, SMT, Z3, model checking, invariant, liveness, isolation level, at-least-once, stale cache. Not for closing a coverage gap step by step: start with `coverage-closure`."
 allowed-tools: Bash(uv run *) Bash(nix shell *) Bash(zsh *) Read
 ---
 
@@ -9,6 +9,13 @@ allowed-tools: Bash(uv run *) Bash(nix shell *) Bash(zsh *) Read
 A formal result is conditional: *if* the environment behaves as modelled, *then* the property holds.
 Pick the cheapest method that answers the question, and say what the "if" contains.
 Run the tools through skill `nix-shell` in a scratch directory; TLC, Spin and Hypothesis write files.
+
+## Finding Bugs Versus Guaranteeing a Property
+
+If the goal is to find bugs, start with skill `testing`, `references/finding-bugs.md`: an agentic code review, then an informal correctness proof. The ladder below is for a guarantee or for one specific question, such as an input that reaches a branch. An informal proof is no rung of the ladder and gives no result for the assumption ledger.
+Origin: the user's decision of 2026-12-04, after the two Anthropic articles listed in `testing`, `references/finding-bugs.md`, section "Sources".
+Rationale: in the first article, review and informal proof found 20 and 21 of 21 logic bugs when told the invariant each bug violates, and 11 and 8 without it. Symbolic execution driven by a large language model (LLM) reported 13 with that help, all from the model's own reading of the source; symbolic execution itself confirmed 2. A guarantee, in contrast, needs a formal method and its ledger.
+Limits: the routing applies only when no guarantee is asked for; a formal proof attempt finds bugs too (section "What a Result Means").
 
 ## The Ladder
 
@@ -56,6 +63,10 @@ Every `extern`, `assume` on an input or the environment, `axiom` or `opaque` abo
 - **See it fail once.** Break the model or the code on purpose and watch the tool report it. A vacuous property passes silently.
 - **The oracle rule.** A solver or model checker supplies the *input* that reaches a branch; the *expected output* comes from a source listed in skill `coverage-closure`, section "Two Notes on Every Test", never from the code under test or the solver's model.
   Origin: rule set by the user on 2026-11-27. Rationale: a tool that explores the code reports what the code does; as an expectation that is a snapshot.
+- **An existing test suite can be the specification.** The claim "this suite always passes" turns a test or fuzz harness into a property to prove. The second article (`testing`, `references/finding-bugs.md`, section "Sources") built its specification this way from the entry points of OSS-Fuzz (Google's continuous fuzzing service for open-source projects). After patching the bugs it found, it proved the specification in Rocq (a proof assistant, formerly Coq) for 239 entry points in 123 libraries, for inputs below 64 MB.
+- **A proof attempt finds bugs even when it fails.** The same proof attempts found "hundreds of bugs", among them some that a fuzzer would be unlikely to find: inputs of about 20 MB and of 64 MB, call sequences across two handles, deep nesting. They also found logic bugs that never crash.
+- **A proof is only as good as its specification and its machine model.** The article says: "'Formally verified' does not mean 'bug-free.'" Its machine model is a single-threaded static RISC-V binary with musl, a fixed memory budget and a model of the Linux operating system, and the proofs can take "hundreds of millions of tokens" to produce. Record both the specification and the machine model in the ledger.
+  Origin of the first two bullets and the facts of the third: the second article, read in full on 2026-12-04, included on the user's request of the same day. The instruction to record specification and machine model in the ledger is not from the article; it follows from rule 1 of section "The Assumption Ledger". Rationale: a suite that already exists saves writing a specification, and a failed proof step points at a concrete input. Limits: the scale holds for the article's 123 libraries and its machine model. Cost depends on model and setup: on 36 small tasks, Opus 5.5 proved half of them with about 40 % fewer tokens than Opus 5, and a shared workspace saved 17 % of the tokens.
 
 ## How Other Skills Call This One
 

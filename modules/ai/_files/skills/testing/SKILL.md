@@ -1,6 +1,6 @@
 ---
 name: testing
-description: "Rules for what makes an automated code test trustworthy: seen red for the right reason, checked with mutations, fed with realistic, anonymised and corrupt data, extended by property-based and stateful tests, deterministic, and organised into suites by purpose. Use when you write, change or review tests. Triggers: write tests, review tests, mutation testing, manual mutation, mutation score, surviving mutant, boundary value, off-by-one, ON and OFF points, test adequacy, test data, anonymise, corrupt data, property-based testing, stateful testing, model-based testing, test suites, flaky test. Not for measuring or closing coverage: use `coverage` and `coverage-closure`; not for fuzzing: use `guided-fuzzing`; not for proofs: use `formal-verification`; not for abstracting infrastructure: use `testable-architecture`."
+description: "Rules for what makes an automated code test trustworthy: seen red for the right reason, checked with mutations, fed with realistic, anonymised and corrupt data, extended by property-based and stateful tests, deterministic, and organised into suites by purpose. Use when you write, change or review tests. Triggers: write tests, review tests, mutation testing, manual mutation, mutation score, surviving mutant, boundary value, off-by-one, ON and OFF points, test adequacy, test data, anonymise, corrupt data, property-based testing, stateful testing, model-based testing, test suites, flaky test, find bugs, bug hunt, logic bug, logic bug invariant, code review for bugs, informal proof. Not for measuring or closing coverage: use `coverage` and `coverage-closure`; not for fuzzing: use `guided-fuzzing`; not for proofs: use `formal-verification`; not for abstracting infrastructure: use `testable-architecture`."
 allowed-tools: Bash(zsh *)
 metadata:
   inspired-by:
@@ -158,7 +158,17 @@ Detail, origin, rationale and limits for each rule: `references/test-data.md`.
 - **Corrupt data**: test every interface with data the current system considers illegal: migrations and manual edits create it. Define the behaviour first; the message names the record, and one broken record does not stop the batch.
 - **Boundaries and equivalence classes**: 0, 1, maximum, maximum + 1, empty, and the date and text cases in the reference. For the boundary of a comparison: the ON and OFF points of section "Sharp Boundary Conditions".
 
+## Finding Bugs: Review, Then Informal Proof
+
+When the goal is to find bugs, start with an agentic code review and then write an informal correctness proof; fuzzing and property tests come afterwards. The review records the invariants, the assumptions and the suspect places as data, and the proof builds on them. An obvious finding has a confirmed input and a source for the expected behaviour; a suspected bug without such a source is a question for the user. Fix or report the obvious findings first, each as a regression test seen red (section "Gate", item 4), and review again, at most 3 times; start the proof only when the review is clean or has only unconfirmed suspicions. A strong model runs the analysis (review, proof, invariants, inputs), the strongest tier only after the user approved that one run or explicitly asked for that model; the regression tests and fixes are programming (Sonnet or Terra). Procedure, round limit, model choice and the measured numbers: `references/finding-bugs.md`.
+
+Origin: the user's decision of 2026-12-04, after two Anthropic articles (`references/finding-bugs.md`, section "Sources"); the order of the steps and the gate are the user's decision, not findings of the articles; the bound of 3 rounds is the author's choice.
+Rationale: the review supplies the invariants that the proof needs, and a proof over code with known bugs fails at those bugs and costs a strong model for nothing. That review output helps the proof is an inference: in the first article, the proof gained most from given invariants (8 to 21 of 21), but there a person gave the violated invariant of each bug; whether review output gives the same gain is untested.
+Limits: only when the goal is to find bugs, not when securing accepted code; the informal proof guarantees nothing and never counts as "proved" (skill `formal-verification`); further limits: `references/finding-bugs.md`, section "Origin, Rationale, Limits".
+
 ## Property-Based Testing and Fuzzing
+
+These techniques secure the existing code: they raise coverage, check boundaries and drive unusual data and call sequences through it; to find logic bugs, they come after the review and the informal proof (section "Finding Bugs: Review, Then Informal Proof").
 
 Property-based tests check a rule over many generated inputs. Useful kinds of property:
 
@@ -176,7 +186,7 @@ Write generators that produce valid inputs directly; filters that discard most i
 
 Log the seed of every run. Shrink every failure to a minimal example and keep it as a fixed regression test.
 
-Origin: the stateful rules: `references/stateful-testing.md`; the fuzzing rules: skill `guided-fuzzing`; the kinds of property, generators without filters, size and depth parameters, the logged seed and the shrunk regression test: origin unknown.
+Origin: the role of these techniques (securing existing code, after review and informal proof when the goal is to find bugs): the user's decision of 2026-12-04 (`references/finding-bugs.md`); the stateful rules: `references/stateful-testing.md`; the fuzzing rules: skill `guided-fuzzing`; the kinds of property, generators without filters, size and depth parameters, the logged seed and the shrunk regression test: origin unknown.
 Rationale: a property checked over many inputs finds cases nobody wrote down, and a failure is worth something only if it can be replayed and stays as a test.
 Limits: a property test checks only the inputs its generator produces; it proves nothing about the others (`references/adequacy-limits.md`, section 5).
 
@@ -196,6 +206,7 @@ A flaky test is a defect, not noise: find the cause, add no retry (how to show a
 
 | If you need … | Load |
 |---|---|
+| to find bugs: agentic code review, then an informal correctness proof | `references/finding-bugs.md` |
 | suites by purpose, modelled on SQLite's test suites | `references/test-suites.md` |
 | to choose the mutants of a manual mutation and run it safely in a scratch worktree | `references/manual-mutation.md` |
 | mutation testing in detail: triage, markers, tools | `references/mutation.md` |
