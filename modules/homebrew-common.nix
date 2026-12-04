@@ -99,6 +99,7 @@
           "monodraw"
           "obsidian"
           "raindropio"
+          "rex-app"
           "raycast"
           "rcmd" # was MAS 1596283165; vendor moved to direct distribution
           "mac-monitor"
@@ -171,6 +172,7 @@
           "StopTheMadness Pro" = 6471380298;
           "SponsorBlock for YouTube - Skip Sponsorships" = 1573461917;
           "Tailscale" = 1475387142;
+          "Unfold" = 6760872758;
           "UTM" = 1538878817;
           "Vectornator" = 1219074514;
           "Velja" = 1607635845;
