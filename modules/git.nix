@@ -149,9 +149,12 @@
           '';
         };
         settings = {
-          git.pagers = [
-            { externalDiffCommand = "${pkgs.difftastic}/bin/difft --color=always"; }
-            { pager = "${pkgs.delta}/bin/delta --dark --paging=never"; }
+          git.diffRenderers = [
+            {
+              command = "${pkgs.difftastic}/bin/difft --color=always";
+              type = "extDiff";
+            }
+            { command = "${pkgs.delta}/bin/delta --dark --paging=never"; }
           ];
         };
       };
