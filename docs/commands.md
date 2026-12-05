@@ -16,10 +16,11 @@ only: `just switch`, `just switch-host` and `just daemon-restart`.
 |---|---|
 | `just build` / `just build-host <host>` | Build (current or a specific) host config without applying |
 | `just errlog-check` | Run the `+errlog` test suite in the Nix sandbox |
+| `just vault-check` | Run the `+vault` (vault-masked) test suite in the Nix sandbox |
 | `just check` / `just ai-check` / `just fmt-check` / `just eval` | `nix flake check`; isolated AI-aspect tests; format check; fast syntax check |
 | `just fmt` | Format all Nix files with `nixpkgs-fmt` |
 | `just vscode-ext-check` | Offline tests for `+vscode-ext` and the VS Code profile activation |
-| `just update` / `-preview` / `-input <i>` / `-head` | Update flake inputs honouring the supply-chain cooldown (`-head` bypasses it) |
+| `just update` / `-preview` / `-input <i>` | Update flake inputs honouring the supply-chain cooldown |
 | `just audit` / `-inputs` / `-extensions [ids…]` / `-pins` | Cooldown and withdrawal audit: inputs, npm/GitHub package ages, VS Code extensions, hand-bumped pins behind upstream |
 | `just update-pr [serial…]` | Check out the weekly update PR and build it (never switches); see `docs/supply-chain.md` |
 | `just creds-check` | Do the long-lived credentials still authenticate? (jira, confluence, bb) |
@@ -31,6 +32,10 @@ only: `just switch`, `just switch-host` and `just daemon-restart`.
 | `just gc` / `just optimise` | User-level GC (7d) + sweep any running builder; hand store dedup |
 | `just linux-builder-up/-status/-probe/-gc/-down [arch]` | Docker Linux builder lifecycle — see `docs/linux-builder.md` |
 | `just linux-build <attr> [arch] false` | Build a flake attribute for Linux — trailing `false` skips the R2 push |
+
+`just update-head` is **not** approval-free: it runs `nix flake update` and bypasses the
+cooldown. Agents run it only after the owner agreed, and the commit body gives the reason
+(owner's decision of 2026-12-05; `docs/updating.md`).
 
 Four Linux-builder recipes are deliberately **absent** from that list, and not because they
 need sudo:

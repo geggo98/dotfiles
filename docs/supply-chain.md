@@ -61,7 +61,8 @@ Four behaviours worth knowing, each of which cost a measurement:
   flake update` never moved it anyway.
 - **"Immutable" says `just update` will not move it — not that it is soaked.** Skipping
   tag pins in layer 1 is right, but it leaves the bar to whatever moves them by hand, and
-  for a long time nothing did: `just brew-bump` took `releases/latest`. Measured
+  for a long time nothing did: `just brew-bump` took the GitHub API endpoint
+  `/repos/Homebrew/brew/releases/latest`. Measured
   2026-09-01, that resolved to Homebrew 6.0.21 **twelve hours** after publication, in the
   repo whose entire update path exists to avoid being the first consumer of anything.
   The four tag pins therefore now split into two classes. `brew-src` and `devenv` are
@@ -98,24 +99,6 @@ Four behaviours worth knowing, each of which cost a measurement:
 `just update-preview` shows the decision without writing anything, and re-running
 `just update` when there is nothing to do exits 0 and says so. `just update-head` is the
 deliberate bypass — if you use it, write down why in the commit body.
-
-**A narrower bypass: claude-code alone, by package override.** The "bar" is the minimum
-age a release must have before `just update` adopts it, set per input in
-`scripts/supply-chain.toml` (`[cooldown]`, `[cooldown.per_input]`; see "Updating flake
-inputs" above). `nixpkgs-llm-agents` is the flake input for the upstream repository
-`numtide/llm-agents.nix`, the source of claude-code, codex, opencode and gemini-cli, and its
-bar is 14 days. On 2026-11-26 that bar admitted only claude-code 2.1.322, but Code Mode needs
-2.1.323 or newer, and from 2.1.328 on `UserPromptSubmit` hooks no longer see the code's output
-(`docs/ai-tooling.md`, "Claude Code: Code Mode"). Instead of loosening the bar for the whole
-input, `modules/agents.nix` (`claudeBypass`) overrides `claude-code` alone to 2.1.328, 7 days
-old when adopted. The hashes come from commit `c2fec20df` of `numtide/llm-agents.nix`
-(file `packages/claude-code/hashes.json`); the binary is
-Anthropic's own build, fetched from its release bucket, and the package's codesign check
-still runs. Codex, opencode and gemini-cli keep the 14-day bar. Cost: for one week this
-CLI, which holds the account tokens in `~/.claude.json`, runs code that has soaked for 7 days
-instead of 14. **Expiry:** the guard in `claudeBypass` drops the override as soon as the
-locked input carries 2.1.328 or newer (about 2026-12-03, via `just update`); delete the block
-then.
 
 #### `just audit` — the other half, and a different question
 
@@ -160,9 +143,8 @@ Two traps in layer 3, both found by testing rather than reading docs:
   that reports "no suitable version" without saying how far it looked is
   indistinguishable from a real absence.
 
-`[[extensions]]` in the manifest is deliberately empty until the default-extension set
-is actually wired into a module; `just audit-extensions <id>…` exercises the machinery
-meanwhile.
+`[[extensions]]` in the manifest lists the VS Code extensions that `modules/vscode.nix` consumes
+through nix-vscode-extensions; `just audit-extensions <id>…` checks single ids ad hoc.
 
 The cooldown bounds the age of everything *inside* an input from below (a llm-agents.nix
 rev from 14 days ago cannot pin an npm version published yesterday), but it is a soak,
@@ -206,10 +188,10 @@ activation. No cooldown, pin or audit in this repo covers any of it.
 
 - **Pulumi provider SDKs (`infra/package.json`):** pinned in **two** places, and npm is
   not the authority. Nix's `pulumi-bin` ships a fixed set of provider *plugins* in its
-  `bin/` directory, and those are what actually talk to the cloud API — the npm
+  `bin` directory, and those are what actually talk to the cloud API — the npm
   `@pulumi/<provider>` package is only the typed client. Taking npm `latest` therefore
   desynchronises them and Pulumi warns: `resource plugin cloudflare is expected to have
-  version >=6.19.0, but has 6.17.0`. Pin each provider SDK with `~` to the plugin
+  version >=6.19.0, but has 6.17.0`. Pin each provider SDK (Software Development Kit) with `~` to the plugin
   version Nix provides, so patches are allowed but the minor cannot drift:
 
   ```bash
@@ -219,9 +201,10 @@ activation. No cooldown, pin or audit in this repo covers any of it.
   done
   ```
 
-  To move a provider forward, bump `nixpkgs-unstable` (which carries `pulumi-bin`)
-  first, re-read the plugin versions, then raise `infra/package.json` to match. Note
-  `@pulumi/pulumi` itself is the core SDK, not a plugin, and is not part of this
+  To move a provider forward, move `nixpkgs` with `just update` first (it carries
+  `pulumi-bin`; the input `nixpkgs-unstable` was removed on 2026-12-05), re-read the plugin
+  versions in the repository's dev shell (`pulumi-bin` is installed only there,
+  `modules/devshell.nix`), then raise `infra/package.json` to match. Note that the npm package @pulumi/pulumi itself is the core SDK, not a plugin, and is not part of this
   coupling.
 
 - **agent-browser:** pinned in **two** places. Bump the `agent-browser-src` tag in
@@ -229,7 +212,7 @@ activation. No cooldown, pin or audit in this repo covers any of it.
   input's `package.json`), then run `just agent-browser-hashes <version>` and paste the
   printed `assets` attrset into `modules/agent-browser.nix`, then `just build`. Do
   **not** switch back to `nixpkgs-llm-agents.agent-browser` or `nixpkgs.agent-browser`
-  without re-checking the pnpm dashboard FOD: it resolves time-dependently (pnpm
+  without re-checking the pnpm dashboard FOD (fixed-output derivation): it resolves time-dependently (pnpm
   `minimumReleaseAge`) and drifts off its pinned hash on its own. The release binary
   carries no skill bodies, so `modules/agent-browser.nix` points
   `AGENT_BROWSER_SKILLS_DIR` at `$out/skill-data` copied from the same tag — keep those
@@ -272,25 +255,24 @@ the bar is listed as "waiting", not as a finding. Two details that matter:
 
 - **`hold = "<reason>"`** is for a pin that cannot follow, for a real reason. It is shown
   as a skip together with the reason, so the reason stays in front of the reader without
-  turning every weekly run red. First use: bitbucket-cli, whose 0.18.6 and later declare
-  `go 1.27` in `go.mod` while nixpkgs-unstable ships Go 1.26.x (`go.mod requires go >=
-  1.27`), and the Playwright pin, which must equal nixpkgs' `playwright-driver`. **A hold
+  turning every weekly run red. Current use: the Playwright pin, which must equal nixpkgs' `playwright-driver`. (The
+  first use, bitbucket-cli with `go 1.27` in `go.mod`, ended in 2026-11, when the then-used input nixpkgs-unstable shipped Go 1.27.) **A hold
   is not permanent**: delete the line when the reason is gone.
 - **The GitHub release list is a window of 100**, so a pin that has fallen out of it is
   asked for again by its exact tag; only npm and PyPI list every version ever published,
   and only there does absence mean "withdrawn".
 
-Deliberately outside this layer: `nixos/nix` (a bump only takes effect after `just
-linux-builder-destroy`), the Pulumi `~` pins (coupled to the plugins inside `pulumi-bin`,
-see above), the uv scripts (the relative `exclude-newer = "30 days"` already holds them
+Deliberately outside this layer: the Docker image nixos/nix (a bump only takes effect after `just
+linux-builder-destroy`), the Pulumi `~` pins (coupled to the plugins inside `pulumi-bin`, see the bullet "Pulumi provider SDKs" in the
+section "`just audit` — the other half"), the uv scripts (the relative `exclude-newer = "30 days"` already holds them
 back) and the VS Code `pin` (layer 3 covers it).
 
 ### Weekly update PR (`.github/workflows/flake-update.yml`)
 
-Mondays 04:17 UTC and on demand (`gh workflow run flake-update.yml`) a workflow runs
+Mondays 04:17 UTC (Coordinated Universal Time) and on demand (`gh workflow run flake-update.yml`) a workflow runs
 `scripts/supply-chain.py update`, `just brew-bump` and `just devenv-bump`, the full
 `audit`, and a **no-build evaluation** of every host configuration, then opens or
-refreshes one PR from the fixed branch `automation/flake-update`. It never builds and
+refreshes one PR from the fixed branch automation/flake-update. It never builds and
 never touches the binary cache: the darwin builds, the signed R2 push (the post-build
 hook) and `just switch` need this machine's keys and sudo and stay here. The local half
 is `just update-pr [serial…]`, which checks out the PR branch, builds, runs the audit and
@@ -326,23 +308,22 @@ Settings the workflow relies on, none of which can be set from a commit (Setting
 Actions > General):
 
 - *Allow GitHub Actions to create and approve pull requests* — on.
-- *Require actions to be pinned to a full-length commit SHA* — on. Every `uses:` is a SHA
+- *Require actions to be pinned to a full-length commit SHA* — on. Every `uses:` is a SHA (Secure Hash Algorithm) hash
   of a release older than 14 days; `.github/dependabot.yml` moves them with a 14-day
   cooldown.
 - Allowed actions: GitHub-created ones plus `DeterminateSystems/determinate-nix-action@*`.
 - Fork pull-request workflows: approval required for all outside contributors.
-- A ruleset on `main` forbidding force-push and deletion; the workflow itself only ever
-  force-pushes `automation/flake-update`.
+- A ruleset on `main` forbidding force-push and deletion; the workflow itself only ever force-pushes the branch automation/flake-update.
 
 A PR opened with `GITHUB_TOKEN` starts no further workflows. There are none, so that is
-harmless today; it becomes relevant the day a CI check on pull requests is added.
+harmless today; it becomes relevant the day a CI (continuous integration) check on pull requests is added.
 
 ### Closing a dependency advisory in `infra/`
 
-`infra/` is the only npm tree in this repo (Pulumi, pnpm 11). GitHub Dependabot
-watches `infra/pnpm-lock.yaml`; `just pulumi-audit` asks the same question
-independently against OSV and additionally flags anything published inside the
-cooldown window. Its script (`infra/scripts/osv-audit.py`) is stdlib-only on
+`infra/` is the only npm tree in this repo (Pulumi, pnpm 11). `just pulumi-audit` asks
+the known-bad question against OSV and additionally flags anything published inside
+the cooldown window. Dependabot does **not** watch `infra/pnpm-lock.yaml`:
+`.github/dependabot.yml` covers only `github-actions`. Its script (`infra/scripts/osv-audit.py`) is stdlib-only on
 purpose — an auditing tool that installs dependencies to run has a supply chain of
 its own. Exit codes: `0` clean, `1` advisories found, `2` tool/network error.
 

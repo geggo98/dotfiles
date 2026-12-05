@@ -117,3 +117,4 @@ Claude loads the files marked **auto** when it reads a matching path.
 | VS Code, extensions, profiles, `+vscode-ext` | `docs/vscode.md` | `modules/vscode.nix` |
 | iTerm2 `Web` profile, DuckDuckGo | `docs/iterm2-duckduckgo.md` | `modules/misc.nix` |
 | `just update`, `just audit`, advisories | `docs/supply-chain.md` | `scripts/supply-chain.*` |
+| Updating the flake and every pin, release switches | `docs/updating.md` | `flake.nix`, `flake.lock`, `scripts/supply-chain.toml`, `justfile` |
