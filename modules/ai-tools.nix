@@ -136,10 +136,10 @@
       home.activation.llm = lib.hm.dag.entryAfter [ "installPackages" ] ''
         if command -v llm > /dev/null 2>&1
         then
-          run --quiet llm aliases set gemini gemini-2.0-pro-exp-02-05
-          run --quiet llm aliases set deepseek openrouter/deepseek/deepseek-r1
+          run --quiet llm aliases set gemini gemini-4-carbon
+          run --quiet llm aliases set deepseek openrouter/deepseek/deepseek-v4-pro
           run --quiet llm aliases set auto openrouter/openrouter/auto
-          run llm models default gpt-5-mini
+          run llm models default gpt-6.1-terra
         fi
       '';
     };

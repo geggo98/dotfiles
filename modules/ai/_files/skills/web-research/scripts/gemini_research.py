@@ -49,12 +49,13 @@ def resolve_urls(urls: List[str], max_workers: int = 5) -> List[str]:
 
 
 MODEL = "gemini-3.8-flash"
-MODEL_DEEPER = "gemini-4-argon"
+MODEL_DEEPER = "gemini-4-carbon"
 
 # The depth knob is the THINKING LEVEL, not the model name. gemini-3.8-flash is
 # GA, grounds against Google Search, and accepts low/medium/high. --deeper is the
-# one exception: it switches to the flagship, gemini-4-argon (GA 2026-10-13,
-# same three levels), which costs several times as much.
+# one exception: it switches to the larger model, gemini-4-carbon (the replacement
+# Google names for gemini-4-argon, which is deprecated with its earliest shutdown on
+# 2026-12-15; checked 2026-12-05), which costs several times as much.
 #
 # `minimal` is deliberately ABSENT: both models reject it with an error, so it
 # belongs in argparse's choices-check, where it costs nothing, rather than in a
