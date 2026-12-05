@@ -322,9 +322,10 @@ which has not (a non-causal condition otherwise).
   rejected with a reason and that comes back is neither open nor a failed fix; list it
   with the reason in the result.
 - **Every third round:** after rounds 3, 6, 9 and so on that still had `blocking` or
-  `high` findings other than failed fixes, show the counts per round and ask the user whether to run another
-  block of three rounds. There is no fixed last round; the user decides. Example with invented
-  counts:
+  `high` findings other than failed fixes, show the counts per round and ask the user which
+  block to run next. Always offer these options: another block of three rounds as before; a
+  closing block (next item); stop. There is no fixed last round; the user decides. Example
+  with invented counts:
 
       | Round | blocking | high | low | new | repeated |
       |---|---|---|---|---|---|
@@ -334,6 +335,13 @@ which has not (a non-causal condition otherwise).
 
   A finding is `repeated` when an earlier round already reported it (same category, same
   passage).
+- **Closing block:** a block of at most three rounds in which the author fixes only
+  `blocking` findings. The author fixes no `high` or `low` finding and lists them in the
+  result. The block is done after the first round without a `blocking` finding, apart from
+  failed fixes. If its third round still has one, ask the user again with the same options.
+  Inside a closing block, only `blocking` findings count for "Done" and for "Every third
+  round". When the block is done and `high` findings remain, show the result and publish
+  only after the user agrees; without a user, put them at the top of the result.
 - **No user reachable** (a Workflow step, a headless run): run up to six rounds, then
   stop. Put the open findings at the top of the result. Publish, commit or hand over
   nothing silently: the caller or the user decides.
@@ -354,6 +362,9 @@ fresh-eyes review that `SKILL.md` held before 2026-11-29, which this file replac
 their origin is unknown.
 The exception for a hidden actor in a procedure step (section 5, "Not a
 defect") comes from a test of 2026-11-29, in which reviewers missed such a step.
+The closing block (section 7) comes from the owner's decision of 2026-12-05. A run on the
+same day showed why: six rounds with fresh reviewers found 4 to 8 new `high` findings
+per round, and the files grew by about a quarter, so no round was ever clean.
 
 **Rationale:**
 
@@ -366,6 +377,9 @@ defect") comes from a test of 2026-11-29, in which reviewers missed such a step.
 - Self-correction without an outside signal can make text worse, and assistants agree
   with false objections. Hence the decision with evidence in step 2 of the loop.
 - Rules that only grow are followed less. Hence "replace or name the case".
+- Fresh reviewers keep finding new `high` findings, and each fix adds text that invites
+  more. Fixing only `blocking` findings gives the loop an exit that does not depend on the
+  reviewers running out of findings. Hence the closing block.
 
 **Limits:**
 
@@ -377,6 +391,8 @@ defect") comes from a test of 2026-11-29, in which reviewers missed such a step.
   optimum. Small rounds follow Nielsen's advice for user tests, which were not run on
   prose.
 - The precheck covers only the six mechanical rules in section 2.
+- The closing block leaves `high` findings in the text; the user sees them in the result
+  and decides. It is an option, not a default, and whether it terminates is unmeasured.
 - Expiry: when a measured reader test (people or a calibrated tool) replaces the
   model reviewers, revisit this file.
 

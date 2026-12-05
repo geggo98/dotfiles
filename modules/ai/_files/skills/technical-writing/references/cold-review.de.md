@@ -337,7 +337,9 @@ wäre es eine nicht-kausale Bedingung).
   gescheiterte Korrektur; er steht mit dem Grund im Ergebnis.
 - **Jede dritte Runde:** Nach Runde 3, 6, 9 und so weiter, sofern diese Runde außer
   gescheiterten Korrekturen noch Funde `blocking` oder `high` hatte, die Zahlen je Runde zeigen
-  und den User fragen, ob ein weiterer Block von drei Runden folgen soll. Eine feste letzte Runde gibt es nicht; der User entscheidet. Beispiel mit erfundenen
+  und den User fragen, welcher Block als Nächstes folgen soll. Immer diese Optionen anbieten:
+  ein weiterer Block von drei Runden wie bisher; ein Abschlussblock (nächster Punkt); Stopp.
+  Eine feste letzte Runde gibt es nicht; der User entscheidet. Beispiel mit erfundenen
   Zahlen:
 
       | Runde | blocking | high | low | neu | wiederholt |
@@ -348,6 +350,13 @@ wäre es eine nicht-kausale Bedingung).
 
   Ein Fund gilt als wiederholt, falls eine frühere Runde ihn schon gemeldet hat (gleiche
   Kategorie, gleiche Stelle).
+- **Abschlussblock:** ein Block von höchstens drei Runden, in dem der Autor nur Funde `blocking`
+  behebt. Funde `high` und `low` behebt der Autor nicht; sie stehen im Ergebnis. Der Block ist
+  nach der ersten Runde ohne Fund `blocking` fertig, gescheiterte Korrekturen ausgenommen. Hat
+  seine dritte Runde noch einen, den User mit denselben Optionen erneut fragen.
+  In einem Abschlussblock zählen nur Funde `blocking` für "Fertig" und für "Jede dritte Runde".
+  Ist der Block fertig und bleiben Funde `high`, das Ergebnis zeigen und erst veröffentlichen,
+  wenn der User zustimmt; ohne User stehen sie am Anfang des Ergebnisses.
 - **Kein User erreichbar** (ein Workflow-Schritt, ein Lauf ohne Terminal): bis zu sechs Runden,
   dann stoppen. Die offenen Funde stehen am Anfang des Ergebnisses. Nichts still
   veröffentlichen, committen oder übergeben: Darüber entscheidet der Aufrufer oder der User.
@@ -368,6 +377,10 @@ aus dem früheren Abschnitt von `SKILL.md` zum Gegenlesen mit frischen Augen (vo
 2026-11-29), den diese Datei ersetzt; ihre Herkunft ist unbekannt. Die Ausnahme für einen verschwiegenen Akteur in einem Schritt einer
 Anleitung (Abschnitt 5, "Kein Mangel") stammt aus einem Test vom 2026-11-29, in dem Prüfer
 einen solchen Schritt übersahen.
+Der Abschlussblock (Abschnitt 7) stammt aus der Entscheidung des Eigentümers vom 2026-12-05.
+Ein Lauf desselben Tages zeigte den Grund: Sechs Runden mit frischen Prüfern fanden je Runde 4
+bis 8 neue Funde `high`, und die Dateien wuchsen um etwa ein Viertel, sodass keine Runde je
+sauber war.
 
 **Begründung:**
 
@@ -380,6 +393,9 @@ einen solchen Schritt übersahen.
 - Selbstkorrektur ohne äußeres Signal kann den Text verschlechtern, und Assistenten stimmen
   falschen Einwänden zu. Daher die Entscheidung mit Beleg in Schritt 2.
 - Regeln, die nur wachsen, werden schlechter befolgt. Daher "ersetzen oder den Fall nennen".
+- Frische Prüfer finden immer wieder neue Funde `high`, und jede Korrektur fügt Text hinzu, der
+  weitere Funde einlädt. Nur Funde `blocking` zu beheben gibt der Schleife einen Ausgang, der
+  nicht davon abhängt, dass den Prüfern die Funde ausgehen. Daher der Abschlussblock.
 
 **Grenzen:**
 
@@ -390,6 +406,8 @@ einen solchen Schritt übersahen.
 - Die Blockgröße drei und die Obergrenze sechs hat der Eigentümer festgelegt; sie sind kein gemessenes
   Optimum. Die kleinen Runden folgen Nielsens Rat für Nutzertests, der nicht an Prosa geprüft ist.
 - Die Vorprüfung deckt nur die sechs mechanischen Regeln aus Abschnitt 2 ab.
+- Der Abschlussblock lässt Funde `high` im Text; der User sieht sie im Ergebnis und entscheidet.
+  Er ist eine Option, kein Standard, und ob er terminiert, ist nicht gemessen.
 - Ablauf: Ersetzt ein gemessener Lesertest (Menschen oder ein kalibriertes Werkzeug) die
   Modell-Prüfer, ist diese Datei zu überprüfen.
 

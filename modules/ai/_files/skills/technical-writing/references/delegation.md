@@ -229,6 +229,9 @@ Inputs:
 - `args.short`: `true` for a text that gets one agent (cold review, section 1);
   then `ROLES` is one role named `all`, whose prompt names all three checklists.
 - `args.maxRounds`: 3 when the caller can ask the user, 6 when it cannot.
+- `args.onlyBlocking`: `true` for the closing block ([cold review](cold-review.en.md), section 7):
+  the fix step fixes only `blocking` findings, and the script stops after the first round without one.
+  The `high` findings stay in `open`; the caller lists them in the result.
 - `args.lang` (required): `de` or `en`, the language of the draft; it selects `cold-review.de.md`
   or `cold-review.en.md`. The script stops with an error at the start if it is not `en` or `de`.
 - `args.state`: the `state` of the previous result when the caller starts the next block, else omitted.
@@ -317,8 +320,9 @@ for (let round = 1; round <= MAX; round++) {
     high: found.filter(f => f.severity === "high").length, low: low.length, new: fresh,
     repeated: found.length - fresh })
   open = found.filter(f => !failed.has(key(f)))
-  if (!open.length || round === MAX) break  // clean, or the last review: never fix unreviewed
-  open.forEach(f => seen.add(key(f)))
+  const fixable = args.onlyBlocking ? open.filter(f => f.severity === "blocking") : open  // closing block
+  if (!fixable.length || round === MAX) break  // clean, or the last review: never fix unreviewed
+  fixable.forEach(f => seen.add(key(f)))
   const fix = await agent(`Load Skill(technical-writing), follow ${FILE}, section 6. Facts: ${args.facts}. ` +
     `Copy ${args.path} to a scratch file first, then fix ${args.path} and check the change as new text. ` +
     `Compare each paraphrase in the reports with the facts; each difference is writer-only-knowledge. ` +
@@ -326,7 +330,7 @@ for (let round = 1; round <= MAX; round++) {
     `Run uv run --frozen <skill dir>/scripts/prose-precheck.py --compare <copy> ${args.path} ` +
     `(<skill dir>: the directory of the skill's SKILL.md). On exit 1, restore each missing item ` +
     `or list it in dropped with the reason; on exit 2, put the error into dropped. ` +
-    `Fix these findings: ${JSON.stringify(open.map(f => ({ key: key(f), ...f })))}. ` +
+    `Fix these findings: ${JSON.stringify(fixable.map(f => ({ key: key(f), ...f })))}. ` +
     `Leave these failed items alone: ${JSON.stringify(repeated)}. Reports: ${JSON.stringify(reports)}`,
     { label: `fix-${round}`, model: "opus", schema: FIX })
   if (!fix) return result({ fixFailed: true, unreviewed: true, round })  // the file may hold unread edits
