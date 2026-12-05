@@ -11,11 +11,11 @@
       #      differ from the release tag ("beta.N") and even vary per platform,
       #      so set `assetVersion` / `assetVersionLinux` to match the actual
       #      asset filenames listed on the release page.
-      #   4. Set the affected hashes to `lib.fakeHash`, run `just build`, read
+      #   4. Set the affected hashes to `lib.fakeHash`, run `just build-host <host>`, read
       #      the "got: sha256-..." lines, paste them back.
-      version = "158.0-beta.40";
-      assetVersion = "158.0-beta.40"; # mac.arm64 / mac.x86_64 asset stamp (equals the tag since 158)
-      assetVersionLinux = "158.0-beta.40"; # lin.x86_64 asset stamp
+      version = "159.0-beta.42";
+      assetVersion = "159.0-beta.42"; # mac.arm64 / mac.x86_64 asset stamp (equals the tag since 158)
+      assetVersionLinux = "159.0-beta.42"; # lin.x86_64 asset stamp
 
       sys = pkgs.stdenv.hostPlatform.system;
 
@@ -25,7 +25,7 @@
       asset =
         if sys == "aarch64-darwin" then {
           file = "camoufox-${assetVersion}-mac.arm64.zip";
-          hash = "sha256-aIhB+JI2w5R2uAs4wT0pZUs6XHFHoEqWBQq3ME6SI+c=";
+          hash = "sha256-+DEWTRk1E5hO4vAWe5JyMYoY7Rl3C2Zfhv7xE+3acaE=";
           executable = "Camoufox.app/Contents/MacOS/camoufox";
         }
         else if sys == "x86_64-darwin" then {

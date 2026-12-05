@@ -13,8 +13,8 @@ in
       # for known-bad versions. mcp-remote < 0.1.38 has runtime
       # regressions and supply-chain risk and must not be used.
       npmVersions = {
-        mcp-remote = "0.15.2";
-        context7-mcp = "4.4.4";
+        mcp-remote = "0.16.7";
+        context7-mcp = "4.7.3";
       };
 
       # Atlassian Rovo MCP, v2 (https://mcp.atlassian.com/v2/mcp), replaces the Docker

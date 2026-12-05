@@ -14,11 +14,11 @@ SCRIPT_DIR="${0:A:h}"
 # playwright-driver version MUST equal PW_VERSION below. This pin is coupled
 # with ../../slidev/scripts/check-slide-overflow.sh — bump both (and
 # NIXPKGS_REF) in lockstep.
-PW_VERSION="1.58.2"
-# nixpkgs commit shipping playwright-driver ${PW_VERSION} (2026-04-28:
-# chromium-1208 firefox-1509 webkit-2248 ffmpeg-1011). Pinned by full rev so it
+PW_VERSION="1.64.1"
+# nixpkgs commit shipping playwright-driver ${PW_VERSION} (2026-12-05:
+# chromium-1248 firefox-1555 webkit-2370 ffmpeg-1013). Pinned by full rev so it
 # does NOT drift off the system flake registry.
-NIXPKGS_REF="github:nixos/nixpkgs/e75f25705c2934955ee5075e62530d74aca973c6"
+NIXPKGS_REF="github:nixos/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"
 
 provisioned=0
 if command -v nix >/dev/null 2>&1; then

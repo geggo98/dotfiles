@@ -68,8 +68,8 @@ exactly as `just switch` is the only supported apply path.
 INPUT CLASSIFICATION, subtler than it looks. A GitHub input's `ref` may be a branch or
 a tag, and the two need opposite treatment:
 
-    ref is a BRANCH   nixpkgs (nixos-26.05), nixpkgs-unstable (nixos-unstable),
-                      home-manager (release-26.05), darwin (nix-darwin-26.05)
+    ref is a BRANCH   nixpkgs (nixos-26.11), nixpkgs-yt-dlp (nixos-unstable),
+                      home-manager (release-26.11), darwin (nix-darwin-26.11)
                       -> mutable, `nix flake update` moves it, needs a cooldown
     ref is a TAG      yt-dlp-src (2026.07.04), brew-src (6.0.17),
                       agent-browser-src (v0.33.2)

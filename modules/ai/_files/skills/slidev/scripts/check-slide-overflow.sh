@@ -10,16 +10,16 @@ set -euo pipefail
 SCRIPT_DIR="${0:A:h}"
 
 # --- Browser provisioning (nix-pinned, with CDN fallback) -------------------
-# Playwright resolves browsers by EXACT revision (1.58.2 wants chromium-1208 /
-# firefox-1509 / webkit-2248), so the nix bundle's playwright-driver version
+# Playwright resolves browsers by EXACT revision (1.64.1 wants chromium-1248 /
+# firefox-1555 / webkit-2370), so the nix bundle's playwright-driver version
 # MUST equal PW_VERSION below. PW_VERSION is the single pin coupled across three
 # places: this var, the npm:playwright@ specifier in check-slide-overflow.ts,
 # and the deno --lock. Bump all three (and NIXPKGS_REF) in lockstep.
-PW_VERSION="1.58.2"
-# nixpkgs commit shipping playwright-driver ${PW_VERSION} (2026-04-28:
-# chromium-1208 firefox-1509 webkit-2248 ffmpeg-1011). Pinned by full rev so it
+PW_VERSION="1.64.1"
+# nixpkgs commit shipping playwright-driver ${PW_VERSION} (2026-12-05:
+# chromium-1248 firefox-1555 webkit-2370 ffmpeg-1013). Pinned by full rev so it
 # does NOT drift off the system flake registry.
-NIXPKGS_REF="github:nixos/nixpkgs/e75f25705c2934955ee5075e62530d74aca973c6"
+NIXPKGS_REF="github:nixos/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade"
 
 provisioned=0
 if command -v nix >/dev/null 2>&1; then

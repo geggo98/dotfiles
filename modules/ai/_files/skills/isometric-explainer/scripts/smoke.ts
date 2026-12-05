@@ -21,7 +21,7 @@
 //
 // Playwright version pinned in lockstep with ../../slidev/scripts/
 // check-slide-overflow.{sh,ts,lock} — bump both together.
-import { chromium } from "npm:playwright@1.58.2";
+import { chromium } from "npm:playwright@1.64.1";
 
 function die(msg: string): never {
   console.error(msg);

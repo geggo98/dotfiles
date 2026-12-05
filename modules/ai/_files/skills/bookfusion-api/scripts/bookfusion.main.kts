@@ -1,7 +1,7 @@
 #!/usr/bin/env kotlin
 @file:Repository("https://repo1.maven.org/maven2")
-@file:DependsOn("com.google.code.gson:gson:2.11.0")
-@file:DependsOn("org.yaml:snakeyaml:2.3")
+@file:DependsOn("com.google.code.gson:gson:2.15.0")
+@file:DependsOn("org.yaml:snakeyaml:2.7")
 
 /*
  * bookfusion-api skill — CLI client for the (reverse-engineered) BookFusion mobile JSON API.

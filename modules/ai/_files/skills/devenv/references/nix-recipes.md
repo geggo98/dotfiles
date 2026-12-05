@@ -125,7 +125,7 @@ off Darwin. A guard becomes necessary only when setting a real SDK, since
 # devenv.nix — only when you set an actual SDK
 { pkgs, lib, ... }:
 {
-  apple.sdk = if pkgs.stdenv.isDarwin then pkgs.apple-sdk_15 else null;
+  apple.sdk = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.apple-sdk_15 else null;
 }
 ```
 

@@ -52,7 +52,7 @@
 //   --browsers  comma list of chromium,firefox,webkit (default: all three)
 //   --jobs      pages per (engine,theme) lane, default 1 (splits the lane's slides)
 //   --max-concurrency  cap on concurrent slide measurements, default min(lanes,4)
-import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "npm:playwright@1.58.2";
+import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "npm:playwright@1.64.1";
 
 const ENGINES: Record<string, BrowserType> = { chromium, firefox, webkit };
 

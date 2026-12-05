@@ -463,7 +463,6 @@ repo = "gildas/bitbucket-cli"
 tag_prefix = "v"
 file = "modules/bitbucket-cli.nix"
 match = '^\s+version = "(?P<v>[^"]+)";'
-hold = "0.18.6 and later declare `go 1.27` in go.mod, nixpkgs-unstable ships Go 1.26.x; drop this line once `go.mod requires go >= 1.27` no longer fails the build"
 
 [[pins]]
 name = "IoskeleyMono Nerd Font"
@@ -487,6 +486,7 @@ source = "pypi"
 package = "voxscriber"
 file = "modules/voxscriber.nix"
 match = 'pname = "voxscriber";\s+version = "(?P<v>[^"]+)";'
+hold = "0.3.0 adds the dependency parakeet-mlx, which nixpkgs 26.11 does not ship (python313Packages.parakeet-mlx is missing, checked 2026-12-05); package it first, then drop this line"
 
 [[pins]]
 name = "ajv"

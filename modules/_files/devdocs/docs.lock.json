@@ -15,10 +15,10 @@
    "slug": "browser_support_tables"
   },
   "bun": {
-   "db_size": 2619648,
-   "hash": "sha256-NURbVuhm3UOOHjRNAFwhbKDfSVQtNOGISrt9R62z/4U=",
-   "mtime": 1788070436,
-   "release": "1.4.0",
+   "db_size": 8071240,
+   "hash": "sha256-yBmLuzwTCqlhrC7QMawMNZvP6ZTPRp+lfneDDS94n5g=",
+   "mtime": 1796057633,
+   "release": "1.4.5",
    "slug": "bun"
   },
   "clojure": {
@@ -29,17 +29,17 @@
    "slug": "clojure~1.11"
   },
   "css": {
-   "db_size": 15878611,
-   "hash": "sha256-SVRWt6chB8yFuH2NdfLexhpjyV7x/lI/1CCm9t3U5BU=",
-   "mtime": 1789389022,
+   "db_size": 17010923,
+   "hash": "sha256-M2OQozVWRUZbW//7ii9dC8i9kAf5xpXwn3kXv4lcaUU=",
+   "mtime": 1796328217,
    "release": "",
    "slug": "css"
   },
   "deno": {
-   "db_size": 25167850,
-   "hash": "sha256-cH3bPVhs6xWqNhlobvgvn3cyEQZ63wS0Y6lE5X4l4Wk=",
-   "mtime": 1789303852,
-   "release": "2.9.6",
+   "db_size": 24967785,
+   "hash": "sha256-HGJqLh+qkzuJbTYGBYHtb5x3z29QheuvVXqFP2GiES0=",
+   "mtime": 1796057609,
+   "release": "2.9.8",
    "slug": "deno~2"
   },
   "docker": {
@@ -50,9 +50,9 @@
    "slug": "docker"
   },
   "dom": {
-   "db_size": 65693540,
-   "hash": "sha256-LtcO+qjggV1BpNeLcv0BQCqWKlzJB405ArcPRMT0bG8=",
-   "mtime": 1789388430,
+   "db_size": 66802620,
+   "hash": "sha256-RxzofTdC5KjIjp8FUbVlod9vMU8F/mhZv7mg0hoR1Vs=",
+   "mtime": 1796328388,
    "release": "",
    "slug": "dom"
   },
@@ -71,17 +71,17 @@
    "slug": "fish~4.9"
   },
   "git": {
-   "db_size": 6243606,
-   "hash": "sha256-qXh0HqMMMTjKAaMx3/6u5G/7+8lPhr/16BVA2wdDumQ=",
-   "mtime": 1786797905,
-   "release": "2.55.0",
+   "db_size": 6334850,
+   "hash": "sha256-2vwQWmEAl8iIMX/ydGZH36GJn/xsOjDBpDQ88lv+h70=",
+   "mtime": 1795053758,
+   "release": "2.56.1",
    "slug": "git"
   },
   "go": {
-   "db_size": 4973652,
-   "hash": "sha256-+utlxxWz8Q+W6fo1/2l6LxFj7Lv47Vjd3qe9dCarE8s=",
-   "mtime": 1787318362,
-   "release": "1.27.0",
+   "db_size": 4974518,
+   "hash": "sha256-hDsm3yoVBYBK2XtrVmKnWaj7eqsgFXv1wCXwhcL0D3U=",
+   "mtime": 1796330410,
+   "release": "1.27.4",
    "slug": "go"
   },
   "groovy": {
@@ -99,23 +99,23 @@
    "slug": "hammerspoon"
   },
   "html": {
-   "db_size": 5529381,
-   "hash": "sha256-0ZY0u06FZmB/J+D2Fvhidd0QMcs2M93m03gApwF29oI=",
-   "mtime": 1779812338,
+   "db_size": 5500866,
+   "hash": "sha256-dApDlOA9MCadSSuZiVCmU2CSv5GYBAtHl3Dn0K8Kmhw=",
+   "mtime": 1796058912,
    "release": "",
    "slug": "html"
   },
   "http": {
-   "db_size": 7047986,
-   "hash": "sha256-g/GjHVbwjXsKhuiKCIANKdrlgQWrEe73gfDhwz9xy3g=",
-   "mtime": 1782060535,
+   "db_size": 7015822,
+   "hash": "sha256-bpkohpp+fHRB3bYAjeOd0/hlyjzsHoLNWChYGQgChGs=",
+   "mtime": 1796058494,
    "release": "",
    "slug": "http"
   },
   "javascript": {
-   "db_size": 12370828,
-   "hash": "sha256-/uH8RkNdYSXA01hiNP915IaS//qzUDaYEFAwrX3HPag=",
-   "mtime": 1789388556,
+   "db_size": 12566490,
+   "hash": "sha256-c8U2LRGSWOcaKToCQN8I4PqzrDxly3w3cM6U7nnooJk=",
+   "mtime": 1796327899,
    "release": "",
    "slug": "javascript"
   },
@@ -127,24 +127,24 @@
    "slug": "jq"
   },
   "kotlin": {
-   "db_size": 81586953,
-   "hash": "sha256-A9KaFXdRk9JFdPwSoFIDm+d4oAnGv976nZadpM9gI8o=",
-   "mtime": 1789307258,
-   "release": "2.4.20",
+   "db_size": 80304819,
+   "hash": "sha256-TzYm1B41600kfCh2mIqOHQ2CXms8UEfDCAZZU5AVAL0=",
+   "mtime": 1796057945,
+   "release": "2.4.21",
    "slug": "kotlin~2"
   },
   "kubectl": {
    "db_size": 339453,
-   "hash": "sha256-O+NM899j2mfE0xWiNiT7JDy8A41qz3z9MkY3eM/2YsM=",
-   "mtime": 1786796047,
-   "release": "1.36.3",
+   "hash": "sha256-TrPy252bJvjk1P3gkBEZC4OGTXNl0g3Rk60oaYjhb7k=",
+   "mtime": 1795953391,
+   "release": "1.37.3",
    "slug": "kubectl"
   },
   "kubernetes": {
-   "db_size": 1302728,
-   "hash": "sha256-tSTG73GJgVUCGuT4eWJHeDz8Im1dpDFrJYPBHIsKuf0=",
-   "mtime": 1786796086,
-   "release": "1.36.3",
+   "db_size": 1404381,
+   "hash": "sha256-HomLHo9A4WiYTi7iGgu2gCJEkFdd56h0nJUbkiKI4jU=",
+   "mtime": 1795953388,
+   "release": "1.37.3",
    "slug": "kubernetes"
   },
   "man": {
@@ -155,10 +155,10 @@
    "slug": "man"
   },
   "nix": {
-   "db_size": 364680,
-   "hash": "sha256-zcEAtWcno9QnF7gwKiak/MfhGbJUD/sVHut4Lb7lUys=",
-   "mtime": 1662466530,
-   "release": "2.11.0",
+   "db_size": 901788,
+   "hash": "sha256-IcVHm6uPStCL+oOGt/70C6cXMFYaylp/+vasqn8DbpI=",
+   "mtime": 1796330232,
+   "release": "2.34.9",
    "slug": "nix"
   },
   "node": {
@@ -176,100 +176,100 @@
    "slug": "openjdk~25"
   },
   "playwright": {
-   "db_size": 3805652,
-   "hash": "sha256-yWoNaLJ5eP9Bk5wR5kBTs3lh1yeF/dDsaN9rXFw3rYY=",
-   "mtime": 1789304484,
-   "release": "1.63.0",
+   "db_size": 3919572,
+   "hash": "sha256-gnxeUfW3TB03MGoRtfyrtw1ZpHhOWTn0ekn++FPrC7Y=",
+   "mtime": 1795959737,
+   "release": "1.65.1",
    "slug": "playwright"
   },
   "postgresql": {
-   "db_size": 8601364,
-   "hash": "sha256-UKRDQkMEaVaxSNhLGCtdi+mKzy2su3t0rW0bBVPwerU=",
-   "mtime": 1789393426,
-   "release": "18.6",
-   "slug": "postgresql~18"
+   "db_size": 8913600,
+   "hash": "sha256-iXFFzE5hJC9eUzmezPWrkGstLrV62WKEoxZkTUUv3i8=",
+   "mtime": 1795169683,
+   "release": "19.0",
+   "slug": "postgresql~19"
   },
   "python": {
-   "db_size": 20817803,
-   "hash": "sha256-LIY0P3qtEeiJSUvKPB+A/qelrTRpLJPqWApIF2oMY1M=",
-   "mtime": 1788075102,
-   "release": "3.14.7",
-   "slug": "python~3.14"
+   "db_size": 22169218,
+   "hash": "sha256-2+42q5n4kesGqy2liGZTqqjA/Rbh1MhLq+yvshDFOGw=",
+   "mtime": 1791835216,
+   "release": "3.15.0",
+   "slug": "python~3.15"
   },
   "react": {
-   "db_size": 8928641,
-   "hash": "sha256-/jrHK3bBwXdZRl28DM1luTz1/bP7H7T2ZegO7F2WGLQ=",
-   "mtime": 1760541508,
-   "release": "19.2",
+   "db_size": 8981282,
+   "hash": "sha256-AQ+74LYgqG3kOFX0N+E77Ie1y3hyFKZS3mlgkLmU5cw=",
+   "mtime": 1795054349,
+   "release": "19.3",
    "slug": "react"
   },
   "redis": {
-   "db_size": 1922342,
-   "hash": "sha256-3IGlrpsbo550DVwZuRApDPGJ5hv3ZfSbHoNjvSGmeYQ=",
-   "mtime": 1681332415,
-   "release": "7.0.10",
+   "db_size": 8087908,
+   "hash": "sha256-m6izXkBm72v4n5/2y80ABqjGzTmyYcJtLSI47yOcx38=",
+   "mtime": 1796328486,
+   "release": "8.12.0",
    "slug": "redis"
   },
   "rust": {
-   "db_size": 70119547,
-   "hash": "sha256-O+IYOeOzxQH/Cl3fKPpXTn1EfN9rbUSKRyu9GlgonjQ=",
-   "mtime": 1788067804,
-   "release": "1.98.0",
+   "db_size": 71028579,
+   "hash": "sha256-rVKVcPxwSSqdcVptdsTXbRC5QEi0u1mZc7zWh/uJ79Y=",
+   "mtime": 1795952440,
+   "release": "1.100.1",
    "slug": "rust"
   },
   "scala": {
-   "db_size": 4654456,
-   "hash": "sha256-/a3KczHeKJxI/5WxqftaaSdk4pOop0wUSGwktGqXW94=",
-   "mtime": 1789312019,
-   "release": "3.8.4",
+   "db_size": 4797684,
+   "hash": "sha256-qESwBHKkmv95N4yxdKredlQYiSqgDMCPPFvC0kuHQ/0=",
+   "mtime": 1795057057,
+   "release": "3.10.1",
    "slug": "scala~3"
   },
   "spring_boot": {
-   "db_size": 3425508,
-   "hash": "sha256-7Xzvf1vuvbuUjHI1ZT9CO4IAg2rYuoph/XiWOXnsYls=",
-   "mtime": 1693728240,
-   "release": "3.1.3",
+   "db_size": 5795975,
+   "hash": "sha256-vyi/kjoCYCp6O/A2ZrGj+E1WP1HO4pEJKycn1OUUKFw=",
+   "mtime": 1796332248,
+   "release": "4.2.0",
    "slug": "spring_boot"
   },
   "sqlite": {
-   "db_size": 16360463,
-   "hash": "sha256-5UYmu1VO2/YkrbhfEj6/Z9hJlKEpcEhWmugsiehSxPw=",
-   "mtime": 1776193128,
-   "release": "3.53.0",
+   "db_size": 16104928,
+   "hash": "sha256-BkEjSG9oeIgM04SFDanD/tW1nVTTGPwQQ7LEcRu4i58=",
+   "mtime": 1791835427,
+   "release": "3.54.0",
    "slug": "sqlite"
   },
   "svg": {
-   "db_size": 2786506,
-   "hash": "sha256-3RHBxbWV8toGO4QtRkk1qWErVxrDCsIDfoqERvN4r/o=",
-   "mtime": 1757951824,
+   "db_size": 3247796,
+   "hash": "sha256-VVWI/hTXEscQ2dOEcCRWiclvJPe59tzSfFNwHQt/bJw=",
+   "mtime": 1796058601,
    "release": "",
    "slug": "svg"
   },
   "terraform": {
-   "db_size": 82510148,
-   "hash": "sha256-t02wxEOKVpPnV0mzGCoOikyXhRzLz6iutaciUM7K7r4=",
-   "mtime": 1786795186,
-   "release": "1.15.8",
+   "db_size": 71409914,
+   "hash": "sha256-bW2NwtEBpTIu+DxuFNvYlE2TvzzP37thbhGvwx0COPU=",
+   "mtime": 1795953285,
+   "release": "1.17.2",
    "slug": "terraform"
   },
   "typescript": {
-   "db_size": 2011449,
-   "hash": "sha256-nexgpoUI5FsdLce9x2qeQV/gtWOb9BLj1WLxF1YeM6I=",
-   "mtime": 1776883901,
-   "release": "6.0.3",
+   "db_size": 1947534,
+   "hash": "sha256-HMw4C0P3wR65qUU4UWOr2hN2x8CCkGdUM9Xkuoa4zsk=",
+   "mtime": 1791567288,
+   "release": "7.0.2",
    "slug": "typescript"
   },
   "vue": {
-   "db_size": 1529280,
-   "hash": "sha256-+0QBQdS45DVp23TQmtrhVFypmmzTF9hh5ELnR0HORu4=",
-   "mtime": 1786781078,
-   "release": "3.5.41",
+   "db_size": 1460157,
+   "hash": "sha256-ElPj9cXe9nILsAA/q9GoTSNlI9bsJfKAX6/CSpz/cAY=",
+   "mtime": 1796057585,
+   "release": "3.5.46",
    "slug": "vue~3"
   },
   "web_extensions": {
-   "db_size": 10416340,
-   "hash": "sha256-CXRAgArZIOhlOBUXK9I65aSFqOOKmLZaBaKoIM+31U8=",
-   "mtime": 1682341648,
+   "db_size": 11355885,
+   "hash": "sha256-JuPj+GtuJM6vvGyStsOLvtcDSxiA7GV15//ORxS1jaI=",
+   "mtime": 1796058849,
    "release": "",
    "slug": "web_extensions"
   },
@@ -281,7 +281,7 @@
    "slug": "zsh"
   }
  },
- "generated": "2026-09-18T20:40:47+0200",
+ "generated": "2026-12-05T13:27:05+0100",
  "manifest_url": "https://devdocs.io/docs.json",
  "schema": 2,
  "sources": {
@@ -320,15 +320,15 @@
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "commons-codec",
-   "hash": "sha256-528dBBr3HGU6X8zhYjD9l85ghH0JT5CIi33n0VEJohQ=",
+   "hash": "sha256-l6Q0CFg1w8AUJ0kJjCW8ChrP3FmuVpySh6tw/91uR0k=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:17+0200",
-   "sha1": "93b31c953274d6f28e234608b8a243be05394a73",
+   "resolvedAt": "2026-12-05T13:26:35+0100",
+   "sha1": "90bd1ed60109300a4e5df8583894247931a69c74",
    "slug": "commons-codec",
-   "url": "https://repo1.maven.org/maven2/commons-codec/commons-codec/1.22.1/commons-codec-1.22.1-javadoc.jar",
-   "version": "1.22.1"
+   "url": "https://repo1.maven.org/maven2/commons-codec/commons-codec/1.23.0/commons-codec-1.23.0-javadoc.jar",
+   "version": "1.23.0"
   },
   "commons-collections4": {
    "artifactId": "commons-collections4",
@@ -455,30 +455,30 @@
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.apache.commons",
-   "hash": "sha256-jr57RDWm/LRvMQ9y6R7EZUKDU3noZegWZfcUt4cBoiI=",
+   "hash": "sha256-9Lok4F+kPzX7TULu3L/DiOkhKqr6Gch3u/sP3gDbXZw=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:24+0200",
-   "sha1": "4cfc5872ab509676aed4a8827a519c1fe13c9f95",
+   "resolvedAt": "2026-12-05T13:26:35+0100",
+   "sha1": "b6e7aaed91de2d4d01f090a4b4839a458ca1e507",
    "slug": "commons-jexl3",
-   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-jexl3/3.7.0/commons-jexl3-3.7.0-javadoc.jar",
-   "version": "3.7.0"
+   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-jexl3/3.7.1/commons-jexl3-3.7.1-javadoc.jar",
+   "version": "3.7.1"
   },
   "commons-lang3": {
    "artifactId": "commons-lang3",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.apache.commons",
-   "hash": "sha256-weTRJQOG2UcTdqgMeligoX800F8Hn1vZl9OvREqtK8s=",
+   "hash": "sha256-6LIjomojTSzIl1tPO5XeKvMgscBBmda970IE7SXWwfk=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:25+0200",
-   "sha1": "6da66ebc70672ad16b8f39648aa5618f706b2cef",
+   "resolvedAt": "2026-12-05T13:26:37+0100",
+   "sha1": "614b063fec1c0bbe89376555019c7782c4ea4ebd",
    "slug": "commons-lang3",
-   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0-javadoc.jar",
-   "version": "3.20.0"
+   "url": "https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.22.0/commons-lang3-3.22.0-javadoc.jar",
+   "version": "3.22.0"
   },
   "commons-net": {
    "artifactId": "commons-net",
@@ -556,93 +556,93 @@
    "version": "2.10.0"
   },
   "gradle": {
-   "hash": "sha256-W+31OnfWJCGkTgER5baCVhD/OeFUFfYE5MJoMGUsqSQ=",
+   "hash": "sha256-OOT/qO9B2wW+9BPOtr2Mla0AiwO+qG3OVxZuJzDjzLQ=",
    "hashMode": "flat",
    "kind": "javadocUrl",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:35:00+0200",
+   "resolvedAt": "2026-12-05T13:26:38+0100",
    "slug": "gradle",
-   "subdir": "gradle-9.7.1/docs/javadoc",
+   "subdir": "gradle-9.9.3/docs/javadoc",
    "subdirTemplate": "gradle-@version@/docs/javadoc",
-   "upstreamSha256": "5bedf53a77d62421a44e0111e5b6825610ff39e15415f604e4c26830652ca924",
-   "url": "https://services.gradle.org/distributions/gradle-9.7.1-docs.zip",
+   "upstreamSha256": "38e4ffa8ef41db05bef413ceb6bd8c95ad008b03bea86dce57166e2730e3ccb4",
+   "url": "https://services.gradle.org/distributions/gradle-9.9.3-docs.zip",
    "urlTemplate": "https://services.gradle.org/distributions/gradle-@version@-docs.zip",
-   "version": "9.7.1"
+   "version": "9.9.3"
   },
   "groovy-api": {
    "artifactId": "groovy",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.apache.groovy",
-   "hash": "sha256-y2kOr8kZ/Is+fXnbtn90fs/DfTpD505o4IrgW2FlQWA=",
+   "hash": "sha256-OMRd4Z/6ty2KCnNUFpDBJjvrscAbT0ue6G05wmICx+o=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:32+0200",
-   "sha1": "0c8c67613e721205e801243a28ac2830c3d25a23",
+   "resolvedAt": "2026-12-05T13:26:48+0100",
+   "sha1": "14ad07880f3705b7a72480c1b4b3bddb32a8168d",
    "slug": "groovy-api",
-   "url": "https://repo1.maven.org/maven2/org/apache/groovy/groovy/5.1.2/groovy-5.1.2-javadoc.jar",
-   "version": "5.1.2"
+   "url": "https://repo1.maven.org/maven2/org/apache/groovy/groovy/5.1.4/groovy-5.1.4-javadoc.jar",
+   "version": "5.1.4"
   },
   "junit-jupiter-api": {
    "artifactId": "junit-jupiter-api",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.junit.jupiter",
-   "hash": "sha256-JisprDl6QRGBUuLloSW0fOkTPBAxeGcTrrkDkY59qK4=",
+   "hash": "sha256-UpzMUliv4uhub8BGazLfAnApMuL3u+KKQycUd5A6dRk=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "EPL-2.0",
-   "resolvedAt": "2026-09-18T19:34:33+0200",
-   "sha1": "991ce811aaef70dc11eebdbe903e67ff7fa26fb9",
+   "resolvedAt": "2026-12-05T13:26:50+0100",
+   "sha1": "f04cf9b987b87799ebf558b298800a1b81109849",
    "slug": "junit-jupiter-api",
-   "url": "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/5.14.4/junit-jupiter-api-5.14.4-javadoc.jar",
-   "version": "5.14.4"
+   "url": "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/5.14.5/junit-jupiter-api-5.14.5-javadoc.jar",
+   "version": "5.14.5"
   },
   "junit-jupiter-params": {
    "artifactId": "junit-jupiter-params",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.junit.jupiter",
-   "hash": "sha256-D9FltwrFgMeQsh3MwnzQX4+4Ukfm4j/x58C0PJEpsYw=",
+   "hash": "sha256-w98Kq20FN0rPnETB92eG4t92w5wzhVL8NVv6KD7ztpo=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "EPL-2.0",
-   "resolvedAt": "2026-09-18T19:34:34+0200",
-   "sha1": "1237dc390316b3f7b97a6f77951f89c955b725b9",
+   "resolvedAt": "2026-12-05T13:26:51+0100",
+   "sha1": "fa538e83de72ca76996c545195ebd7fe3ba9550b",
    "slug": "junit-jupiter-params",
-   "url": "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/5.14.4/junit-jupiter-params-5.14.4-javadoc.jar",
-   "version": "5.14.4"
+   "url": "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/5.14.5/junit-jupiter-params-5.14.5-javadoc.jar",
+   "version": "5.14.5"
   },
   "junit-platform-launcher": {
    "artifactId": "junit-platform-launcher",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.junit.platform",
-   "hash": "sha256-Z9b1tBqtbjuuIxm6cGjRZcVBvtFsIYwHeZxXp5EmOHE=",
+   "hash": "sha256-2lzpk+GA7FGBQLXNAZQgRmETtOLN65YhQvyjz0GtaNQ=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "EPL-2.0",
-   "resolvedAt": "2026-09-18T19:34:34+0200",
-   "sha1": "7871549061c29746e900ad129bbfbc1f78edc460",
+   "resolvedAt": "2026-12-05T13:26:51+0100",
+   "sha1": "ed0bfcd63c0e740eab58a8c01be03d05fecbe0d3",
    "slug": "junit-platform-launcher",
-   "url": "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-launcher/1.14.4/junit-platform-launcher-1.14.4-javadoc.jar",
-   "version": "1.14.4"
+   "url": "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-launcher/1.14.5/junit-platform-launcher-1.14.5-javadoc.jar",
+   "version": "1.14.5"
   },
   "junit-platform-suite-api": {
    "artifactId": "junit-platform-suite-api",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.junit.platform",
-   "hash": "sha256-JU5r+75sB8ehGyAGTKXL0HGnGW9Z/F+uF5imAkATkeQ=",
+   "hash": "sha256-JtEMCPmDEYEXCnVLHeZkbl17J+c/IxNGYuPLYG9HaA0=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "EPL-2.0",
-   "resolvedAt": "2026-09-18T19:34:35+0200",
-   "sha1": "ade87939021079e3d77294be0fa201f4194b5f73",
+   "resolvedAt": "2026-12-05T13:26:52+0100",
+   "sha1": "a87586bf3780616a1e723e254565d097aaba0fc5",
    "slug": "junit-platform-suite-api",
-   "url": "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite-api/1.14.4/junit-platform-suite-api-1.14.4-javadoc.jar",
-   "version": "1.14.4"
+   "url": "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite-api/1.14.5/junit-platform-suite-api-1.14.5-javadoc.jar",
+   "version": "1.14.5"
   },
   "spring-boot-api": {
    "artifactId": "spring-boot-docs",
@@ -664,75 +664,75 @@
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.data",
-   "hash": "sha256-hPQtbNJDpo+Zw4uuxheTXRR/eOkYVU7A0UKG345pcL4=",
+   "hash": "sha256-SQ3RuAC6i5EPnT2fiXZNNIQuoF/kN54FVr+NDfpNLM8=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:39+0200",
-   "sha1": "757a74d4cfa39149f5101f9c5bf53bd23ceebf6d",
+   "resolvedAt": "2026-12-05T13:26:52+0100",
+   "sha1": "09d8171b11ae924cfd4a3c8e6ac337b867722e20",
    "slug": "spring-data-commons",
-   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-commons/4.1.1/spring-data-commons-4.1.1-javadoc.jar",
-   "version": "4.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-commons/4.2.0/spring-data-commons-4.2.0-javadoc.jar",
+   "version": "4.2.0"
   },
   "spring-data-jdbc": {
    "artifactId": "spring-data-jdbc",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.data",
-   "hash": "sha256-mnmFRstIaG6DY4y6tI+B8qGAbo9sCr7McFn06TqNXOk=",
+   "hash": "sha256-ItvapTjOSDwQZxeD5XtLAoG/yt9F57h/1a8Z0a8E4YA=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:39+0200",
-   "sha1": "2e8c0b34fb4ed23b1e8359a50c5e0b872df7fac0",
+   "resolvedAt": "2026-12-05T13:26:53+0100",
+   "sha1": "f9a357a0ed0f16d092417dbd24dc1cdd86903dce",
    "slug": "spring-data-jdbc",
-   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-jdbc/4.1.1/spring-data-jdbc-4.1.1-javadoc.jar",
-   "version": "4.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-jdbc/4.2.0/spring-data-jdbc-4.2.0-javadoc.jar",
+   "version": "4.2.0"
   },
   "spring-data-jpa": {
    "artifactId": "spring-data-jpa",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.data",
-   "hash": "sha256-1x6BG97CD5Z6lp3l+Z0B0JD0O+ZSRZ2b+1sOY4Qtf+0=",
+   "hash": "sha256-6y4Ix8zoH0MlPuMvi/EP3p5tQTYTU1c0Uc4Ter7CFs4=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:40+0200",
-   "sha1": "0060590d8304916e92a440351d9825f86a7750b0",
+   "resolvedAt": "2026-12-05T13:26:54+0100",
+   "sha1": "71e87af1b3f722b0d5a1047f5e276f39cbda99a0",
    "slug": "spring-data-jpa",
-   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-jpa/4.1.1/spring-data-jpa-4.1.1-javadoc.jar",
-   "version": "4.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-jpa/4.2.0/spring-data-jpa-4.2.0-javadoc.jar",
+   "version": "4.2.0"
   },
   "spring-data-mongodb": {
    "artifactId": "spring-data-mongodb",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.data",
-   "hash": "sha256-hgTY7AlRyW9VtN7UpCAGh32XKHeOKr9/i4GNdYOmtA0=",
+   "hash": "sha256-YlHq0uYQ83oIzCFb9reQ00K4LfMzlE7k/+cku3If/q8=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:41+0200",
-   "sha1": "4d417b52af9b3b767b32cb4d21180c18f7766845",
+   "resolvedAt": "2026-12-05T13:26:54+0100",
+   "sha1": "c0581070cf9a1069e24b8a4dc5b30978a978d66b",
    "slug": "spring-data-mongodb",
-   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-mongodb/5.1.1/spring-data-mongodb-5.1.1-javadoc.jar",
-   "version": "5.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-mongodb/5.2.0/spring-data-mongodb-5.2.0-javadoc.jar",
+   "version": "5.2.0"
   },
   "spring-data-redis": {
    "artifactId": "spring-data-redis",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.data",
-   "hash": "sha256-1BIuXw6u6stFKUVnlYUgb0XYrXLPUEQckMndH7k4vHA=",
+   "hash": "sha256-g6KmuDdTSMrqCYUJEvEVBjzx9P2w+oUFltajoVO00y0=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:42+0200",
-   "sha1": "aa91ec80815f664d80fa094bebfa8ca3641abc32",
+   "resolvedAt": "2026-12-05T13:26:56+0100",
+   "sha1": "9240cc5193de747e1ca20364949e5a0084210e14",
    "slug": "spring-data-redis",
-   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-redis/4.1.1/spring-data-redis-4.1.1-javadoc.jar",
-   "version": "4.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/data/spring-data-redis/4.2.0/spring-data-redis-4.2.0-javadoc.jar",
+   "version": "4.2.0"
   },
   "spring-framework-api": {
    "artifactId": "framework-api",
@@ -754,88 +754,88 @@
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.security",
-   "hash": "sha256-F/icyauXdoXyyxVFjtctG+4+bF+gdShov8rM5xkPsO8=",
+   "hash": "sha256-Gqny2yKr3R10bLPWq9mCLgA5tCaWJfsYi8uwmdSovmY=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:47+0200",
-   "sha1": "77416e5964a869e614775849052d250d12aacebe",
+   "resolvedAt": "2026-12-05T13:26:57+0100",
+   "sha1": "23745fd72c3eca29654f49dbc2d447c1bca581bf",
    "slug": "spring-security-config",
-   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-config/7.1.1/spring-security-config-7.1.1-javadoc.jar",
-   "version": "7.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-config/7.2.0/spring-security-config-7.2.0-javadoc.jar",
+   "version": "7.2.0"
   },
   "spring-security-core": {
    "artifactId": "spring-security-core",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.security",
-   "hash": "sha256-AFMed7JqUrUDXI2+mfBBfoM56b0x4e1G+dac7JX9Y1U=",
+   "hash": "sha256-kM5S+EAA7aMfQgvgvaR3vFZ7vP3GP/uKfcAjwvuHE3k=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:48+0200",
-   "sha1": "a0cc91847e6a2e61f35cc97b29ce4059fc946a4b",
+   "resolvedAt": "2026-12-05T13:26:58+0100",
+   "sha1": "3e9702396224ae09b7f2eb05d9d2f44c93f1f997",
    "slug": "spring-security-core",
-   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-core/7.1.1/spring-security-core-7.1.1-javadoc.jar",
-   "version": "7.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-core/7.2.0/spring-security-core-7.2.0-javadoc.jar",
+   "version": "7.2.0"
   },
   "spring-security-oauth2-client": {
    "artifactId": "spring-security-oauth2-client",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.security",
-   "hash": "sha256-eKJaL17/XUdIhOkSvZoVWnNC180e5alE4deM5V7VSuo=",
+   "hash": "sha256-wWWc2+Pp/hQ/KObymFI2fT4iG6BYm1TmaeYLFdOcFAQ=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:49+0200",
-   "sha1": "98eda53e69a56d22995867a44345aeeb8079f051",
+   "resolvedAt": "2026-12-05T13:26:59+0100",
+   "sha1": "a4077d01bcd45bb0300aa7d2eca708267373d631",
    "slug": "spring-security-oauth2-client",
-   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-oauth2-client/7.1.1/spring-security-oauth2-client-7.1.1-javadoc.jar",
-   "version": "7.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-oauth2-client/7.2.0/spring-security-oauth2-client-7.2.0-javadoc.jar",
+   "version": "7.2.0"
   },
   "spring-security-test": {
    "artifactId": "spring-security-test",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.security",
-   "hash": "sha256-EmSe4qHe1fBLlgiDtkZW6D5yHdpyYjG3AsGSTbW3xWk=",
+   "hash": "sha256-82LPLuWZ4pGq2gBarv5TAjsAAuIITXqXoHx69v4so4I=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:50+0200",
-   "sha1": "1b709d1a044e87cd7c24e5f640a5b44e45d8c609",
+   "resolvedAt": "2026-12-05T13:27:00+0100",
+   "sha1": "923bb591d5ce8531dcb7040de7cd1fa906d95b87",
    "slug": "spring-security-test",
-   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-test/7.1.1/spring-security-test-7.1.1-javadoc.jar",
-   "version": "7.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-test/7.2.0/spring-security-test-7.2.0-javadoc.jar",
+   "version": "7.2.0"
   },
   "spring-security-web": {
    "artifactId": "spring-security-web",
    "classifier": "javadoc",
    "extension": "jar",
    "groupId": "org.springframework.security",
-   "hash": "sha256-uZ7ON2PrFvXQ1XdRWDdvnzOrR2cVPSbGl9DMc+dWFA4=",
+   "hash": "sha256-kJS56osybPEnGTZYCbHBQVTRh15A86TeZS7lokcKdgE=",
    "hashMode": "flat",
    "kind": "mavenJavadoc",
    "license": "Apache-2.0",
-   "resolvedAt": "2026-09-18T19:34:51+0200",
-   "sha1": "32f122d86aaa06d6cd09b6e7006aae2c4fc12e05",
+   "resolvedAt": "2026-12-05T13:27:01+0100",
+   "sha1": "178d19d48d28fcc2a947fb8b9e96400bceef2289",
    "slug": "spring-security-web",
-   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-web/7.1.1/spring-security-web-7.1.1-javadoc.jar",
-   "version": "7.1.1"
+   "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-web/7.2.0/spring-security-web-7.2.0-javadoc.jar",
+   "version": "7.2.0"
   },
   "valkey-commands": {
-   "commit": "a77986fbc98df006a5d113323a1c908fef7bc4d4",
-   "commitDate": "2026-09-11T15:59:50Z",
-   "hash": "sha256-9Le/8UYNviK1QBYGC+jErHHeH/o61ajNduMit17udxo=",
+   "commit": "91ec650a281ca112f6272eba546ce1feb9422c49",
+   "commitDate": "2026-12-04T07:24:04Z",
+   "hash": "sha256-Bn4ow6mUrW/z8MreQbddVTRSJIgEtNPop0BynzY02F8=",
    "hashMode": "recursive",
    "kind": "redisCommands",
    "license": "CC-BY-SA-4.0",
    "ref": "main",
    "repo": "valkey-io/valkey-doc",
-   "resolvedAt": "2026-09-18T19:35:11+0200",
+   "resolvedAt": "2026-12-05T13:27:02+0100",
    "slug": "valkey-commands",
-   "url": "https://github.com/valkey-io/valkey-doc/archive/a77986fbc98df006a5d113323a1c908fef7bc4d4.tar.gz"
+   "url": "https://github.com/valkey-io/valkey-doc/archive/91ec650a281ca112f6272eba546ce1feb9422c49.tar.gz"
   }
  }
 }
