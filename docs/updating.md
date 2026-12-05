@@ -129,6 +129,11 @@ C. Ask the owner whether a release switch is due. If so, the owner names the rel
    owner's approval (`AGENTS.md`, rule 5); the owner names the target branch. Ask the owner to
    run `just switch`, and whether to deploy the NixOS host (`just nixos-deploy <host>`, host in
    `AGENTS.md`, "Hosts"); every move of `nixpkgs`, `sops-nix` or `disko` reaches that host.
+   Two messages of `just switch` are known: a cask added in the last weeks is "unavailable"
+   while the local Homebrew cask API cache is older (`brew update` refreshes it; its closing
+   message "update-report should not be called directly!" is expected), and `vscodeProfiles`
+   refuses while extension directories wait in `~/.vscode/extensions/.obsolete` (start VS
+   Code once). In both cases the owner runs `just switch` again.
 
 ### After the run
 
@@ -372,6 +377,7 @@ Fixes the switch to 26.11 needed; step 6 (and step 2 when `nvf` moves) tests the
 |---|---|---|
 | `modules/voxscriber.nix:68-78` (`makeWrapperArgs`) | A single `"--prefix PATH : ..."` string fails with "makeWrapper doesn't understand the arg" | One list element per word; this form also works on older releases, so it stays |
 | `modules/camoufox.nix` (`fetchzip` hashes) | For the Camoufox zip, the hash from `nix store prefetch-file --unpack` did not match (cause not investigated; for IoskeleyMono 2.2.0 the two hashes are equal, so this is no general rule) | Take the hash from the "got:" line of the failed build; part of the Camoufox bump |
+| Five evaluation warnings | nvf `homeManagerModules`; fzf and atuin both bound Ctrl-R; `programs.claude-code.plugins` as a list; `stdenv.isDarwin`; `awscli` v1 (nixpkgs 27.05 removes it) | `homeModules`; atuin owns Ctrl-R (fzf's history widget off); plugins as an attribute set; `stdenv.hostPlatform.isDarwin` (also in the devenv skill example); `awscli2` |
 | `modules/neovim.nix:294-303` (`nvfAvante`), used at `:380` | The cargo setup hook of 26.11 exports `AWS_LC_SYS_USE_SYSTEM=1` unless `dontCargoUseSystemLibs` is set; nvf's `avante-nvim-lib` has no `aws-lc`, so the build fails with "AWS_LC_SYS_USE_SYSTEM=1 requires a system-installed AWS-LC" | Override nvf's package with `dontCargoUseSystemLibs = true` |
 
 Test the nvf override: delete `nvfAvante` and its use at `:380`, and build. If the build passes,
@@ -428,8 +434,9 @@ it has one. A newer model alone is no reason to change an ID; report it.
 
 ## Last run
 
-Branch of the run of 2026-12-05: none; its changes are uncommitted on `main` (ask the owner
-before continuing it). One row per item: an input group, a pin, a lock
+Branch of the run of 2026-12-05: committed on `main` as `893484d`, `dd9e54b`, `bdd22a6`,
+`5426812`, `ebfca6a`; not pushed (the owner decides; the commit author is the repo-local git
+identity `github-actions[bot]`, an open question for the owner). One row per item: an input group, a pin, a lock
 group, a workaround, a check or a dated condition. Results, one per row: `bumped`,
 `bumped (not run: reason)` (the changed code was not executed), `already newest`,
 `eligible from <date>`, `waiting for the bar (reason)`, `not bumped (reason)`,
@@ -472,4 +479,9 @@ group, a workaround, a check or a dated condition. Results, one per row: `bumped
 | 8 | `just build-host` for both Macs, `just nixos-eval` | passed | 2026-12-05 |
 | 8 | `just check`, `just ai-check` | passed. Under load next to other builds, `just check` failed five `errlog-check` tests: the timing test `test_statistics_are_plausible` (lower bound for the CPU time) and four whose names were not recorded; the owner adds the names at the next occurrence or code review. `just errlog-check` alone passed | 2026-12-05 |
 | 8 | `just audit`: `darwin`, `home-manager` | waiting for the bar (branch-off rule): `TOO NEW` at 4.4 and 4.9 days; `home-manager` clears the 5-day bar on 2026-12-05 at 16:16 UTC, `darwin` on 2026-12-06 at 02:31 UTC | 2026-12-05 |
-| 8 | NixOS host `os` field | waiting for the owner | 2026-12-05 |
+| 6 | Five 26.11 evaluation warnings | fixed (section "Known 26.11 breakages") | 2026-12-05 |
+| 9 | `just switch`, personal Mac | passed on the second attempt, after `brew update` refreshed the cask cache for `rex-app`; `vscodeProfiles` waited once for VS Code to clear its queue | 2026-12-05 |
+| 9 | `just switch`, work Mac | waiting for the owner | 2026-12-05 |
+| 9 | `just nixos-deploy` (NixOS host) | passed: "confirmed reachable; rollback disarmed"; built under Rosetta emulation, 232 paths not on cache.nixos.org pushed to the repository's binary cache, 1 fixed-output path (113 MB) skipped | 2026-12-05 |
+| 9 | NixOS host `os` field | bumped to `nixos-26.11` (`infra/src/inventory.ts:334`) | 2026-12-05 |
+| 9 | Push of the five commits | waiting for the owner | 2026-12-05 |
