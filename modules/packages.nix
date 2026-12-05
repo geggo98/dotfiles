@@ -2,7 +2,6 @@
 {
   flake.modules.homeManager.packages = { pkgs, lib, ... }:
     let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       moreutilsWithoutParallel = pkgs.moreutils.overrideAttrs (oldAttrs: {
         preBuild = (oldAttrs.preBuild or "") + ''
           substituteInPlace Makefile --replace " parallel " " " --replace " parallel.1 " " "
@@ -77,9 +76,7 @@
         inputs.devenv.packages.${pkgs.stdenv.hostPlatform.system}.devenv
         delta
         git-absorb
-        # unstable: 26.05 hat 0.10.0 (2024), 0.11 bringt `git split`, den
-        # `!`-Operator in Revsets und Auto-Tracking neuer Dateien in record/amend.
-        unstable.git-branchless
+        git-branchless
         git-machete
         git-trim
         git-credential-manager
@@ -104,7 +101,7 @@
         typescript-language-server
 
         # DevOps
-        awscli
+        awscli2
         dive
         docker-buildx
         docker-client
@@ -189,12 +186,12 @@
         # Nix tools
         any-nix-shell
         cachix
-        unstable.devbox
+        devbox
         nil
         nixd
         nixpkgs-fmt
         zsh-forgit
-      ] ++ lib.optionals stdenv.isDarwin [
+      ] ++ lib.optionals stdenv.hostPlatform.isDarwin [
         mas
         m-cli
       ];

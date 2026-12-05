@@ -7,21 +7,21 @@
 {
   description = "Stefan's darwin system";
 
-  # Update all with: `nix flake update`
-  # Update single input with `nix flake lock --update-input <input-name>`
+  # Update all with: `just update` (cooldown honoured; never a bare `nix flake update`).
+  # Update single input with `just update-input <input-name>`.
   inputs = {
     # Package sets
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05"; # https://status.nixos.org/
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11"; # https://status.nixos.org/
     nixpkgs-yt-dlp.url = "github:nixos/nixpkgs/nixos-unstable"; # yt-dlp build recipe (deps/patches)
     # yt-dlp source straight from upstream, pinned to a stable release tag — so
     # the installed yt-dlp is the newest *released* version regardless of how
     # stale the nixpkgs packaging is (nixos-unstable can lag releases by months).
     # Not a flake, so flake = false; Nix hashes the source automatically. To
-    # upgrade, bump the tag below to the latest release from
-    # https://github.com/yt-dlp/yt-dlp/releases (then `just build`).
+    # upgrade, bump the tag below to the newest release that clears the 5-day bar
+    # (`python3 scripts/supply-chain.py release yt-dlp/yt-dlp`; releases are listed at
+    # https://github.com/yt-dlp/yt-dlp/releases), then `just build`.
     yt-dlp-src = {
-      url = "github:yt-dlp/yt-dlp/2026.10.26";
+      url = "github:yt-dlp/yt-dlp/2026.11.23";
       flake = false;
     };
 
@@ -30,13 +30,13 @@
     import-tree.url = "github:vic/import-tree";
 
     # Environment/system management
-    darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+    darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
 
     # Determinate Nix module for Nix Darwin
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
 
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # Homebrew installation manager for nix-darwin — makes the `brew` binary
@@ -92,7 +92,7 @@
     #   nix eval --raw .#inputs.brew-src.rev   (or read flake.lock)
     # Reading the label instead invites "fixing" a pin that was never wrong.
     brew-src = {
-      url = "github:Homebrew/brew/7.0.12";
+      url = "github:Homebrew/brew/7.0.18";
       flake = false;
     };
 
@@ -169,20 +169,13 @@
     # Pinned by tag, not rev: github archive URLs are ambiguous when a repo has a
     # branch and tag of the same name (llm-agents hit this in 62903bf).
     #
-    # AT 0.39.3 (2026-10-26, 12 d), 2 days short of the 14 d bar, ON PURPOSE: 0.39.3 is
-    # the first release that closes vercel-labs/agent-browser#1679 (the CLI auto-
-    # discovered a project-local `agent-browser.json` and honoured `executablePath`
-    # and `plugins` from it, so a repository that merely contained such a file ran
-    # code as you). Fixed by #2180, merged 2026-10-23, in 0.39.3 and not in 0.39.2.
-    # The same release carries four more hardening fixes (MCP tool arguments can no
-    # longer override access settings #2181, inspect WebSocket origin check #2182,
-    # signals only after a process identity check #2183, auth key overwrite #2178).
-    # Metadata checked before the fetch: the four asset sha256 digests GitHub records
-    # on the release equal the hashes in modules/agent-browser.nix. This is a tag pin,
-    # so `just update`'s cooldown does not move it; `supply-chain.py release
-    # vercel-labs/agent-browser` still names 0.39.2 until 2026-11-09.
+    # v0.43.0 (2026-11-12) was the newest release past the 14-day bar on 2026-12-05. Metadata
+    # checked before the fetch: the four asset sha256 digests GitHub records on the
+    # release equal the hashes in modules/agent-browser.nix. 0.39.3 had been taken early on
+    # purpose (it closed vercel-labs/agent-browser#1679, a project-local
+    # `agent-browser.json` that ran code); every later release contains that fix.
     #
-    # Verified after the bump: with a `agent-browser.json` in the working directory
+    # Verified after the 0.39.3 bump (not repeated for 0.43.0): with a `agent-browser.json` in the working directory
     # whose `executablePath` points at a marker script, the script does not run.
     #
     # WHAT ARRIVED between 0.33.2 and 0.36.0, in the order it matters here:
@@ -203,7 +196,7 @@
     #           closes the browser and exits; AGENT_BROWSER_IDLE_TIMEOUT_MS=0 restores
     #           the always-persist daemon for a long-running skill workflow.
     agent-browser-src = {
-      url = "github:vercel-labs/agent-browser/v0.39.3";
+      url = "github:vercel-labs/agent-browser/v0.43.0";
       flake = false;
     };
 

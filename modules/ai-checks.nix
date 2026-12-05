@@ -13,7 +13,7 @@ in
         inherit pkgs;
         modules = aspects ++ [{
           home.username = "example";
-          home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/example" else "/home/example";
+          home.homeDirectory = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/example" else "/home/example";
           home.stateVersion = "25.11";
           my.ai = settings;
         }];
@@ -75,8 +75,8 @@ in
         # variable must not appear in settings.json: a `0` there would beat the flag
         # (docs: a `0` anywhere wins), a `1` would make Code Mode the default.
         (!((agentsOnly.config.programs.claude-code.settings.env or { }) ? CLAUDE_CODE_EXPERIMENTAL_CODE_MODE))
-        # The flag needs >= 2.1.323 (docs: code.claude.com/docs/en/code-mode); this is
-        # what the cooldown bypass in modules/agents.nix guarantees until the input catches up.
+        # The flag needs >= 2.1.323 (docs: code.claude.com/docs/en/code-mode); the locked
+        # nixpkgs-llm-agents input carries it (2.1.330 on 2026-12-05).
         (lib.versionAtLeast agentsOnly.config.programs.claude-code.package.version "2.1.323")
         (noAgents allOff.config && noAgentWrappers allOff.config && noMcpWrappers allOff.config)
         (noMcp allOff.config && noMcp agentsOnly.config && noMcpWrappers agentsOnly.config)

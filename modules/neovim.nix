@@ -66,7 +66,7 @@ let
   # Editor, UI, git, motions and the LSP framework itself. Nothing here pulls a
   # language toolchain, so it is safe on a small server.
   common = { pkgs, ... }: {
-    imports = [ inputs.nvf.homeManagerModules.default ];
+    imports = [ inputs.nvf.homeModules.default ];
 
     programs.nvf = {
       enable = true;
@@ -289,9 +289,19 @@ let
 
   # Everything with an SDK, a second editor, or a desktop assumption behind it.
   # This is the part a server does not get.
-  workstation = { pkgs, ... }:
+  workstation = { pkgs, lib, ... }:
     let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      # nixpkgs 26.11's cargo setup hook exports AWS_LC_SYS_USE_SYSTEM=1 unless a build
+      # sets `dontCargoUseSystemLibs`. nvf's avante-nvim-lib (pin 421209b, aws-lc-sys
+      # 0.45.0) has no `aws-lc` in its inputs, so the build panics with
+      # "AWS_LC_SYS_USE_SYSTEM=1 requires a system-installed AWS-LC" (measured
+      # 2026-12-05 against nvf 36c2bc3). Building the crate with its bundled aws-lc
+      # fixes that. Drop this once nvf's package adds `aws-lc` or the flag itself.
+      nvfAvante = inputs.nvf.packages.${pkgs.stdenv.hostPlatform.system}.avante-nvim.override {
+        rustPlatform = pkgs.rustPlatform // {
+          buildRustPackage = args: pkgs.rustPlatform.buildRustPackage (args // { dontCargoUseSystemLibs = true; });
+        };
+      };
     in
     {
       programs.helix = {
@@ -367,16 +377,17 @@ let
         };
 
         assistant.avante-nvim.enable = true;
+        lazy.plugins.avante-nvim.package = lib.mkForce nvfAvante;
 
         # nvf's avante.nvim pin (421209b) requires `mega.cmdparse`
         # (lua/avante/commands.lua), but nvf's avante module does not ship it. Measured
         # after the 0ae8788 bump, on every DeferredUIEnter:
         #   module 'mega.cmdparse' not found: no field package.preload['mega.cmdparse']
-        # Only nixpkgs-unstable has these two plugins. Drop this once nvf's avante
-        # module brings the dependency itself.
+        # nixpkgs 26.11 has these two plugins (checked 2026-12-05); 26.05 did not. Drop this
+        # once nvf's avante module brings the dependency itself.
         startPlugins = [
-          unstable.vimPlugins.mega-cmdparse
-          unstable.vimPlugins.mega-logging
+          pkgs.vimPlugins.mega-cmdparse
+          pkgs.vimPlugins.mega-logging
         ];
       };
     };

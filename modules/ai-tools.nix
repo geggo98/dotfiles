@@ -2,7 +2,6 @@
 {
   flake.modules.homeManager.ai-tools = { config, pkgs, lib, ... }:
     let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       llm-agents = inputs.nixpkgs-llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
       # The nixos queries as a CLI instead of an MCP server, since 2026-09-10.
       #
@@ -28,13 +27,13 @@
       # so converting it forces an UNCACHED source rebuild — test suite included,
       # minutes of it — of a package cache.nixos.org already serves as a signed
       # binary (verified: narinfo HTTP 200, `ultimate: false`). That cost would
-      # recur on both Macs at every nixpkgs-unstable bump, for nothing.
+      # recur on both Macs at every nixpkgs bump, for nothing.
       #
       # The `case` guard is what keeps this honest: if a future mcp-nixos stops
       # putting its bootstrap on line 3, the BUILD fails with a message naming
       # the cause, instead of shipping a +nix-query that cannot import anything.
       nixos-cli = pkgs.runCommand "+nix-query" { } ''
-        src=${unstable.mcp-nixos}/bin/.mcp-nixos-wrapped
+        src=${pkgs.mcp-nixos}/bin/.mcp-nixos-wrapped
         shebang=$(head -n1 "$src")
         bootstrap=$(sed -n '3p' "$src")
         case "$bootstrap" in
@@ -59,7 +58,7 @@
       # Neither tool has another key source: `llm` keeps keys in keys.json,
       # which is empty here and unmanaged, so it read those env vars and nothing
       # else.
-      llmPkg = unstable.python313Packages.llm.withPlugins {
+      llmPkg = pkgs.python313Packages.llm.withPlugins {
         llm-openrouter = true;
         llm-groq = true;
         llm-ollama = true;
@@ -77,7 +76,7 @@
         # llm` reach the real binary, not the wrapper again.
         (pkgs.writeShellApplication {
           name = "ollama";
-          runtimeInputs = [ unstable.ollama ];
+          runtimeInputs = [ pkgs.ollama ];
           text = ''
             ${loadSecretsLib}
             # Not required: the launchd server on localhost needs no auth, and
@@ -125,7 +124,7 @@
             OLLAMA_ORIGINS = "app://obsidian.md*";
             OLLAMA_CONTEXT_LENGTH = "8192";
           };
-          ProgramArguments = [ "${unstable.ollama}/bin/ollama" "serve" ];
+          ProgramArguments = [ "${pkgs.ollama}/bin/ollama" "serve" ];
           RunAtLoad = true;
           KeepAlive = true;
           StandardOutPath = "${config.home.homeDirectory}/Library/Logs/ollama.out.log";

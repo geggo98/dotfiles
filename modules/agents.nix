@@ -9,46 +9,7 @@ in
     let
       enabled = name: config.my.ai.agents.enable && config.my.ai.agents.${name}.enable;
       llm-agents = llm-agents-pkgs pkgs.stdenv.hostPlatform.system;
-      # Cooldown bypass for claude-code ONLY (decided 2026-11-26, written down in
-      # docs/supply-chain.md). Why: Code Mode needs >= 2.1.323, and from 2.1.328 on
-      # Claude Code no longer hands the code's output to UserPromptSubmit hooks
-      # (the iTerm2 hook in modules/iterm2-claude-hooks.nix is one). The 14-day bar on
-      # nixpkgs-llm-agents only admits 2.1.322 until about 2026-12-03; the other
-      # agents in that input stay behind the bar.
-      # Source of the hashes: packages/claude-code/hashes.json at llm-agents.nix
-      # c2fec20df ("claude-code: 2.1.327 -> 2.1.328"); the binary is Anthropic's own
-      # build, and the package's codesign check still runs. Published 2026-11-18.
-      # Expiry: the guard below drops the override once the locked input carries this
-      # version or a newer one. Delete the whole block then.
-      claudeBypass = {
-        version = "2.1.328";
-        platforms = {
-          aarch64-darwin = {
-            name = "darwin-arm64";
-            hash = "sha256-6FVHGQ74zZgwM7phsXGUBFpv6gADXaNJ7+q+2GutrMk=";
-          };
-          aarch64-linux = {
-            name = "linux-arm64";
-            hash = "sha256-MH+LraJ7N9t1U/rHXoYATj2/9akx/8YRtU/nEM4etSE=";
-          };
-          x86_64-linux = {
-            name = "linux-x64";
-            hash = "sha256-qYLTgDC5fnUISK3Sy7LfbZpw1VRKIsqbIWo0m6JYZeg=";
-          };
-        };
-      };
-      claudeBase = llm-agents.claude-code;
-      claude-code =
-        if lib.versionOlder claudeBase.version claudeBypass.version then
-          let platform = claudeBypass.platforms.${pkgs.stdenv.hostPlatform.system};
-          in claudeBase.overrideAttrs (_: {
-            inherit (claudeBypass) version;
-            src = pkgs.fetchurl {
-              url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${claudeBypass.version}/${platform.name}/claude";
-              inherit (platform) hash;
-            };
-          })
-        else claudeBase;
+      claude-code = llm-agents.claude-code;
       codex = llm-agents.codex;
       loadSecretsLib = builtins.readFile ./_files/shell/load-secrets.sh;
       wrappers = {
@@ -190,7 +151,7 @@ in
           # read 2026-11-26), so "0" here would block `+agent-claude --code-mode`, and
           # "1" would turn it on in every session. ai-checks.nix asserts the absence.
           # One run turns it on with `+agent-claude --code-mode` (wrapper above);
-          # needs Claude Code >= 2.1.323 (see claudeBypass).
+          # needs Claude Code >= 2.1.323 (asserted in ai-checks.nix).
           # Limit: the JavaScript and its file, web and MCP calls run outside the
           # sandbox, and in auto mode the classifier reviews the code, not the values
           # computed at run time. Chosen deliberately, without `ask = [ "REPL" ]`.

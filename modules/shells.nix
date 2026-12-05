@@ -220,7 +220,12 @@
     };
 
     programs.bat.enable = true;
-    programs.fzf.enable = true;
+    programs.fzf = {
+      enable = true;
+      # Atuin owns Ctrl-R (its integration is sourced after fzf's and wins anyway); fzf keeps
+      # its file and directory widgets. Home Manager 26.11 warns when both claim Ctrl-R.
+      historyWidget.command = "";
+    };
     programs.nnn.enable = true;
   };
 }

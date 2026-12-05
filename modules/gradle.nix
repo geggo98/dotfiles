@@ -316,7 +316,7 @@ in
       # the wrapper). The repo root is the Claude plugin, so it is loaded through
       # the same --plugin-dir mechanism as worktrunk; Codex takes the two skill
       # directories directly, as it has no plugin loader here.
-      programs.claude-code.plugins = lib.mkIf (enabled "claude") [ "${inputs.gradle-skills}" ];
+      programs.claude-code.plugins = lib.mkIf (enabled "claude") { gradle-skills = "${inputs.gradle-skills}"; };
       programs.codex.skills = lib.mkIf (enabled "codex") {
         gradle-best-practices = "${inputs.gradle-skills}/skills/gradle-best-practices";
         gradle-wrapper-upgrade = "${inputs.gradle-skills}/skills/gradle-wrapper-upgrade";

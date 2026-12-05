@@ -67,8 +67,14 @@
         ]);
         # pydub shells out to ffmpeg/ffprobe at runtime, and voxscriber-doctor
         # checks for them — inject ffmpeg onto the wrapped scripts' PATH.
+        # One list element per word: nixpkgs 26.11 passes the array elements to
+        # makeWrapper unsplit, so a single "--prefix PATH : ..." string fails with
+        # "makeWrapper doesn't understand the arg" (measured 2026-12-05).
         makeWrapperArgs = [
-          "--prefix PATH : ${lib.makeBinPath [ pkgs.ffmpeg-headless ]}"
+          "--prefix"
+          "PATH"
+          ":"
+          (lib.makeBinPath [ pkgs.ffmpeg-headless ])
         ];
         # Same ninja-hook hijack reaches here via mlx-whisper → mlx (see above).
         dontUseNinjaBuild = true;

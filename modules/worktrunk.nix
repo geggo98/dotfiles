@@ -141,7 +141,7 @@ in
       # NB: reference the flake-input subpath, not a repackaged subdir — the
       # plugin's ./skills is a symlink to ../../skills that only resolves inside the
       # whole-repo store path.
-      programs.claude-code.plugins = lib.mkIf (enabled "claude") [ "${inputs.worktrunk}/plugins/worktrunk" ];
+      programs.claude-code.plugins = lib.mkIf (enabled "claude") { worktrunk = "${inputs.worktrunk}/plugins/worktrunk"; };
 
       # Codex: only the config skill is meaningful (Codex exposes no activity/
       # isolation hooks). Feed the skill dir directly, bypassing the interactive

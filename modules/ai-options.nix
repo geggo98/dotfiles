@@ -69,12 +69,9 @@
           #
           # gpt-6.2-sol and gpt-6.2-astra set the gate too (bundled catalog of
           # 0.170.0, measured 2026-11-19; minimal_client_version 0.166.0). The
-          # bundled catalog carries them only from 0.169.1 on. The pinned 0.167.0
-          # gets them from the remote catalog (~/.codex/models_cache.json) and
-          # answered `codex exec -m gpt-6.2-sol` on 2026-11-19. Offline with an
-          # empty cache it would lack the model metadata, so the flag would do
-          # nothing. That ends when `just update` reaches 0.169.1 (14-day bar,
-          # 2026-12-02).
+          # bundled catalog carries them from 0.169.1 on; the locked codex is 0.170.0
+          # since the `just update` of 2026-12-05, so the flag no longer depends on the
+          # remote catalog (~/.codex/models_cache.json).
           # https://github.com/openai/codex/issues/44751
           reasoningEffortOverride = mkOption {
             type = types.nullOr types.bool;

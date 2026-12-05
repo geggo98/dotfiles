@@ -1,18 +1,17 @@
-{ inputs, ... }:
+{ ... }:
 {
   flake.modules.homeManager.bitbucket-cli = { pkgs, lib, ... }:
     let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       # v0.18.7 is the first tag that recognizes `ssh.bitbucket.org` remotes (upstream #136);
       # 0.18.5 fails with "Argument repository is missing" on them. Needs Go 1.27
-      # (go.mod), which nixpkgs-unstable ships by default since the 2026-11 lock.
+      # (go.mod), which nixpkgs 26.11 ships by default (checked 2026-12-05).
       version = "0.18.7";
       rev = "42615311d6c766203bf57f5aea55f23286cd58a3"; # tag v0.18.7
-      bitbucket-cli = unstable.buildGoModule {
+      bitbucket-cli = pkgs.buildGoModule {
         pname = "bitbucket-cli";
         inherit version;
 
-        src = unstable.fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "gildas";
           repo = "bitbucket-cli";
           inherit rev;
@@ -30,7 +29,7 @@
 
         doCheck = false;
 
-        nativeBuildInputs = [ unstable.installShellFiles ];
+        nativeBuildInputs = [ pkgs.installShellFiles ];
 
         postInstall = ''
           if [ -e "$out/bin/bitbucket-cli" ] && [ ! -e "$out/bin/bb" ]; then

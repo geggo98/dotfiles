@@ -3,9 +3,6 @@
   imports = [ inputs.devenv.flakeModule ];
 
   perSystem = { config, pkgs, ... }:
-    let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-    in
     {
       devenv.shells.default = {
         name = "nix-darwin";
@@ -23,7 +20,7 @@
         packages = [
           pkgs.nodejs
           pkgs.pnpm
-          unstable.pulumi-bin
+          pkgs.pulumi-bin
           pkgs.sops
           pkgs.just # justfile
           pkgs.moreutils # ts
