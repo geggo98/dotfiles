@@ -18,7 +18,8 @@
 
 # Refuse a non-piped / interactive stdin early — there are no bytes to read.
 if isatty stdin
-  echo "+transcribe-pipe: reads audio from stdin, e.g.  curl -sL URL | +transcribe-pipe | +wait-and-exec claude -p 'summarize'" >&2
+  echo "+transcribe-pipe: reads audio from stdin, none given." >&2
+  cat $__help_file >&2
   return 2
 end
 

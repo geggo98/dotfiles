@@ -2,25 +2,7 @@ argparse --stop-nonopt 't/timeout=' 'e/wait-eof' -- $argv
 or return $status
 
 if test (count $argv) -eq 0
-  echo "Usage: +wait-and-exec [--timeout SECONDS] [--wait-eof] <command> [args...]"
-  echo ""
-  echo "Wait until stdin has data, then exec <command> with stdin passed through."
-  echo "Useful when <command> (e.g. 'claude -p') gives up on stdin after a short"
-  echo "grace period and the upstream producer takes longer to deliver the first"
-  echo "byte (e.g. 'yt-dlp' downloading subtitles)."
-  echo ""
-  echo "  -t, --timeout SECONDS  Wait at most SECONDS for the first byte. If no"
-  echo "                         data arrives in time, exit 124 (gtimeout-style)"
-  echo "                         and do NOT start <command>."
-  echo "  -e, --wait-eof         Buffer all of stdin via 'sponge' and release it"
-  echo "                         atomically on EOF. Combine with --timeout to cap"
-  echo "                         the wait; on timeout sponge is killed and any"
-  echo "                         buffered data is lost (<command> sees empty stdin)."
-  echo ""
-  echo "Examples:"
-  echo "  +yt-dlp-transcript -q URL | +wait-and-exec claude -p 'Summarize'"
-  echo "  slow-source | +wait-and-exec --timeout 60 grep -i error"
-  echo "  multi-line-gen | +wait-and-exec --wait-eof jq ."
+  cat $__help_file >&2
   return 1
 end
 

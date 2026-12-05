@@ -12,6 +12,33 @@
   # platform by its env marker.
   flake.modules.homeManager.voxscriber = { pkgs, lib, ... }:
     let
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      cli = {
+        name = "+transcribe-pipe";
+        summary = "transcribe piped audio with voxscriber; Markdown to stdout";
+        usage = [ "AUDIO-PRODUCER | +transcribe-pipe [VOXSCRIBER-OPTION…]" ];
+        description = [
+          ("Reads audio bytes from stdin, transcribes them with voxscriber and prints the Markdown transcript to stdout, "
+            + "and nothing else. voxscriber needs a file path, so the function stages stdin to a seekable file in a "
+            + "throwaway directory first.")
+          ("Pipe the result through +wait-and-exec: transcription takes minutes and produces no output until the end, "
+            + "and `claude -p` abandons stdin after a short grace period. A bare `… | claude -p …` often loses that race.")
+          "Extra options go to voxscriber (--model, --speakers and so on). Do not pass --output or a second positional argument."
+        ];
+        examples = [
+          { cmd = "curl -sL URL | +transcribe-pipe | +wait-and-exec claude -p 'Please summarize'"; }
+        ];
+        exit_codes = [
+          { code = 2; desc = "Stdin is a terminal: there are no audio bytes to read."; }
+          { code = "N"; desc = "Otherwise the result of the transcription."; }
+        ];
+        wraps = { command = "voxscriber"; help = [ "voxscriber" "--help" ]; };
+        see_also = [ "+wait-and-exec" ];
+      };
+      transcribePipe = plusCli.fishFunction {
+        inherit cli;
+        body = builtins.readFile ./_files/shell/transcribe-pipe.fish;
+      };
       # All deps must share one interpreter; python313Packages is the set that
       # ships mlx + pyannote-audio in nixpkgs 26.05.
       py = pkgs.python313Packages;
@@ -84,16 +111,13 @@
       };
     in
     {
-      home.packages = [ voxscriber ];
+      home.packages = [ voxscriber transcribePipe.package ];
 
       # Pipe wrapper: read audio bytes on stdin, emit a Markdown transcript on
       # stdout. Co-located with the package (dendritic one-aspect-per-file), like
       # the +yt-dlp-transcript helper in modules/yt-dlp.nix. External .fish file
       # because the body uses $argv/globs/command-substitution that inline Nix
       # ''…'' would force-escape. Stage with `git add -N` before building.
-      programs.fish.functions."+transcribe-pipe" = {
-        body = builtins.readFile ./_files/shell/transcribe-pipe.fish;
-        description = "Transcribe piped audio bytes via voxscriber; Markdown to stdout. Usage: curl … | +transcribe-pipe | +wait-and-exec claude -p '…'. Forwards extra flags (--model/--speakers/…); do not pass --output or a second positional.";
-      };
+      programs.fish.functions."+transcribe-pipe" = transcribePipe.function;
     };
 }

@@ -2,26 +2,7 @@ argparse 'q/stdout' -- $argv
 or return $status
 
 if test (count $argv) -eq 0
-  echo "Usage: +yt-dlp-transcript [-q|--stdout] <url> [sub-langs]"
-  echo ""
-  echo "Download subtitles (VTT) and write a cleaned plain-text"
-  echo "transcript into \$TMPDIR/yt-dlp-transcript/<id>.<lang>.{vtt,txt}."
-  echo ""
-  echo "Uses --ignore-config so the global 'sub-langs = all' setting"
-  echo "in ~/.config/yt-dlp/config does not force every language."
-  echo ""
-  echo "Without sub-langs the original-language track is detected"
-  echo "automatically: YouTube's machine translations carry a 'tlang='"
-  echo "parameter in their URL, the original does not. Uploader-provided"
-  echo "subtitles win over auto-captions in the same language. Only that"
-  echo "one track is fetched -- pulling YouTube's translated tracks"
-  echo "quickly triggers HTTP 429 rate limits; translate locally instead."
-  echo ""
-  echo "Example overrides: +yt-dlp-transcript <url> de,en"
-  echo "                   +yt-dlp-transcript <url> 'en.*'"
-  echo ""
-  echo "-q, --stdout   Pipe mode: transcripts to stdout, info lines"
-  echo "               suppressed, errors on stderr only."
+  cat $__help_file >&2
   return 1
 end
 set --local url $argv[1]

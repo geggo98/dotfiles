@@ -61,171 +61,251 @@
     '';
   };
 
-  flake.modules.homeManager.shell = { config, pkgs, lib, ... }: {
-    imports = [ inputs.nix-index-database.homeModules.nix-index ];
-
-    home.sessionVariables.SOPS_AGE_SSH_PRIVATE_KEY_FILE =
-      "${config.home.homeDirectory}/.ssh/id_ed25519_sops_nopw";
-
-    programs.nix-index-database.comma.enable = true;
-    programs.nix-index.enable = true;
-
-    programs.direnv.enable = true;
-    programs.direnv.nix-direnv.enable = true;
-
-    programs.z-lua.enable = true;
-
-    programs.zsh = {
-      enable = true;
-      initContent = ''
-        if command -v devenv > /dev/null; then
-          eval "$(devenv hook zsh)"
-        fi
-      '';
-    };
-    programs.fish = {
-      enable = true;
-      interactiveShellInit = (builtins.readFile ./_files/shell/promptInit.fish)
-        + ''
-        # set theme for current session https://fishshell.com/docs/current/cmds/fish_config.html
-        fish_config theme choose "Dracula" # --color-theme=dark
-      '';
-      plugins = [
-        { name = "z"; src = pkgs.fishPlugins.z.src; }
-        { name = "fzf"; src = pkgs.fishPlugins.fzf-fish.src; }
-        { name = "forgit"; src = pkgs.fishPlugins.forgit.src; }
-        { name = "bass"; src = pkgs.fishPlugins.bass.src; }
-      ];
-
-      functions = {
-        "+cd-groot" = {
-          body = ''
-            set -l toplevel (git rev-parse --show-toplevel 2>/dev/null)
-            if test $status -ne 0
-              echo "Error: Not inside a git repository"
-              return 1
-            end
-            cd $toplevel
-          '';
-          description = "Change to the root directory of the current git repository";
+  flake.modules.homeManager.shell = { config, pkgs, lib, ... }:
+    let
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      cli = {
+        cdGroot = {
+          name = "+cd-groot";
+          summary = "change to the root directory of the current git repository";
+          usage = [ "+cd-groot" ];
+          description = [ "A fish function, so it changes the directory of your shell. Prints an error and returns 1 outside a git repository." ];
+          exit_codes = [
+            { code = 0; desc = "Changed directory."; }
+            { code = 1; desc = "Not inside a git repository."; }
+          ];
         };
-        "+git-ignore-generator2" = {
-          body = ''
-            if test (count $argv) -eq 0
-              echo "Error: At least one technology name required"
-              echo ""
-              echo "Usage: +git-ignore-generator <technology1> [technology2] [technology3]..."
-              echo ""
-              echo "Examples:"
-              echo "  +git-ignore-generator gradle java"
-              echo "  +git-ignore-generator node typescript react"
-              echo "  +git-ignore-generator python go"
-              echo ""
-              echo "See https://www.toptal.com/developers/gitignore for available technologies"
-              return 1
-            end
-            set --local joined_args (string join "," $argv)
-            curl -L -s "https://www.toptal.com/developers/gitignore/api/$joined_args"
-          '';
-          description = "Generate .gitignore files for multiple technologies via gitignore.io API";
+        gitIgnoreGenerator2 = {
+          name = "+git-ignore-generator2";
+          summary = "generate a .gitignore for several technologies via the gitignore.io API";
+          usage = [ "+git-ignore-generator2 TECHNOLOGY…" ];
+          description = [
+            "Prints the combined .gitignore of the named technologies to stdout. Redirect it into a file. The list of technologies: https://www.toptal.com/developers/gitignore"
+          ];
+          positionals = [
+            { name = "TECHNOLOGY…"; desc = "One or more technology names, for example gradle, java, node, typescript, python."; }
+          ];
+          examples = [
+            { cmd = "+git-ignore-generator2 gradle java > .gitignore"; }
+            { cmd = "+git-ignore-generator2 node typescript react"; }
+          ];
+          exit_codes = [
+            { code = 0; desc = "Printed."; }
+            { code = 1; desc = "No technology given."; }
+          ];
         };
-        "+wait-and-exec" = {
-          body = builtins.readFile ./_files/shell/wait-and-exec.fish;
-          description = "Block until stdin has data, then exec the given command (passes stdin through). --timeout N for hard abort, --wait-eof to buffer via sponge.";
+        waitAndExec = {
+          name = "+wait-and-exec";
+          summary = "block until stdin has data, then run a command with stdin passed through";
+          usage = [ "+wait-and-exec [--timeout SECONDS] [--wait-eof] COMMAND [ARG…]" ];
+          description = [
+            ("Useful when COMMAND (for example `claude -p`) gives up on stdin after a short grace period and the "
+              + "upstream producer takes longer to deliver the first byte (for example `yt-dlp` downloading subtitles).")
+          ];
+          options = [
+            {
+              flags = [ "-t" "--timeout" ];
+              arg = "SECONDS";
+              desc = "Wait at most SECONDS for the first byte. If no data arrives in time, exit 124 (like gtimeout) and do not start COMMAND.";
+            }
+            {
+              flags = [ "-e" "--wait-eof" ];
+              desc = "Buffer all of stdin with `sponge` and release it at once on EOF. Combined with --timeout, a timeout kills sponge and COMMAND sees an empty stdin.";
+            }
+          ];
+          positionals = [
+            { name = "COMMAND [ARG…]"; desc = "The command to run."; complete = { command = "__fish_complete_subcommand"; }; }
+          ];
+          examples = [
+            { cmd = "+yt-dlp-transcript -q URL | +wait-and-exec claude -p 'Summarize'"; }
+            { cmd = "slow-source | +wait-and-exec --timeout 60 grep -i error"; }
+            { cmd = "multi-line-gen | +wait-and-exec --wait-eof jq ."; }
+          ];
+          exit_codes = [
+            { code = 124; desc = "No data arrived within --timeout. COMMAND did not start."; }
+            { code = 1; desc = "No command given."; }
+            { code = "N"; desc = "Otherwise the exit code of COMMAND."; }
+          ];
+          see_also = [ "+yt-dlp-transcript" "+transcribe-pipe" ];
         };
-        "+darwin-rebuild-switch" = {
-          body = ''
-            # Select the flake attr by hardware serial (IOPlatformSerialNumber) so a
-            # transiently drifted LocalHostName — macOS's "-2" Bonjour suffix on a name
-            # collision — can't break attr selection the way a bare `--flake <dir>` does.
-            set -l serial (ioreg -c IOPlatformExpertDevice -d 2 | string match -rg 'IOPlatformSerialNumber" = "([^"]+)"')
-            if test -z "$serial"
-              echo "Error: could not determine hardware serial" >&2
-              return 1
-            end
-            echo "→ sudo darwin-rebuild switch --flake ~/.config/nix-darwin#$serial $argv" >&2
-            sudo darwin-rebuild switch --flake "$HOME/.config/nix-darwin#$serial" $argv
-          '';
-          description = "Apply this host's nix-darwin config, selecting the flake attr by hardware serial (drift-safe against the macOS -2 hostname bump).";
+        darwinRebuildSwitch = {
+          name = "+darwin-rebuild-switch";
+          summary = "apply this host's nix-darwin configuration, selected by hardware serial";
+          usage = [ "+darwin-rebuild-switch [DARWIN-REBUILD-ARGUMENT…]" ];
+          description = [
+            ("Runs `sudo darwin-rebuild switch --flake ~/.config/nix-darwin#SERIAL`, where SERIAL is the hardware serial number. "
+              + "A bare `--flake <dir>` selects the attribute by hostname, and macOS can rename a host for a while (a `-2` Bonjour suffix "
+              + "after a name collision), which would break the selection. Extra arguments go to darwin-rebuild. "
+              + "Inside the repository, `just switch` does the same.")
+          ];
+          exit_codes = [
+            { code = 1; desc = "The hardware serial could not be read."; }
+            { code = "N"; desc = "Otherwise the exit code of darwin-rebuild."; }
+          ];
+          see_also = [ "darwin-rebuild(8)" ];
         };
       };
-      shellAbbrs = {
-        "+vimtutor" = "nvim +Tutor";
-        # forgit abbreviations
-        "+git-add-interactive" = "git forgit add";
-        "+git-checkout-branch" = "git forgit checkout_branch";
-        "+git-checkout-commit" = "git forgit checkout_commit";
-        "+git-checkout-file" = "git forgit checkout_file";
-        "+git-checkout-tag" = "git forgit checkout_tag";
-        "+git-commit-fixup" = "git forgit fixup";
-        "+git-delete-branch-interactive" = "git forgit branch_delete";
-        "+git-diff-interactive" = "git forgit diff";
-        "+git-ignore-generator" = "git forgit ignore";
-        "+git-log-viewer" = "git forgit log";
-        "+git-reset-head" = "git forgit reset_head";
-        "+git-revert-commit" = "git forgit revert_commit";
-        "+git-stash-push" = "git forgit stash_push";
-        "+git-stash-viewer" = "git forgit stash_show";
+      inherit (plusCli) fishFunction;
+    in
+    {
+      imports = [ inputs.nix-index-database.homeModules.nix-index ];
 
-        "+l" = "lsd";
-        "+la" = "lsd -a";
-        "+ll" = "lsd -l --git";
-        "+lla" = "lsd -la --git";
-        "+llt" = "lsd --long --tree --git --ignore-glob .git --ignore-glob node_modules --ignore-glob __pycache__";
-        "+lt" = "lsd --tree --ignore-glob .git --ignore-glob node_modules --ignore-glob __pycache__";
+      home.packages = map plusCli.docs (builtins.attrValues cli);
 
-        "+rm" = "trash";
-        "+lsusb" = "system_profiler SPUSBDataType";
-        "+bus-pirate" = ", tio -b 115200 -d 8 -p none -s 1 -f none (find /dev -maxdepth 2 -path '/dev/cu.usbmodem*' -o -path '/dev/serial/by-id/*' 2>/dev/null | fzf --prompt='Select Bus Pirate device > ')";
-        "+usb-serial-autoconnect-latest" = ", tio -a latest";
-        "+usb-serial-list" = ", tio --list";
+      home.sessionVariables.SOPS_AGE_SSH_PRIVATE_KEY_FILE =
+        "${config.home.homeDirectory}/.ssh/id_ed25519_sops_nopw";
 
-        "+pmset-standby-ram" = "sudo pmset-hibernatemode standby-ram";
-        "+pmset-hibernate-disk" = "sudo pmset-hibernatemode disk";
+      programs.nix-index-database.comma.enable = true;
+      programs.nix-index.enable = true;
 
-        # NB: $HOME, not {$HOME} — fish does not strip braces around a single element,
-        # so "{$HOME}/.ssh/x" expands to the literal "{/Users/stefan}/.ssh/x".
-        "+ssh-add-yubikey" = "env SSH_AUTH_SOCK=$HOME/.ssh/agent ssh-add $HOME/.ssh/id_ed25519_sk";
+      programs.direnv.enable = true;
+      programs.direnv.nix-direnv.enable = true;
 
-        "+grep" = "ug";
-        "+grep-tui" = "ug -Q";
+      programs.z-lua.enable = true;
 
-        "+agent-codex-sandbox" = "+agent-codex --full-auto";
-        "+agent-codex-danger-delete-all-my-files-and-trash-my-computer" = "+agent-codex --dangerously-bypass-approvals-and-sandbox";
-
-        "+tar-zstd" = "tar \"-Izstd -10 -T0\"";
-        "+tar-zstd-max" = "tar \"-Izstd -19 -T0\"";
-
-        # No env prefix needed: SOPS_AGE_SSH_PRIVATE_KEY_FILE is already exported from
-        # home.sessionVariables at the top of this file. The prefix these used to carry
-        # was doubly broken anyway — it passed the literal "{/Users/stefan}/.ssh/..."
-        # (see the $HOME note above), so sops fell back to whatever it could find.
-        "+sops-edit-keys" = "sops edit -s";
-        "+sops-edit-secrets" = "sops edit";
+      programs.zsh = {
+        enable = true;
+        initContent = ''
+          if command -v devenv > /dev/null; then
+            eval "$(devenv hook zsh)"
+          fi
+        '';
       };
-    };
+      programs.fish = {
+        enable = true;
+        interactiveShellInit = (builtins.readFile ./_files/shell/promptInit.fish)
+          + ''
+          # set theme for current session https://fishshell.com/docs/current/cmds/fish_config.html
+          fish_config theme choose "Dracula" # --color-theme=dark
+        '';
+        plugins = [
+          { name = "z"; src = pkgs.fishPlugins.z.src; }
+          { name = "fzf"; src = pkgs.fishPlugins.fzf-fish.src; }
+          { name = "forgit"; src = pkgs.fishPlugins.forgit.src; }
+          { name = "bass"; src = pkgs.fishPlugins.bass.src; }
+        ];
 
-    programs.starship = {
-      enable = true;
-      enableTransience = true;
-    };
+        functions = {
+          "+cd-groot" = (fishFunction {
+            cli = cli.cdGroot;
+            body = ''
+              set -l toplevel (git rev-parse --show-toplevel 2>/dev/null)
+              if test $status -ne 0
+                echo "Error: Not inside a git repository"
+                return 1
+              end
+              cd $toplevel
+            '';
+          }).function;
+          "+git-ignore-generator2" = (fishFunction {
+            cli = cli.gitIgnoreGenerator2;
+            body = ''
+              if test (count $argv) -eq 0
+                echo "Error: At least one technology name required" >&2
+                cat $__help_file >&2
+                return 1
+              end
+              set --local joined_args (string join "," $argv)
+              curl -L -s "https://www.toptal.com/developers/gitignore/api/$joined_args"
+            '';
+          }).function;
+          "+wait-and-exec" = (fishFunction {
+            cli = cli.waitAndExec;
+            body = builtins.readFile ./_files/shell/wait-and-exec.fish;
+          }).function;
+          "+darwin-rebuild-switch" = (fishFunction {
+            cli = cli.darwinRebuildSwitch;
+            body = ''
+              # Select the flake attr by hardware serial (IOPlatformSerialNumber) so a
+              # transiently drifted LocalHostName — macOS's "-2" Bonjour suffix on a name
+              # collision — can't break attr selection the way a bare `--flake <dir>` does.
+              set -l serial (ioreg -c IOPlatformExpertDevice -d 2 | string match -rg 'IOPlatformSerialNumber" = "([^"]+)"')
+              if test -z "$serial"
+                echo "Error: could not determine hardware serial" >&2
+                return 1
+              end
+              echo "→ sudo darwin-rebuild switch --flake ~/.config/nix-darwin#$serial $argv" >&2
+              sudo darwin-rebuild switch --flake "$HOME/.config/nix-darwin#$serial" $argv
+            '';
+          }).function;
+        };
+        shellAbbrs = {
+          "+vimtutor" = "nvim +Tutor";
+          # forgit abbreviations
+          "+git-add-interactive" = "git forgit add";
+          "+git-checkout-branch" = "git forgit checkout_branch";
+          "+git-checkout-commit" = "git forgit checkout_commit";
+          "+git-checkout-file" = "git forgit checkout_file";
+          "+git-checkout-tag" = "git forgit checkout_tag";
+          "+git-commit-fixup" = "git forgit fixup";
+          "+git-delete-branch-interactive" = "git forgit branch_delete";
+          "+git-diff-interactive" = "git forgit diff";
+          "+git-ignore-generator" = "git forgit ignore";
+          "+git-log-viewer" = "git forgit log";
+          "+git-reset-head" = "git forgit reset_head";
+          "+git-revert-commit" = "git forgit revert_commit";
+          "+git-stash-push" = "git forgit stash_push";
+          "+git-stash-viewer" = "git forgit stash_show";
 
-    programs.atuin = {
-      enable = true;
-      settings = {
-        dialect = "uk";
-        workspaces = true;
-        enter_accept = true;
+          "+l" = "lsd";
+          "+la" = "lsd -a";
+          "+ll" = "lsd -l --git";
+          "+lla" = "lsd -la --git";
+          "+llt" = "lsd --long --tree --git --ignore-glob .git --ignore-glob node_modules --ignore-glob __pycache__";
+          "+lt" = "lsd --tree --ignore-glob .git --ignore-glob node_modules --ignore-glob __pycache__";
+
+          "+rm" = "trash";
+          "+lsusb" = "system_profiler SPUSBDataType";
+          "+bus-pirate" = ", tio -b 115200 -d 8 -p none -s 1 -f none (find /dev -maxdepth 2 -path '/dev/cu.usbmodem*' -o -path '/dev/serial/by-id/*' 2>/dev/null | fzf --prompt='Select Bus Pirate device > ')";
+          "+usb-serial-autoconnect-latest" = ", tio -a latest";
+          "+usb-serial-list" = ", tio --list";
+
+          "+pmset-standby-ram" = "sudo pmset-hibernatemode standby-ram";
+          "+pmset-hibernate-disk" = "sudo pmset-hibernatemode disk";
+
+          # NB: $HOME, not {$HOME} — fish does not strip braces around a single element,
+          # so "{$HOME}/.ssh/x" expands to the literal "{/Users/stefan}/.ssh/x".
+          "+ssh-add-yubikey" = "env SSH_AUTH_SOCK=$HOME/.ssh/agent ssh-add $HOME/.ssh/id_ed25519_sk";
+
+          "+grep" = "ug";
+          "+grep-tui" = "ug -Q";
+
+          "+agent-codex-sandbox" = "+agent-codex --full-auto";
+          "+agent-codex-danger-delete-all-my-files-and-trash-my-computer" = "+agent-codex --dangerously-bypass-approvals-and-sandbox";
+
+          "+tar-zstd" = "tar \"-Izstd -10 -T0\"";
+          "+tar-zstd-max" = "tar \"-Izstd -19 -T0\"";
+
+          # No env prefix needed: SOPS_AGE_SSH_PRIVATE_KEY_FILE is already exported from
+          # home.sessionVariables at the top of this file. The prefix these used to carry
+          # was doubly broken anyway — it passed the literal "{/Users/stefan}/.ssh/..."
+          # (see the $HOME note above), so sops fell back to whatever it could find.
+          "+sops-edit-keys" = "sops edit -s";
+          "+sops-edit-secrets" = "sops edit";
+        };
       };
-    };
 
-    programs.bat.enable = true;
-    programs.fzf = {
-      enable = true;
-      # Atuin owns Ctrl-R (its integration is sourced after fzf's and wins anyway); fzf keeps
-      # its file and directory widgets. Home Manager 26.11 warns when both claim Ctrl-R.
-      historyWidget.command = "";
+      programs.starship = {
+        enable = true;
+        enableTransience = true;
+      };
+
+      programs.atuin = {
+        enable = true;
+        settings = {
+          dialect = "uk";
+          workspaces = true;
+          enter_accept = true;
+        };
+      };
+
+      programs.bat.enable = true;
+      programs.fzf = {
+        enable = true;
+        # Atuin owns Ctrl-R (its integration is sourced after fzf's and wins anyway); fzf keeps
+        # its file and directory widgets. Home Manager 26.11 warns when both claim Ctrl-R.
+        historyWidget.command = "";
+      };
+      programs.nnn.enable = true;
     };
-    programs.nnn.enable = true;
-  };
 }
