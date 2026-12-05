@@ -6,9 +6,9 @@ in is non-empty — an empty file would "contain no secret" just as well.
 
 How to run: `just errlog-check` (the Nix check; it copies errlog.py, masker.py and this
 file into one directory). By hand, from this directory:
-`PYTHONPATH=../secret-mask python3 test_errlog.py` (no `-I`, which ignores PYTHONPATH).
-errlog.py imports `masker` from its own directory, and the shared masker lives in
-../secret-mask, so a plain `python3 test_errlog.py` here cannot work.
+`PYTHONPATH=../secret-mask:../plus-cli python3 test_errlog.py` (no `-I`, which ignores PYTHONPATH).
+errlog.py imports `masker` and, for --help, `plus_cli` from its own directory; they live in
+../secret-mask and ../plus-cli, so a plain `python3 test_errlog.py` here cannot work.
 """
 import os
 import re
@@ -171,6 +171,24 @@ class Failures(Base):
                 self.assertNotIn(SECRET, r.err)
         r = subprocess.run([PY, str(ERRLOG)], capture_output=True)
         self.assertEqual(r.returncode, 125)
+
+    def test_help_names_every_option_the_parser_accepts(self):
+        r = subprocess.run([PY, str(ERRLOG), "--help"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+        self.assertTrue(r.stdout.startswith("+errlog — "), r.stdout[:60])
+        # drift guard: the help comes from cli_spec(), the parser from these two sets
+        sys.path.insert(0, str(ERRLOG.parent))
+        try:
+            import errlog
+        finally:
+            sys.path.pop(0)
+        spec_flags = {f for o in errlog.cli_spec()["options"] for f in o["flags"]}
+        self.assertEqual(spec_flags, errlog.VALUE_OPTS | errlog.FLAG_OPTS)
+        for flag in spec_flags:
+            self.assertIn(flag, r.stdout)
+        for code in ("125", "126", "127", "128+N"):          # the exit codes of the specification
+            self.assertIn(code, r.stdout)
 
     def test_empty_mask_sources_are_refused(self):
         empty = self.tmp / "empty"

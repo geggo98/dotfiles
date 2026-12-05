@@ -845,6 +845,23 @@ class RealSandbox(Case):
         self.assertTrue(seen["external_udp"].startswith("blocked"), seen)
 
 
+class HelpSpec(Case):
+    """The man page and the completion come from cli_spec(); it must name what the wrapper accepts."""
+
+    def test_spec_names_every_command_the_wrapper_knows(self):
+        module = self.load_wrapper()
+        named = {sub["name"] for sub in module.cli_spec()["subcommands"]}
+        known = ((set(module.OFFLINE_COMMANDS) - {"--", "--exact-attribution"})
+                 | set(module.READERS) | {"runs", "usage", "online"})
+        self.assertEqual(named, known)
+
+    def test_help_still_goes_to_the_binary(self):
+        # the spec documents the wrapper; `--help` must not be answered by the wrapper
+        result = self.run_wrapper(["--help"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("+supercov —", result.stdout)
+
+
 class Check(Case):
     """`online --check`: the probe an agent runs before it asks the user anything."""
 

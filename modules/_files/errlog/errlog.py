@@ -1,25 +1,8 @@
 #!/usr/bin/env python3
 """+errlog — run a command, keep its stderr out of the caller's context.
 
-usage: +errlog [options] [--] CMD [ARGS...]
-
-  stderr of CMD goes to a 0600 file (path announced on stderr), with the exit
-  code and run statistics appended. stdin/stdout are inherited untouched, the
-  exit code of CMD is passed through. Known secrets are masked in the file.
-
-options (none of them takes a secret VALUE; values come from files or env):
-  --dir DIR           directory for the log file      (env ERRLOG_DIR, default $TMPDIR)
-  --file PATH         exact log file path; must not exist yet
-  --tail N            on failure, print the last N masked lines (default 10, 0 = off)
-  --mask-file PATH    mask every non-empty line of PATH     (repeatable; env ERRLOG_MASK_FILES, ':'-separated)
-  --mask-env NAME     mask the value of environment variable NAME
-                                                            (repeatable; env ERRLOG_MASK_ENVS, ','-separated)
-  --timestamps        prefix each logged line with "[+secs] "
-  --grace SEC         after CMD exited, keep reading stderr this long for
-                      descendants that still hold it open (default 2)
-
-exit codes: CMD's own; 128+N if killed by signal N; 126 not executable;
-127 not found; 125 errlog itself failed before starting CMD.
+The text of `--help`, the man page and the fish completion all come from cli_spec()
+below (see modules/_files/plus-cli/plus_cli.py), so there is one place to edit.
 """
 import collections
 import datetime
@@ -54,6 +37,61 @@ def warn(msg):
 
 
 # --------------------------------------------------------------------------
+# command line description: the source of --help, the man page and the completion
+# --------------------------------------------------------------------------
+
+def cli_spec():
+    return {
+        "name": "+errlog",
+        "summary": "run a command and keep its stderr out of the caller's context",
+        "usage": ["+errlog [OPTION]… [--] CMD [ARG]…"],
+        "description": [
+            "stderr of CMD goes to a file with mode 0600. Its path is announced on stderr, and "
+            "the exit code and run statistics are appended to it. stdin and stdout stay "
+            "untouched, and the exit code of CMD is passed through. Known secrets are masked "
+            "in the file and in the tail.",
+            "None of the options takes a secret value. Values come from files or from the "
+            "environment, so they never show up in `ps` or the shell history.",
+        ],
+        "options": [
+            {"flags": ["--dir"], "arg": "DIR", "complete": "dirs",
+             "desc": "Directory for the log file (default $TMPDIR; environment ERRLOG_DIR)."},
+            {"flags": ["--file"], "arg": "PATH", "complete": "files",
+             "desc": "Exact path of the log file. It must not exist yet."},
+            {"flags": ["--tail"], "arg": "N",
+             "desc": "On failure, print the last N masked lines (default 10, 0 switches it off)."},
+            {"flags": ["--mask-file"], "arg": "PATH", "complete": "files",
+             "desc": "Mask every non-empty line of PATH. May be repeated."},
+            {"flags": ["--mask-env"], "arg": "NAME",
+             "desc": "Mask the value of the environment variable NAME. May be repeated."},
+            {"flags": ["--timestamps"], "desc": "Prefix each logged line with \"[+secs] \"."},
+            {"flags": ["--grace"], "arg": "SEC",
+             "desc": "After CMD has exited, keep reading stderr this long for descendants "
+                     "that still hold it open (default 2)."},
+        ],
+        "environment": [
+            {"name": "ERRLOG_DIR", "desc": "Default for --dir."},
+            {"name": "ERRLOG_MASK_FILES", "desc": "Default for --mask-file, separated by ':'."},
+            {"name": "ERRLOG_MASK_ENVS", "desc": "Default for --mask-env, separated by ','."},
+            {"name": "ERRLOG_FILE", "desc": "Set for CMD: the path of the log file."},
+        ],
+        "exit_codes": [
+            {"code": "N", "desc": "The exit code of CMD."},
+            {"code": "128+N", "desc": "CMD was killed by signal N."},
+            {"code": 126, "desc": "CMD is not executable."},
+            {"code": 127, "desc": "CMD was not found."},
+            {"code": 125, "desc": "+errlog itself failed before it started CMD: wrong option, unreadable mask file."},
+        ],
+        "examples": [
+            {"cmd": "+errlog -- ./gradlew test", "desc": "Run a noisy build; read the log with tail."},
+            {"cmd": "+errlog --mask-env API_TOKEN --mask-file ~/.config/sops-nix/secrets/db_password -- ./migrate.sh",
+             "desc": "Mask known secrets in the log."},
+        ],
+        "see_also": ["tail(1)"],
+    }
+
+
+# --------------------------------------------------------------------------
 # argument parsing: options up to "--" or the first non-option word
 # --------------------------------------------------------------------------
 
@@ -78,7 +116,8 @@ def parse_args(argv):
             i += 1
             break
         if arg in ("-h", "--help"):
-            print(__doc__.strip())
+            import plus_cli          # sits next to this script, like masker
+            print(plus_cli.render_help(cli_spec()), end="")
             sys.exit(0)
         if not arg.startswith("-") or arg == "-":
             break

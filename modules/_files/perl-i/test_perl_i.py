@@ -189,6 +189,20 @@ class RestoreTests(Base):
         self.assertEqual(r.returncode, 1)
 
 
+class HelpTests(Base):
+    def test_help_names_every_mode_and_option(self):
+        r = self.perl_i("--help", root=False)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(r.stdout.startswith("+perl-i — "), r.stdout[:60])
+        for needle in ("--backup-root", "--allow-empty", "--list", "--restore", "--", "125"):
+            self.assertIn(needle, r.stdout)
+
+    def test_no_arguments_print_the_help_and_exit_2(self):
+        r = self.perl_i(root=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("Usage:", r.stdout)
+
+
 class ListTests(Base):
     def test_list_shows_newest_first(self):
         f = self.write("a.txt", "1\n")

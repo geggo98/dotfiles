@@ -1,27 +1,8 @@
 #!/usr/bin/env python3
 """+perl-i — `perl -i` with a backup of every file, one backup directory per run.
 
-usage: +perl-i [--backup-root DIR] [--allow-empty] PERL-SWITCHES… -- FILE…
-       +perl-i --list [--backup-root DIR]
-       +perl-i --restore BACKUP-DIR
-
-  Copies every FILE into a fresh directory, then runs `perl -i PERL-SWITCHES -- FILE…`.
-  The `--` is mandatory: without it the wrapper cannot know which files to save.
-  Never pass `-i` yourself; the wrapper adds it, without a backup suffix, so perl
-  leaves nothing next to the original.
-
-  Why a fresh directory per run: a second run on the same file must not overwrite
-  the only good copy. Why under $TMPDIR: the working tree stays clean.
-
-options:
-  --backup-root DIR   where backup directories go     (default $TMPDIR/perl-i)
-  --allow-empty       do not fail when a file shrinks from >0 bytes to 0 bytes
-  --list              print the backup directories, newest first
-  --restore DIR       copy every file of that run back; verifies checksums first
-
-exit codes: perl's own (128+N if killed by signal N); 1 a file became empty
-(unless --allow-empty) or --restore failed; 2 usage error, nothing was touched;
-125 the backup failed, perl did not run.
+The text of `--help`, the man page and the fish completion all come from cli_spec()
+below (see modules/_files/plus-cli/plus_cli.py), so there is one place to edit.
 """
 import datetime
 import hashlib
@@ -232,10 +213,56 @@ def list_backups(root):
     return 0
 
 
+def cli_spec():
+    return {
+        "name": "+perl-i",
+        "summary": "perl -i with a backup of every file",
+        "usage": [
+            "+perl-i [--backup-root DIR] [--allow-empty] PERL-SWITCH… -- FILE…",
+            "+perl-i --list [--backup-root DIR]",
+            "+perl-i --restore BACKUP-DIR",
+        ],
+        "description": [
+            "Copies every FILE into a fresh backup directory, then runs `perl -i PERL-SWITCH… -- FILE…`. "
+            "The `--` is mandatory: without it the wrapper cannot know which files to save. "
+            "Never pass `-i` yourself; the wrapper adds it without a backup suffix, so perl "
+            "leaves nothing next to the original.",
+            "Every run gets its own backup directory, so a second run on the same file cannot "
+            "overwrite the only good copy. The directory lives under $TMPDIR, so the working "
+            "tree stays clean. Symbolic links are refused, because `perl -i` would replace "
+            "a link by a regular file.",
+        ],
+        "options": [
+            {"flags": ["--backup-root"], "arg": "DIR", "complete": "dirs",
+             "desc": "Where the backup directories go (default $TMPDIR/perl-i)."},
+            {"flags": ["--allow-empty"],
+             "desc": "Do not fail when a file shrinks from more than 0 bytes to 0 bytes."},
+            {"flags": ["--list"], "desc": "Print the backup directories, newest first."},
+            {"flags": ["--restore"], "arg": "DIR", "complete": "dirs",
+             "desc": "Copy every file of that run back. Verifies the checksums first and restores atomically."},
+        ],
+        "environment": [
+            {"name": "TMPDIR", "desc": "Parent of the default backup root."},
+        ],
+        "exit_codes": [
+            {"code": "N", "desc": "perl's own exit code (128+N if a signal N killed it)."},
+            {"code": 1, "desc": "A file became empty (unless --allow-empty), or --restore failed."},
+            {"code": 2, "desc": "Usage error. Nothing was touched."},
+            {"code": 125, "desc": "The backup failed. perl did not run."},
+        ],
+        "examples": [
+            {"cmd": "+perl-i -pe 's/old/new/' -- a.txt b.txt", "desc": "Replace in two files, with a backup."},
+            {"cmd": "+perl-i --list", "desc": "See which backups exist."},
+        ],
+        "see_also": ["perl(1)", "perlrun(1)"],
+    }
+
+
 def main():
     argv = sys.argv[1:]
     if not argv or argv[0] in ("-h", "--help"):
-        print(__doc__)
+        import plus_cli              # sits next to this script
+        print(plus_cli.render_help(cli_spec()), end="")
         return 0 if argv else EX_USAGE
     if argv[0] == "--restore":
         if len(argv) != 2:

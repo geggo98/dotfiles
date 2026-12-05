@@ -1475,6 +1475,82 @@ def run_online(args):
     return status
 
 
+def cli_spec():
+    """Source of the man page and the fish completion (plus_cli.py), called at build time.
+    `--help` stays what it was: the binary's own help (see offline_verdict)."""
+    return {
+        "name": "+supercov",
+        "summary": "Supercov coverage CLI with the network switched off",
+        "usage": [
+            "+supercov [--sandbox] -- TEST-COMMAND…",
+            "+supercov COMMAND [ARG]…",
+            "+supercov usage [--since YYYY-MM-DD] [--repo DIR] [--last] [--files] [--json]",
+            "+supercov online --check",
+            "+supercov online [--approved] quality|security [patch]",
+            "+supercov online [--approved] runs ID assertions assess",
+        ],
+        "description": [
+            "Measures line, branch and MC/DC coverage with Supercov. The wrapper removes every "
+            "provider variable from the environment and points the provider URL at a closed "
+            "local port, so a command that would send source code to Jev, a hosted model, "
+            "fails to connect instead of reaching the internet.",
+            "Both allowlists fail closed: a word the wrapper does not know exits 64 and the "
+            "binary does not start. `--help` and `--version` go to the binary.",
+            "`online` allows the three commands that call Jev (`quality`, `security`, "
+            "`runs ID assertions assess`). It needs the Nix option my.ai.supercov.online, "
+            "SUPERCOV_JEV set to `ask` or `always`, and a key. Ask the user before the first "
+            "online call of a session.",
+        ],
+        "options": [
+            {"flags": ["--sandbox"],
+             "desc": "Run the binary under sandbox-exec with external network denied (macOS only)."},
+        ],
+        "subcommands": [
+            {"name": "runs", "summary": "Query a stored run (`latest` or an id), or clean stored runs."},
+            {"name": "quality", "summary": "Read saved quality assessments offline; assess online only."},
+            {"name": "security", "summary": "Read saved security assessments offline; assess online only."},
+            {"name": "report", "summary": "Open a portable interactive HTML report of a run."},
+            {"name": "diff", "summary": "Compare two runs: diff OLDER NEWER."},
+            {"name": "merge", "summary": "Combine runs; with none named, those on the current source."},
+            {"name": "import", "summary": "Add line evidence measured where Supercov could not run: import TRACEFILE --test NAME."},
+            {"name": "docs", "summary": "List the bundled guides, or print one as Markdown."},
+            {"name": "usage", "summary": "Show what online calls sent to Jev and what they cost.",
+             "options": [
+                 {"flags": ["--since"], "arg": "YYYY-MM-DD", "desc": "Only calls since that date."},
+                 {"flags": ["--repo"], "arg": "DIR", "complete": "dirs", "desc": "Only calls for that repository."},
+                 {"flags": ["--last"], "desc": "Only the last call."},
+                 {"flags": ["--files"], "desc": "List the files each call sent."},
+                 {"flags": ["--json"], "desc": "Machine-readable output."},
+             ]},
+            {"name": "online", "summary": "Run a command that sends source code to Jev.",
+             "options": [
+                 {"flags": ["--check"], "desc": "Report whether online use is possible; send nothing."},
+                 {"flags": ["--approved"], "desc": "The user agreed to this call (after an `ask` dry run)."},
+             ]},
+        ],
+        "environment": [
+            {"name": "SUPERCOV_JEV", "desc": "never, ask or always: how `online` treats Jev calls."},
+            {"name": "SUPERCOV_APPROVAL_NOTE", "desc": "Short note on the user's approval, stored in the usage record (at most 200 characters)."},
+            {"name": "XDG_STATE_HOME", "desc": "Holds supercov/online.log and supercov/usage.db."},
+        ],
+        "exit_codes": [
+            {"code": 64, "desc": "Wrong usage, or a Jev command offline. The binary did not start."},
+            {"code": 65, "desc": "`usage`: the record cannot be read."},
+            {"code": 75, "desc": "`online` with `ask`: the dry run finished, nothing was sent. Ask the user, then repeat with --approved."},
+            {"code": 77, "desc": "Online use refused (option off, or SUPERCOV_JEV not set)."},
+            {"code": 78, "desc": "No key, no sandbox-exec, or the online binary cannot start."},
+            {"code": "N", "desc": "Anything else is Supercov's own exit code."},
+            {"code": "128+N", "desc": "Signal N ended the binary."},
+        ],
+        "examples": [
+            {"cmd": "+supercov -- pytest", "desc": "Measure a test run offline."},
+            {"cmd": "+supercov runs latest gaps", "desc": "List the uncovered decisions of the last run."},
+            {"cmd": "+supercov online --check", "desc": "Is online use possible? Exit 0 means yes."},
+        ],
+        "see_also": ["+errlog"],
+    }
+
+
 def main(argv):
     args = list(argv)
     if args and args[0] == "usage":

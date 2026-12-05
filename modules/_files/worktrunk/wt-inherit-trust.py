@@ -1,29 +1,8 @@
 #!/usr/bin/env python3
 """+wt-inherit-trust — let a new worktree inherit the direnv and devenv approval of the primary worktree.
 
-usage: +wt-inherit-trust PRIMARY-WORKTREE WORKTREE
-
-  direnv: runs `direnv allow` in WORKTREE only if
-    - WORKTREE has an .envrc,
-    - that .envrc is byte-identical to the one in PRIMARY-WORKTREE, and
-    - direnv reports the primary .envrc as allowed.
-  devenv: runs `devenv allow` in WORKTREE only if
-    - WORKTREE has a devenv.nix,
-    - devenv.nix and devenv.yaml are byte-identical to those in PRIMARY-WORKTREE
-      (both absent counts as identical), and
-    - PRIMARY-WORKTREE is listed in devenv's allowed-directories file.
-
-  Origin: worktrunk runs this as a user pre-start hook (modules/worktrunk.nix). A blind
-  `direnv allow` or `devenv allow` would run code from a foreign branch without asking:
-  .envrc and devenv.nix are tracked, so a checked-out pull request brings its own.
-  Inheriting the approval of the primary worktree limits it to content the user has
-  already reviewed. devenv's own approval is per directory, not per content, so the
-  helper does the content comparison itself.
-  Limit: files that devenv.nix imports (other .nix files, devenv.lock) are not compared.
-
-exit codes: 0 always, for every decision and every failed `allow`: the hook is a
-pre-start hook, and a non-zero exit would abort the creation of the worktree.
-Each decision and each failure is one line on stderr. 2: wrong arguments.
+The text of `--help`, the man page and the fish completion come from cli_spec() below
+(see modules/_files/plus-cli/plus_cli.py), so there is one place to edit.
 """
 import json
 import os
@@ -123,7 +102,41 @@ def inherit_devenv(primary: Path, wt: Path) -> None:
     allow(["devenv", "allow"], wt, "devenv")
 
 
+def cli_spec() -> dict:
+    return {
+        "name": "+wt-inherit-trust",
+        "summary": "let a new worktree inherit the direnv and devenv approval of the primary worktree",
+        "usage": ["+wt-inherit-trust PRIMARY-WORKTREE WORKTREE"],
+        "description": [
+            "direnv: runs `direnv allow` in WORKTREE only if WORKTREE has an .envrc, that .envrc is "
+            "byte-identical to the one in PRIMARY-WORKTREE, and direnv reports the primary .envrc as allowed.",
+            "devenv: runs `devenv allow` in WORKTREE only if WORKTREE has a devenv.nix, devenv.nix and "
+            "devenv.yaml are byte-identical to those in PRIMARY-WORKTREE (both absent counts as identical), "
+            "and PRIMARY-WORKTREE is listed in devenv's allowed-directories file.",
+            "worktrunk runs this as a user pre-start hook (modules/worktrunk.nix). A blind `direnv allow` "
+            "or `devenv allow` would run code from a foreign branch without asking: .envrc and devenv.nix "
+            "are tracked, so a checked-out pull request brings its own. Inheriting the approval limits it "
+            "to content the user has already reviewed. Files that devenv.nix imports (other .nix files, "
+            "devenv.lock) are not compared.",
+            "Each decision and each failure is one line on stderr.",
+        ],
+        "positionals": [
+            {"name": "PRIMARY-WORKTREE", "desc": "The worktree whose approval counts.", "complete": "dirs"},
+            {"name": "WORKTREE", "desc": "The new worktree.", "complete": "dirs"},
+        ],
+        "exit_codes": [
+            {"code": 0, "desc": "Always, for every decision and every failed `allow`: the hook is a pre-start hook, and a non-zero exit would abort the creation of the worktree."},
+            {"code": 2, "desc": "Wrong arguments."},
+        ],
+        "see_also": ["direnv(1)", "wt(1)"],
+    }
+
+
 def main(argv: list[str]) -> int:
+    if argv in (["-h"], ["--help"]):
+        import plus_cli              # sits next to this script
+        print(plus_cli.render_help(cli_spec()), end="")
+        return 0
     if len(argv) != 2:
         print("usage: +wt-inherit-trust PRIMARY-WORKTREE WORKTREE", file=sys.stderr)
         return EX_USAGE

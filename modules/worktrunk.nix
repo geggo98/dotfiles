@@ -18,6 +18,7 @@ in
         mkdir -p $out/bin $out/libexec
         { echo '#!${pkgs.python3}/bin/python3'; cat ${./_files/worktrunk/wt-inherit-trust.py}; } > $out/libexec/wt-inherit-trust.py
         chmod +x $out/libexec/wt-inherit-trust.py
+        cp ${./_files/plus-cli/plus_cli.py} $out/libexec/plus_cli.py   # for --help
         makeWrapper $out/libexec/wt-inherit-trust.py "$out/bin/+wt-inherit-trust" \
           --prefix PATH : ${lib.makeBinPath [ pkgs.direnv devenvPackage ]}
       '';
@@ -31,8 +32,34 @@ in
       # Verzeichnis, bekommt den Worktree-Pfad als Argument, IntelliJ wartet maximal 5 Minuten
       # und zeigt bei Fehler eine Notification; von Ausgabe steht dort nichts. Deshalb das Logfile.
       # Nicht dokumentiert: PATH und Argumentposition. Daher PATH selbst setzen und `$1` nutzen.
-      wt-intellij-setup = pkgs.writeShellApplication {
-        name = "+wt-intellij-setup";
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      wt-intellij-setup = plusCli.shellApp {
+        cli = {
+          name = "+wt-intellij-setup";
+          summary = "run the worktrunk hooks in a worktree that IntelliJ created";
+          usage = [ "+wt-intellij-setup WORKTREE-PATH" ];
+          description = [
+            ("IntelliJ creates worktrees with `git worktree add`, so no `wt switch` runs and no worktrunk hook fires. "
+              + "Enter this command as the setup script in IntelliJ's New Worktree dialog. It runs `wt hook pre-start`, "
+              + "`post-start` and `post-switch` in the new worktree.")
+            ("pre-start is blocking: when it fails, the other two are skipped and the exit code is passed on. "
+              + "post-start and post-switch run in the background; their logs: `wt config state logs`. "
+              + "If wt asks for approval, run `wt config approvals add` once in the repository.")
+            "Everything goes to a log file, because IntelliJ shows no output. Its path is printed on stderr."
+          ];
+          positionals = [
+            { name = "WORKTREE-PATH"; desc = "The new worktree. IntelliJ passes it as the first argument."; complete = "dirs"; }
+          ];
+          environment = [
+            { name = "HOME"; desc = "The log goes to $HOME/Library/Logs/wt-intellij-setup/."; }
+          ];
+          exit_codes = [
+            { code = 0; desc = "All three hooks ran."; }
+            { code = 2; desc = "No worktree path given."; }
+            { code = "N"; desc = "The exit code of a failed pre-start hook."; }
+          ];
+          see_also = [ "+wt-inherit-trust" "wt(1)" ];
+        };
         runtimeInputs = [ wtPackage devenvPackage pkgs.direnv pkgs.git pkgs.coreutils ];
         text = ''
           # usage: +wt-intellij-setup WORKTREE-PATH
@@ -127,7 +154,11 @@ in
           ];
         };
 
-      home.packages = [ wt-inherit-trust wt-intellij-setup ];
+      home.packages = [
+        wt-inherit-trust
+        wt-intellij-setup
+        ((import ./_files/plus-cli/lib.nix { inherit pkgs; }).docsFromPython { name = "+wt-inherit-trust"; src = ./_files/worktrunk/wt-inherit-trust.py; })
+      ];
 
       # ── Worktrunk plugins for the agent CLIs (all from the worktrunk flake input) ──
       # Merges with the programs.{claude-code,codex,opencode} blocks in
@@ -161,6 +192,7 @@ in
     checks.wt-inherit-trust = pkgs.runCommand "wt-inherit-trust-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       export PYTHONDONTWRITEBYTECODE=1
       cp ${./_files/worktrunk/wt-inherit-trust.py} wt-inherit-trust.py
+      cp ${./_files/plus-cli/plus_cli.py} plus_cli.py
       cp ${./_files/worktrunk/test_wt_inherit_trust.py} test_wt_inherit_trust.py
       python3 test_wt_inherit_trust.py
       touch $out

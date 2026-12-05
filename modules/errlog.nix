@@ -16,11 +16,19 @@
         # Python puts the resolved script directory on sys.path, so the shared
         # masker is found next to the script, through the bin/ symlink too.
         cp ${./_files/secret-mask/masker.py} $out/libexec/masker.py
+        cp ${./_files/plus-cli/plus_cli.py} $out/libexec/plus_cli.py   # for --help
         ln -s ../libexec/errlog.py "$out/bin/+errlog"
       '';
     in
     {
-      home.packages = [ errlog ];
+      home.packages = [
+        errlog
+        ((import ./_files/plus-cli/lib.nix { inherit pkgs; }).docsFromPython {
+          name = "+errlog";
+          src = ./_files/errlog/errlog.py;
+          extraFiles = [ ./_files/secret-mask/masker.py ];
+        })
+      ];
       my.ai.extraRules = [ ./_files/errlog/rules/errlog.md ];
     };
 
@@ -30,6 +38,7 @@
       export PYTHONDONTWRITEBYTECODE=1
       cp ${./_files/errlog/errlog.py} errlog.py
       cp ${./_files/secret-mask/masker.py} masker.py
+      cp ${./_files/plus-cli/plus_cli.py} plus_cli.py
       cp ${./_files/errlog/test_errlog.py} test_errlog.py
       python3 test_errlog.py
       touch $out

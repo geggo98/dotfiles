@@ -107,10 +107,14 @@ in
   flake.modules.homeManager.supercov = { config, pkgs, lib, ... }: {
     imports = [ aiOptions ];
 
-    home.packages = lib.optional config.my.ai.supercov.enable (mkWrapper pkgs {
-      real = "${pkgs.supercov}/libexec/supercov";
-      allowOnline = config.my.ai.supercov.online;
-    });
+    home.packages = lib.optionals config.my.ai.supercov.enable [
+      (mkWrapper pkgs {
+        real = "${pkgs.supercov}/libexec/supercov";
+        allowOnline = config.my.ai.supercov.online;
+      })
+      # man page and fish completion; `--help` still goes to the binary (see supercov.py)
+      ((import ./_files/plus-cli/lib.nix { inherit pkgs; }).docsFromPython { name = "+supercov"; src = ./_files/supercov/supercov.py; })
+    ];
   };
 
   perSystem = { pkgs, ... }:

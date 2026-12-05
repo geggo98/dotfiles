@@ -74,6 +74,27 @@ class Base(unittest.TestCase):
             "".join(json.dumps({"path": str(p)}) + "\n" for p in paths))
 
 
+class Help(Base):
+    def setUp(self):
+        super().setUp()
+        # --help imports plus_cli, which the Nix check copies next to the script; by hand it
+        # lives in ../plus-cli. The helper's environment is otherwise minimal on purpose.
+        self.env["PYTHONPATH"] = str(HELPER.parent.parent / "plus-cli")
+
+    def test_help_describes_the_arguments_and_the_exit_codes(self):
+        for flag in ("--help", "-h"):
+            with self.subTest(flag):
+                r = self.run_helper(flag)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertTrue(r.stdout.startswith("+wt-inherit-trust — "), r.stdout[:60])
+                for needle in ("PRIMARY-WORKTREE", "WORKTREE", "Exit codes:"):
+                    self.assertIn(needle, r.stdout)
+                self.assertEqual(self.calls() if self.log.exists() else [], [])   # no allow ran
+
+    def test_wrong_argument_count_is_still_a_usage_error(self):
+        self.assertEqual(self.run_helper("only-one").returncode, 2)
+
+
 class Direnv(Base):
     def setUp(self):
         super().setUp()
