@@ -289,6 +289,33 @@ personal `[features]` keys survive.
 closures and writable-config migrations without live credentials or activation.
 
 
+### iTerm2 control (`+iterm2`)
+
+`modules/iterm2-control.nix` installs `+iterm2`, a Python command that controls the running
+iTerm2 through its Python API: open tabs and windows, split panes, open pages in the built-in
+browser, send text, read the screen, and save or restore the whole layout as a JSON snapshot.
+The skill `iterm2` (`modules/ai/_files/skills/iterm2/`) tells agents how to use it; the
+snapshot format and the restore rules are in its `references/snapshot-format.md`, the measured
+API limits in `references/api-notes.md`.
+
+- **Option:** `my.iterm2.control.enable`, on in `homeManager.base` (`lib.mkDefault`); the
+  assertion allows Darwin only.
+- **Packaging:** as `modules/perl-i.nix`, but the interpreter is `python3.withPackages
+  (ps: [ ps.iterm2 ])` from the pinned nixpkgs, so there is no uv lock file and no download at
+  run time. Source and tests: `modules/_files/iterm2-control/`; `checks.iterm2-control` runs
+  the tests, which need no running iTerm2.
+- **Needs** iTerm2 with Settings > General > Magic > Enable Python API on. Without it every
+  command exits 69.
+- **A snapshot is private.** It holds working directories and command lines (mode 0600, under
+  `$XDG_STATE_HOME/iterm2-control/snapshots/`). Never commit one.
+- **Restore never touches existing windows and never runs commands** unless called with
+  `--run-commands`.
+
+Origin: the owner's request of 2026-12-05. The measurements behind the design (no URL for a
+browser pane through the API, a stale `Initial URL` in arrangements, history keyed by profile
+GUID) are in the skill's `references/api-notes.md`. Limits: split sizes, window geometry,
+scrollback and session names are not restored; macOS only.
+
 ### Supercov and Wallaby
 
 Supercov (<https://github.com/supercorp-ai/supercov>, MIT) is a coverage CLI for coding

@@ -23,6 +23,7 @@ in
     my.devdocs.enable = lib.mkDefault true;
     # iTerm2 is a Homebrew cask on both Macs (homebrew-common.nix).
     my.iterm2.claudeCodeHooks.enable = lib.mkDefault true;
+    my.iterm2.control.enable = lib.mkDefault true;
     imports = [
       hm.shell
       # Split from `shell` so that aspect can be imported by hosts without
@@ -49,6 +50,7 @@ in
       hm.supply-chain-hardening
       hm.misc
       hm.iterm2-claude-hooks
+      hm.iterm2-control
       hm.vscode
       hm.gram
       hm.voxscriber
