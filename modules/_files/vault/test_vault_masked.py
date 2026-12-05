@@ -2,6 +2,12 @@
 
 All tokens are synthetic. Every "X does not appear" assertion first asserts that
 the stream it inspects is non-empty — an empty stream would hold no token either.
+
+How to run: `just vault-check` (the Nix check; it copies vault-masked.py, masker.py and this
+file into one directory). By hand, from this directory:
+`PYTHONPATH=../secret-mask python3 test_vault_masked.py` (no `-I`, which ignores PYTHONPATH).
+vault-masked.py imports `masker` from its own directory, and the shared masker lives in
+../secret-mask, so a plain `python3 test_vault_masked.py` here cannot work.
 """
 import os
 import subprocess
@@ -11,6 +17,24 @@ import unittest
 from pathlib import Path
 
 TOOL = Path(__file__).parent / "vault-masked.py"
+
+
+def _masker_reachable():
+    """vault-masked.py does `from masker import ...`: next to it, or via PYTHONPATH."""
+    dirs = [TOOL.parent] + [Path(p) for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+    return any((d / "masker.py").is_file() for d in dirs)
+
+
+if not _masker_reachable():
+    # Without this every test fails with the same ModuleNotFoundError from the subprocess,
+    # which hides the cause.
+    sys.exit(
+        "test_vault_masked.py: vault-masked.py imports `masker`, which lives in ../secret-mask/masker.py\n"
+        "and is not next to vault-masked.py or on PYTHONPATH.\n"
+        "  Run `just vault-check` from the repository root, or from this directory:\n"
+        "  PYTHONPATH=../secret-mask python3 test_vault_masked.py   (without -I)"
+    )
+
 PY = sys.executable
 STORED = "hvs.STOREDtoken0123456789abcdef"     # in the token helper's directory
 LEGACY = "hvs.LEGACYtoken0123456789abcdef"     # in ~/.vault-token
@@ -27,6 +51,8 @@ class Base(unittest.TestCase):
         (self.tmp / ".vault-token").write_text(LEGACY)
         self.env = {"PATH": os.environ["PATH"], "HOME": str(self.tmp),
                     "XDG_STATE_HOME": str(self.tmp / "state")}
+        if "PYTHONPATH" in os.environ:    # the tool's env is otherwise empty; see "How to run"
+            self.env["PYTHONPATH"] = os.environ["PYTHONPATH"]
 
     def run_tool(self, script, env=None, timeout=20):
         p = subprocess.run([PY, str(TOOL), "--", PY, "-c", script], capture_output=True,

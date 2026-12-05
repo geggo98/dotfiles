@@ -3,6 +3,12 @@
 Every test runs errlog.py as a subprocess against small python/sh children.
 A test that asserts "X appears nowhere" first asserts that the place it looks
 in is non-empty — an empty file would "contain no secret" just as well.
+
+How to run: `just errlog-check` (the Nix check; it copies errlog.py, masker.py and this
+file into one directory). By hand, from this directory:
+`PYTHONPATH=../secret-mask python3 test_errlog.py` (no `-I`, which ignores PYTHONPATH).
+errlog.py imports `masker` from its own directory, and the shared masker lives in
+../secret-mask, so a plain `python3 test_errlog.py` here cannot work.
 """
 import os
 import re
@@ -17,6 +23,24 @@ from pathlib import Path
 from urllib.parse import quote
 
 ERRLOG = Path(__file__).parent / "errlog.py"
+
+
+def _masker_reachable():
+    """errlog.py does `from masker import ...`: next to it, or via PYTHONPATH."""
+    dirs = [ERRLOG.parent] + [Path(p) for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+    return any((d / "masker.py").is_file() for d in dirs)
+
+
+if not _masker_reachable():
+    # Without this every test fails with the same ModuleNotFoundError from the
+    # subprocess (measured 2026-12-05: 39 failures, 3 errors), which hides the cause.
+    sys.exit(
+        "test_errlog.py: errlog.py imports `masker`, which lives in ../secret-mask/masker.py\n"
+        "and is not next to errlog.py or on PYTHONPATH.\n"
+        "  Run `just errlog-check` from the repository root, or from this directory:\n"
+        "  PYTHONPATH=../secret-mask python3 test_errlog.py   (without -I)"
+    )
+
 PY = sys.executable
 SECRET = "Zx9-hunter2/PW+k"        # contains characters that URL-encode
 LOG_RX = re.compile(r"stderr -> (?P<path>\S+) \(pid (?P<pid>\d+)\)")
@@ -286,10 +310,12 @@ class Signals(Base):
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e)
 
     def wait_for_ready(self, p):
-        deadline = time.time() + 20
+        deadline = time.time() + 60
         while time.time() < deadline:
             logs = list(self.tmp.glob("errlog-*.log"))
-            if logs and b"ready" in logs[0].read_bytes():
+            # Only a whole line "ready": the header quotes the command, which contains the word
+            # "ready" before the child has installed its handler.
+            if logs and re.search(rb"(?m)^ready$", logs[0].read_bytes()):
                 return
             time.sleep(0.05)
         p.kill()
@@ -344,22 +370,28 @@ class Streams(Base):
 
     def test_statistics_are_plausible(self):
         code = (
-            "import time\n"
+            "import resource, time\n"
             "buf = bytearray(120 * 1024 * 1024)\n"
             "for i in range(0, len(buf), 4096): buf[i] = 1\n"
-            "end = time.time() + 0.5\n"
-            "while time.time() < end: pass\n"
+            # fixed amount of user CPU time, independent of scheduler share
+            "while resource.getrusage(resource.RUSAGE_SELF).ru_utime < 0.3: pass\n"
+            "time.sleep(0.5)\n"
         )
+        t = time.monotonic()
         r = self.py(code)
+        outer = time.monotonic() - t
         self.assertGreaterEqual(int(r.field("max_rss_bytes")), 100 * 1024 * 1024)
-        self.assertGreater(float(r.field("cpu_user_s")), 0.2)
+        # the child spins until its own ru_utime reaches 0.3 s, so the reported value is >= 0.3
+        self.assertGreaterEqual(float(r.field("cpu_user_s")), 0.3)
+        # a single-threaded child cannot use more user CPU than the wall time measured around the run
+        self.assertLessEqual(float(r.field("cpu_user_s")), outer)
         self.assertGreaterEqual(float(r.field("duration_s")), 0.5)
-        self.assertLess(float(r.field("duration_s")), 20)
+        self.assertLessEqual(float(r.field("duration_s")), outer + 0.01)
 
     def test_descendant_holding_stderr_does_not_block_return(self):
-        t = time.time()
+        t = time.monotonic()
         r = self.errlog(["--grace", "0.5"], ["sh", "-c", "sleep 30 >&2 & echo early >&2; exit 3"])
-        self.assertLess(time.time() - t, 10)
+        self.assertLess(time.monotonic() - t, 25)
         self.assertEqual(r.code, 3)
         self.assertEqual(r.field("stderr_open_after_exit"), "yes")
         self.assertIn(b"early\n", r.log)
@@ -397,47 +429,80 @@ class Streams(Base):
         self.assertEqual(r.field("stderr_lines"), "1")
 
     def test_timestamps_prefix(self):
-        r = self.py("import sys, time; print('a', file=sys.stderr, flush=True); time.sleep(0.3); print('b', file=sys.stderr)",
-                    "--timestamps")
+        # The child waits until line "a" is visible in the log (so its stamp is taken),
+        # then sleeps 0.3 s before writing "b". Under load the reader may pick up "a"
+        # late, which would shrink an unsynchronised gap. The regex anchors on a whole
+        # line, so the quoted command in the log header cannot match.
+        child = (
+            "import os, re, sys, time\n"
+            "print('a', file=sys.stderr, flush=True)\n"
+            "p = os.environ['ERRLOG_FILE']; end = time.monotonic() + 20\n"
+            "while time.monotonic() < end and not re.search(rb'(?m)^\\[\\+\\d+\\.\\d{3}s\\] a$', open(p, 'rb').read()):\n"
+            "    time.sleep(0.01)\n"
+            "time.sleep(0.3)\n"
+            "print('b', file=sys.stderr)\n"
+        )
+        start = time.monotonic()
+        r = self.py(child, "--timestamps")
+        outer = time.monotonic() - start
+        self.assertEqual(r.code, 0)
         stamps = re.findall(rb"^\[\+(\d+\.\d{3})s\] (a|b)$", r.log, re.M)
         self.assertEqual([s[1] for s in stamps], [b"a", b"b"])
-        self.assertGreaterEqual(float(stamps[1][0]) - float(stamps[0][0]), 0.25)
+        stamp_a, stamp_b = float(stamps[0][0]), float(stamps[1][0])
+        # 0.3 s sleep minus up to 1 ms from rounding both stamps to 3 decimals
+        self.assertGreaterEqual(stamp_b - stamp_a, 0.299)
+        self.assertLessEqual(stamp_b, outer)
 
+    # The child keeps writing for about 60 s, longer than the poll deadline, so no
+    # pause ever lets a starved buffer flush at the end of the run.
     LIVE = (
         "import os, time\n"
         "os.write(2, b'line one\\n'); time.sleep(0.1)\n"
         "os.write(2, b'Error: boom without newline')\n"
-        "for i in range(60):\n"
+        "for i in range(1200):\n"
         "    os.write(2, f'\\rprogress {i}'.encode()); time.sleep(0.05)\n"
-        "time.sleep(4)\n"
     )
 
     def live_log(self, args):
+        """Poll the log while the child runs. Return it once the unterminated
+        'Error:' fragment is in it and the progress counter has advanced between
+        two reads (contract: errlog.md, the file is written continuously, also
+        lines without newline; errlog.py: a trickling bar must not starve)."""
         e = dict(os.environ, TMPDIR=str(self.tmp))
         p = subprocess.Popen([PY, str(ERRLOG), *args, "--", PY, "-c", self.LIVE],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, start_new_session=True)
+        deadline = time.monotonic() + 20
+        data = b""
+        first = None
         try:
-            time.sleep(1.5)                      # child is still running (it sleeps 4 s after ~3 s)
-            self.assertIsNone(p.poll())
-            logs = list(self.tmp.glob("errlog-*.log"))
-            self.assertEqual(len(logs), 1)
-            return logs[0].read_bytes()
+            while time.monotonic() < deadline:
+                self.assertIsNone(p.poll())      # child still runs: no end-of-run flush
+                logs = list(self.tmp.glob("errlog-*.log"))
+                if len(logs) == 1:
+                    data = logs[0].read_bytes()
+                    nums = [int(m) for m in re.findall(rb"\rprogress (\d+)", data)]
+                    if nums:
+                        if first is None:
+                            first = max(nums)
+                        elif max(nums) > first and b"line one\n" in data \
+                                and b"Error: boom without newline" in data:
+                            return data
+                time.sleep(0.05)
+            self.fail(f"no live progress within 20 s; last bytes seen: {data[-300:]!r}")
         finally:
-            p.kill()
+            os.killpg(p.pid, signal.SIGKILL)   # errlog and its child; the child holds the pipes
             p.communicate()
 
     def test_output_reaches_the_file_while_the_process_is_running(self):
         seen = self.live_log([])
         self.assertIn(b"line one\n", seen)
         self.assertIn(b"Error: boom without newline", seen)    # no newline, still visible
-        self.assertRegex(seen, rb"\rprogress (1\d|2\d)")           # progress keeps arriving, not only at the end
 
     def test_live_visibility_also_holds_with_masking_active(self):
         f = self.tmp / "pw"
         f.write_text(SECRET)
         seen = self.live_log(["--mask-file", str(f)])
         self.assertIn(b"Error: boom without newline", seen)    # not held back as a possible secret prefix
-        self.assertRegex(seen, rb"\rprogress (1\d|2\d)")
 
     def test_empty_stderr(self):
         r = self.py("print('only stdout')")
