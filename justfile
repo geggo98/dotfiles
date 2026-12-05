@@ -178,6 +178,11 @@ errlog-check: _check-untracked
 vault-check: _check-untracked
     nix build --no-link .#checks.aarch64-darwin.vault-masked
 
+# Tests of the man page / --help / fish completion generator and its Nix builders
+# (modules/_files/plus-cli), in the Nix sandbox
+plus-cli-check: _check-untracked
+    nix build --no-link .#checks.aarch64-darwin.plus-cli .#checks.aarch64-darwin.plus-cli-lib
+
 # Test suite of the +perl-i wrapper (modules/_files/perl-i), in the Nix sandbox
 perl-i-check: _check-untracked
     nix build --no-link .#checks.aarch64-darwin.perl-i
