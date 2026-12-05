@@ -191,13 +191,74 @@
         ln -s ../libexec/vault-masked.py $out/bin/vault-masked
       '';
 
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      environmentOption = {
+        flags = [ "-address" "--address" ];
+        arg = "ENVIRONMENT";
+        complete = { choices = environmentNames; };
+        desc = "The Vault instance: a full name, an unambiguous prefix or a literal URL. May stand anywhere before `--`; the last one wins.";
+      };
+      cli = {
+        vault = {
+          name = "+vault";
+          summary = "vault for a named Vault environment, with tokens masked in the output";
+          usage = [ "+vault [-address ENVIRONMENT] [--show-tokens] VAULT-ARGUMENT…" ];
+          description = [
+            ("Runs `vault` against the environment named by `-address`, by VAULT_ADDR, or else the default (${defaultEnvironment}). "
+              + "The wrapper removes `-address` from the arguments and exports VAULT_ADDR instead, so the token helper "
+              + "hands over the token of the same instance. Everything after `--` passes through untouched.")
+            ("Tokens in the output are replaced by `***` unless `--show-tokens` is given. `+vault token lookup` prints the "
+              + "token otherwise, and that has landed in an agent's context before.")
+            "Known environments: ${lib.concatStringsSep ", " environmentNames}."
+          ];
+          options = [
+            environmentOption
+            { flags = [ "--show-tokens" ]; desc = "Do not mask tokens in the output. The wrapper consumes this option; vault never sees it."; }
+          ];
+          environment = [
+            { name = "VAULT_ADDR"; desc = "Environment name or URL when `-address` is absent."; }
+          ];
+          exit_codes = [
+            { code = 1; desc = "`-address` without a value, or an unknown environment."; }
+            { code = 127; desc = "vault is not on PATH (brew install hashicorp/tap/vault)."; }
+            { code = "N"; desc = "Otherwise the exit code of vault."; }
+          ];
+          wraps = { command = "vault"; help = [ "vault" "-h" ]; };
+          see_also = [ "+vault-login" "vault(1)" ];
+        };
+        login = {
+          name = "+vault-login";
+          summary = "log in to a Vault environment with OIDC or a token";
+          usage = [ "+vault-login ENVIRONMENT [TOKEN | -]" ];
+          description = [
+            ("Logs in to one environment: a full name or an unambiguous prefix (`+vault-login p` is enough). There is no default, "
+              + "so a login never lands in the wrong instance because an argument was forgotten. Without a token it uses OIDC; "
+              + "when OIDC fails it prints how to get a token from the web UI and asks for it without echo.")
+            ("A token as an argument is readable in `ps`; the wrapper warns. Pass `-` to read the token from stdin, "
+              + "or give no token and let it ask. The token never becomes an argument of `vault`.")
+            "Known environments: ${lib.concatStringsSep ", " environmentNames}."
+          ];
+          positionals = [
+            { name = "ENVIRONMENT"; desc = "Name or unambiguous prefix."; complete = { choices = environmentNames; }; }
+            { name = "[TOKEN|-]"; desc = "A token, or `-` to read it from stdin. Without it: OIDC."; }
+          ];
+          exit_codes = [
+            { code = 0; desc = "Logged in."; }
+            { code = 1; desc = "No environment given, unknown environment, empty token or failed login."; }
+            { code = 127; desc = "vault is not on PATH."; }
+          ];
+          see_also = [ "+vault" ];
+        };
+      };
+
       # Runs `vault` with `-address=<environment>` resolved — full name, or any
       # unambiguous prefix, or a literal URL.
       #
       # Tokens in the output are masked as `***` unless `--show-tokens` is given
       # (consumed here like `-address`, never passed on); see vaultMasked above.
-      vaultCli = pkgs.writeShellApplication {
-        name = "+vault";
+      vaultCli = plusCli.shellApp {
+        cli = cli.vault;
+        beforeHelp = homebrewPath;
         text = ''
           ${homebrewPath}
           ${resolverLib}
@@ -296,8 +357,8 @@
 
       # OIDC login against one environment, resolved the same way. A token,
       # when one is supplied, never becomes an argv element of `vault`.
-      vaultLogin = pkgs.writeShellApplication {
-        name = "+vault-login";
+      vaultLogin = plusCli.shellApp {
+        cli = cli.login;
         # chmod pinned rather than taken from PATH: a missing one would fail
         # AFTER a successful login, under errexit and without a word about it.
         runtimeInputs = [ pkgs.coreutils ];

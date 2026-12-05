@@ -12,9 +12,73 @@ in
       claude-code = llm-agents.claude-code;
       codex = llm-agents.codex;
       loadSecretsLib = builtins.readFile ./_files/shell/load-secrets.sh;
-      wrappers = {
-        claude = pkgs.writeShellApplication {
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      # `--acp` as the FIRST argument starts the Agent Client Protocol adapter that editors use.
+      acpOption = what: {
+        flags = [ "--acp" ];
+        desc = "Start ${what} for editors (Agent Client Protocol) instead of the interactive agent. Must be the first argument.";
+      };
+      cli = {
+        claude = {
           name = "+agent-claude";
+          summary = "Claude Code with this configuration's defaults";
+          usage = [ "+agent-claude [--code-mode] [--acp] [CLAUDE-ARGUMENT…]" ];
+          description = [
+            ("Starts the pinned Claude Code with `--thinking-display summarized`, the full-screen " + "terminal UI, and the auto-updater off. Every argument that is not described here goes to claude.")
+          ];
+          options = [
+            {
+              flags = [ "--code-mode" ];
+              desc = "Turn Code Mode (experimental) on for this run. May stand at any position. Off by default; a session started with it can be resumed only with it.";
+            }
+            (acpOption "the claude-agent-acp adapter")
+          ];
+          wraps = { command = "claude"; help = [ "claude" "--help" ]; };
+          see_also = [ "claude(1)" ];
+        };
+        opencode = {
+          name = "+agent-opencode";
+          summary = "OpenCode with API keys loaded from the sops secrets";
+          usage = [ "+agent-opencode [--acp] [OPENCODE-ARGUMENT…]" ];
+          description = [
+            ("Loads GEMINI_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY and Z_AI_API_KEY from the " + "sops-nix secret files, then starts OpenCode. A variable that is already set keeps its value. " + "The wrapper exits with 1 when one of them is missing. " + "Every other argument goes to opencode.")
+          ];
+          options = [ (acpOption "`opencode acp`") ];
+          wraps = { command = "opencode"; help = [ "opencode" "--help" ]; };
+        };
+        codex = {
+          name = "+agent-codex";
+          summary = "Codex with the API key loaded from the sops secret";
+          usage = [ "+agent-codex [--acp] [CODEX-ARGUMENT…]" ];
+          description = [
+            ("Loads OPENAI_API_KEY from the sops-nix secret file, applies this configuration's " + "Codex environment, then starts Codex. A key that is already set keeps its value. The wrapper exits with 1 without a key. " + "Every other argument goes to codex.")
+          ];
+          options = [ (acpOption "the codex-acp adapter") ];
+          wraps = { command = "codex"; help = [ "codex" "--help" ]; };
+        };
+        gemini = {
+          name = "+agent-gemini";
+          summary = "Gemini CLI with the API key loaded from the sops secret";
+          usage = [ "+agent-gemini [--acp] [GEMINI-ARGUMENT…]" ];
+          description = [
+            ("Loads GEMINI_API_KEY from the sops-nix secret file, then starts Gemini CLI. " + "A key that is already set keeps its value. The wrapper exits with 1 without a key. Every other argument goes to gemini.")
+          ];
+          options = [ (acpOption "`gemini --experimental-acp`") ];
+          wraps = { command = "gemini"; help = [ "gemini" "--help" ]; };
+        };
+        antigravity = {
+          name = "+agent-antigravity";
+          summary = "Antigravity CLI (agy) with its auto-update switched off";
+          usage = [ "+agent-antigravity [AGY-ARGUMENT…]" ];
+          description = [
+            ("Starts agy with its background self-updater disabled (the binary lives in the Nix store and " + "cannot update itself). GEMINI_API_KEY is loaded when its secret exists but is not required: " + "the default sign-in is the Google account in the macOS keychain. There is no --acp mode. " + "Every argument goes to agy.")
+          ];
+          wraps = { command = "agy"; help = [ "agy" "--help" ]; };
+        };
+      };
+      wrappers = {
+        claude = plusCli.shellApp {
+          cli = cli.claude;
           runtimeInputs = [ llm-agents.claude-agent-acp ];
           text = ''
             export DISABLE_AUTOUPDATER='1'
@@ -49,8 +113,8 @@ in
             exec "/etc/profiles/per-user/''${USER}/bin/claude" --thinking-display summarized "$@"
           '';
         };
-        opencode = pkgs.writeShellApplication {
-          name = "+agent-opencode";
+        opencode = plusCli.shellApp {
+          cli = cli.opencode;
           runtimeInputs = [ ];
           text = ''
             export DISABLE_AUTOUPDATER='1'
@@ -67,8 +131,8 @@ in
             exec "/etc/profiles/per-user/''${USER}/bin/opencode" "$@"
           '';
         };
-        codex = pkgs.writeShellApplication {
-          name = "+agent-codex";
+        codex = plusCli.shellApp {
+          cli = cli.codex;
           runtimeInputs = [ llm-agents.codex-acp ];
           text = ''
             ${loadSecretsLib}
@@ -82,8 +146,8 @@ in
             exec codex "$@"
           '';
         };
-        gemini = pkgs.writeShellApplication {
-          name = "+agent-gemini";
+        gemini = plusCli.shellApp {
+          cli = cli.gemini;
           runtimeInputs = [ llm-agents.gemini-cli ];
           text = ''
             ${loadSecretsLib}
@@ -96,8 +160,8 @@ in
             exec gemini "$@"
           '';
         };
-        antigravity = pkgs.writeShellApplication {
-          name = "+agent-antigravity";
+        antigravity = plusCli.shellApp {
+          cli = cli.antigravity;
           # Google's Antigravity CLI (`agy`), from llm-agents.nix. A prebuilt
           # binary off Google Cloud Storage, not npm -- which is why it is dated
           # against its GitHub releases in scripts/supply-chain.toml rather than

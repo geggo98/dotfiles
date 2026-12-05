@@ -2,6 +2,65 @@
 {
   flake.modules.homeManager.boundary = { config, pkgs, ... }:
     let
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      note = "The connections are PM2 apps, one per service from the sops secret boundary_services; a health check keeps each one alive.";
+      cli = {
+        login = {
+          name = "+boundary-login";
+          summary = "authenticate with Boundary and restart the connections";
+          usage = [ "+boundary-login" ];
+          description = [
+            ("Reads the cluster URL from the sops secret boundary_cluster_url, runs `boundary authenticate oidc` "
+              + "(it opens the browser and waits for the login) and then restarts the PM2 apps, so they pick up the new token.")
+            note
+          ];
+          exit_codes = [
+            { code = 0; desc = "Logged in and restarted."; }
+            { code = 1; desc = "The secret is not readable (run `just switch` so sops-nix decrypts it) or the login failed."; }
+          ];
+          see_also = [ "+boundary-status" "+boundary-connect" ];
+        };
+        connect = {
+          name = "+boundary-connect";
+          summary = "start the Boundary connections";
+          usage = [ "+boundary-connect" ];
+          description = [ "Starts the PM2 apps from the generated ecosystem file." note ];
+          see_also = [ "+boundary-status" "+boundary-disconnect" ];
+        };
+        disconnect = {
+          name = "+boundary-disconnect";
+          summary = "stop the Boundary connections";
+          usage = [ "+boundary-disconnect" ];
+          description = [ "Deletes the PM2 apps of the ecosystem file. Does nothing, quietly, when they are not running." note ];
+          see_also = [ "+boundary-connect" ];
+        };
+        restart = {
+          name = "+boundary-restart";
+          summary = "restart the Boundary connections";
+          usage = [ "+boundary-restart" ];
+          description = [ "Restarts the PM2 apps of the ecosystem file." note ];
+          see_also = [ "+boundary-login" "+boundary-status" ];
+        };
+        reset = {
+          name = "+boundary-reset";
+          summary = "wipe PM2 completely";
+          usage = [ "+boundary-reset" ];
+          description = [
+            ("Deletes every PM2 app, kills the PM2 daemon and removes ~/.pm2, then starts a fresh daemon. "
+              + "This affects ALL PM2 apps of this user, not only the Boundary ones. Use it when PM2 itself is stuck; "
+              + "afterwards run `+boundary-connect`.")
+          ];
+          see_also = [ "+boundary-connect" ];
+        };
+        status = {
+          name = "+boundary-status";
+          summary = "show the state of the Boundary connections";
+          usage = [ "+boundary-status" ];
+          description = [ "Prints the header of `pm2 status`, the rows of the `boundary-` apps and the footer." note ];
+          see_also = [ "+boundary-login" ];
+        };
+      };
+      helpFor = key: plusCli.helpPrelude cli.${key};
       mysqladminPath = "${pkgs.mariadb.client}/bin/mysqladmin";
       redisCliPath = "${pkgs.redis}/bin/redis-cli";
       boundaryPath = "${pkgs.boundary}/bin/boundary";
@@ -158,6 +217,7 @@
                     cat > $out/bin/+boundary-login <<'EOF'
           #!${pkgs.bash}/bin/bash
           set -euo pipefail
+          ${helpFor "login"}
           if [[ ! -r "${clusterUrlFile}" ]]; then
             echo "Boundary cluster URL secret not readable at ${clusterUrlFile}" >&2
             echo "Ensure sops-nix has decrypted boundary_cluster_url (re-run: just switch)." >&2
@@ -175,6 +235,7 @@
                     cat > $out/bin/+boundary-connect <<'EOF'
           #!${pkgs.bash}/bin/bash
           set -euo pipefail
+          ${helpFor "connect"}
           echo "Starting Boundary connections via PM2..."
           ${pm2Path} start ${ecosystemPath}
           echo "Done. Use '+boundary-status' to check."
@@ -184,6 +245,7 @@
                     cat > $out/bin/+boundary-disconnect <<'EOF'
           #!${pkgs.bash}/bin/bash
           set -euo pipefail
+          ${helpFor "disconnect"}
           echo "Stopping Boundary connections..."
           ${pm2Path} delete ${ecosystemPath} 2>/dev/null || true
           EOF
@@ -192,6 +254,7 @@
                     cat > $out/bin/+boundary-restart <<'EOF'
           #!${pkgs.bash}/bin/bash
           set -euo pipefail
+          ${helpFor "restart"}
           echo "Restarting Boundary connections..."
           ${pm2Path} restart ${ecosystemPath}
           EOF
@@ -200,6 +263,7 @@
                     cat > $out/bin/+boundary-reset <<'EOF'
           #!${pkgs.bash}/bin/bash
           set -euo pipefail
+          ${helpFor "reset"}
           pm2="${pm2Path}"
 
           "$pm2" delete all || true
@@ -214,6 +278,7 @@
 
                     cat > $out/bin/+boundary-status <<'EOF'
           #!${pkgs.bash}/bin/bash
+          ${helpFor "status"}
           pm2="${pm2Path}"
 
           status="$("$pm2" status 2>/dev/null || true)"
@@ -261,7 +326,7 @@
         '';
       };
 
-      home.packages = [ boundaryPm2Package ] ++ deps;
+      home.packages = [ boundaryPm2Package ] ++ deps ++ map plusCli.docs (builtins.attrValues cli);
       launchd.agents.pm2 = {
         enable = true;
         config = {

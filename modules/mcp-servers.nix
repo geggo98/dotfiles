@@ -7,6 +7,73 @@ in
     let
       loadSecretsLib = builtins.readFile ./_files/shell/load-secrets.sh;
 
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      stdioNote = "It speaks MCP (Model Context Protocol) on stdin and stdout; an agent client starts it, nobody runs it by hand. Arguments are ignored.";
+      cli = {
+        atlassian = {
+          name = "+mcp-atlassian";
+          summary = "MCP server for Atlassian (Jira, Confluence) over stdio";
+          usage = [ "+mcp-atlassian" ];
+          description = [
+            ("Bridges stdio to the Atlassian Rovo MCP server (v2) with mcp-remote, for clients that cannot " + "speak remote HTTP. It loads the Jira user name and the Atlassian MCP token from the sops-nix " + "secret files and exits with 1 when one is missing. The credential travels as a header " + "variable that mcp-remote expands itself, so `ps` shows the pattern and never the value.")
+            stdioNote
+          ];
+          environment = [
+            { name = "ATLASSIAN_MCP_USER"; desc = "Overrides the secret jira_username."; }
+            { name = "ATLASSIAN_MCP_TOKEN"; desc = "Overrides the secret atlassian_mcp_token."; }
+          ];
+        };
+        context7 = {
+          name = "+mcp-context7";
+          summary = "MCP server for current library documentation (Context7) over stdio";
+          usage = [ "+mcp-context7" ];
+          description = [
+            ("Starts the pinned context7-mcp package with the API key from the sops-nix secret context7_api_key. " + "The wrapper exits with 1 without a key. The key reaches the server through its environment, " + "never through an argument, so `ps` does not show it.")
+            stdioNote
+          ];
+          environment = [{ name = "CONTEXT7_API_KEY"; desc = "Overrides the secret context7_api_key."; }];
+        };
+        javadocs = {
+          name = "+mcp-javadocs";
+          summary = "MCP server for javadoc lookups (javadocs.dev) over stdio";
+          usage = [ "+mcp-javadocs" ];
+          description = [
+            "Bridges stdio to the public javadocs.dev MCP endpoint with mcp-remote. It needs no credential."
+            stdioNote
+          ];
+        };
+        monitoring = {
+          name = "+mcp-monitoring";
+          summary = "MCP server for the work Grafana monitoring endpoint over stdio";
+          usage = [ "+mcp-monitoring" ];
+          description = [
+            ("Bridges stdio to the monitoring MCP endpoint, which speaks legacy SSE, with mcp-remote. " + "The URL comes from the sops-nix secret monitoring_mcp_url, and the wrapper exits with 1 when it is missing.")
+            stdioNote
+          ];
+          environment = [{ name = "MONITORING_MCP_URL"; desc = "Overrides the secret monitoring_mcp_url."; }];
+        };
+        travily = {
+          name = "+mcp-travily";
+          summary = "MCP server for web search (Tavily) over stdio";
+          usage = [ "+mcp-travily" ];
+          description = [
+            ("Bridges stdio to the Tavily MCP endpoint with mcp-remote. The API key comes from the sops-nix " + "secret travily_api_key (exit 1 when it is missing) and travels as a header variable that " + "mcp-remote expands itself, so `ps` shows the pattern and never the value.")
+            stdioNote
+          ];
+          environment = [{ name = "TRAVILY_API_KEY"; desc = "Overrides the secret travily_api_key."; }];
+        };
+        devenv = {
+          name = "+mcp-devenv";
+          summary = "MCP server of devenv over stdio";
+          usage = [ "+mcp-devenv [DEVENV-MCP-ARGUMENT…]" ];
+          description = [
+            ("Runs `devenv mcp` with the devenv version of this configuration. It needs a devenv.nix in the " + "working directory; without one the server exits during startup and clients report it as failed. " + "Every argument goes to `devenv mcp`.")
+          ];
+          wraps = { command = "devenv mcp"; help = [ "devenv" "mcp" "--help" ]; };
+          see_also = [ "devenv(1)" ];
+        };
+      };
+
       # Pinned NPM versions for `npx -y <pkg>@<ver>` wrappers. Picks
       # must be at least 14 days old (matches the cooldown enforced by
       # supply-chain-hardening.nix for unpinned installs) and account
@@ -33,8 +100,8 @@ in
       # Like +mcp-travily, the credential travels as a header VARIABLE that mcp-remote
       # expands itself, so `ps` shows the pattern and never the value. The user name is
       # the Jira account (jira_username); there is no second e-mail secret.
-      mcp-atlassian = (pkgs.writeShellApplication {
-        name = "+mcp-atlassian";
+      mcp-atlassian = (plusCli.shellApp {
+        cli = cli.atlassian;
         runtimeInputs = [ pkgs.nodejs_24 pkgs.coreutils ];
         text = ''
           ${loadSecretsLib}
@@ -52,8 +119,8 @@ in
         '';
       });
 
-      mcp-context7 = (pkgs.writeShellApplication {
-        name = "+mcp-context7";
+      mcp-context7 = (plusCli.shellApp {
+        cli = cli.context7;
         runtimeInputs = [ pkgs.nodejs_24 ];
         text = ''
           ${loadSecretsLib}
@@ -68,16 +135,16 @@ in
         '';
       });
 
-      mcp-javadocs = (pkgs.writeShellApplication {
-        name = "+mcp-javadocs";
+      mcp-javadocs = (plusCli.shellApp {
+        cli = cli.javadocs;
         runtimeInputs = [ pkgs.nodejs_24 ];
         text = ''
           exec npx -y "mcp-remote@${npmVersions.mcp-remote}" https://www.javadocs.dev/mcp
         '';
       });
 
-      mcp-monitoring = (pkgs.writeShellApplication {
-        name = "+mcp-monitoring";
+      mcp-monitoring = (plusCli.shellApp {
+        cli = cli.monitoring;
         runtimeInputs = [ pkgs.nodejs_24 ];
         text = ''
           ${loadSecretsLib}
@@ -90,8 +157,8 @@ in
         '';
       });
 
-      mcp-travily = (pkgs.writeShellApplication {
-        name = "+mcp-travily";
+      mcp-travily = (plusCli.shellApp {
+        cli = cli.travily;
         runtimeInputs = [ pkgs.nodejs_24 ];
         text = ''
           ${loadSecretsLib}
@@ -119,8 +186,8 @@ in
       # Requires devenv.nix in the working directory. Otherwise the MCP server
       # exits during startup and clients may report it as failed.
       # Example error: File devenv.nix does not exist.
-      mcp-devenv = (pkgs.writeShellApplication {
-        name = "+mcp-devenv";
+      mcp-devenv = (plusCli.shellApp {
+        cli = cli.devenv;
         runtimeInputs = [ devenvPkg ];
         text = ''
           exec devenv mcp "$@"

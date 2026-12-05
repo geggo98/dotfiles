@@ -73,12 +73,54 @@
       # Same wrapper shape as mkZshScript in modules/nix-cache.nix. PATH is set
       # explicitly rather than inherited: an activation script gets almost none, and the
       # script's python3 must not depend on what happens to be installed.
-      regenScript = pkgs.writeTextFile {
-        name = "+vscode-regen-extensions";
-        destination = "/bin/+vscode-regen-extensions";
-        executable = true;
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      cli = {
+        regen = {
+          name = "+vscode-regen-extensions";
+          summary = "make VS Code see the Nix-managed extensions";
+          usage = [ "+vscode-regen-extensions" ];
+          description = [
+            ("Rebuilds ~/.vscode/extensions/extensions.json from a directory scan. VS Code does not rescan on its own, "
+              + "so extensions that Home Manager planted as symlinks stay invisible until this runs. Home Manager's own hook "
+              + "is off because VS Code comes from a Homebrew cask, so `just switch` runs this script instead.")
+            ("It refuses while `.obsolete` lists directories that still exist: a rescan would pick the uninstalled "
+              + "extensions up again, and their higher version would win over the Nix pin. Start VS Code once so it clears "
+              + "the queue, then run this again. When a VS Code window is already open, the script says so: that window "
+              + "must be reloaded to see the result.")
+          ];
+          environment = [
+            { name = "VSCODE_EXT_DIR"; desc = "The extensions directory (default ~/.vscode/extensions)."; }
+          ];
+          exit_codes = [
+            { code = 0; desc = "Regenerated, or nothing to do (including a missing extensions directory)."; }
+            { code = 1; desc = "Refused, with the reason on stderr: no VS Code binary found, or `.obsolete` is not empty or unreadable."; }
+            { code = 2; desc = "Error."; }
+          ];
+          see_also = [ "+vscode-ext" "+vscode-profiles" ];
+        };
+        claudeCode = {
+          name = "+vscode-claude-code-extension";
+          summary = "install the Claude Code VS Code extension at an exact version";
+          usage = [ "+vscode-claude-code-extension VERSION" ];
+          description = [
+            ("Installs anthropic.claude-code at VERSION through the `code` of the VS Code cask. The extension ships in "
+              + "lockstep with the Claude Code CLI, so `just switch` passes the CLI's version. It does nothing when VS Code "
+              + "is missing or the version is already installed. A failed install prints a warning with the command to run "
+              + "by hand and still exits 0, because it must never abort a system activation. Restart VS Code to load a new version.")
+          ];
+          positionals = [
+            { name = "VERSION"; desc = "The exact extension version, for example the version of the claude-code package."; }
+          ];
+          exit_codes = [
+            { code = 0; desc = "Always, also when VS Code is missing or the install failed."; }
+          ];
+          see_also = [ "+agent-claude" ];
+        };
+      };
+
+      regenScript = plusCli.zshApp {
+        cli = cli.regen;
         text = ''
-          #!${pkgs.zsh}/bin/zsh
           export PATH="${lib.makeBinPath [ pkgs.python3 pkgs.coreutils ]}:/usr/bin:/bin"
           ${builtins.readFile ./_files/vscode/regenerate-extensions-json}
         '';
@@ -130,13 +172,9 @@
       # which is not on an activation script's PATH, hence the absolute path. A missing
       # VS Code is a SKIP, a failed install is a loud WARN with the command to run by
       # hand -- neither may abort a system activation.
-      claudeCodeExtScript = pkgs.writeTextFile {
-        name = "+vscode-claude-code-extension";
-        destination = "/bin/+vscode-claude-code-extension";
-        executable = true;
+      claudeCodeExtScript = plusCli.zshApp {
+        cli = cli.claudeCode;
         text = ''
-          #!${pkgs.zsh}/bin/zsh
-          # usage: +vscode-claude-code-extension <version>
           export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.perl ]}:/usr/bin:/bin"
           want=$1
           # The cask lands in ~/Applications on this machine (measured 2026-10-10:
@@ -690,7 +728,14 @@
       # Also on PATH, because the one case the hook cannot handle is the one that needs
       # a human: extensions queued for deletion have to be cleared by starting VS Code
       # once, and only then can the registry be rebuilt.
-      home.packages = [ regenScript claudeCodeExtScript vscodeExt vscodeProfilesScript ];
+      home.packages = [
+        regenScript
+        claudeCodeExtScript
+        vscodeExt
+        vscodeProfilesScript
+        (plusCli.docsFromPython { name = "+vscode-ext"; src = ./_files/vscode/vscode_ext.py; })
+        (plusCli.docsFromPython { name = "+vscode-profiles"; src = ./_files/vscode/vscode_profiles.py; })
+      ];
 
       # Registers the Nix-declared profiles and writes their Nix-owned extension entries.
       # Exit 1 means "VS Code is running, a missing profile could not be registered" and is

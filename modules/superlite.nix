@@ -40,8 +40,18 @@ in
 
       # Goes through +agent-claude, not `claude`, so the pinned binary, the
       # full-screen TUI flag and the ACP handling stay in one place.
-      agent-claude-superlite = pkgs.writeShellApplication {
-        name = "+agent-claude-superlite";
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+      agent-claude-superlite = plusCli.shellApp {
+        cli = {
+          name = "+agent-claude-superlite";
+          summary = "Claude Code with the superlite plugin loaded";
+          usage = [ "+agent-claude-superlite [+AGENT-CLAUDE-ARGUMENT…]" ];
+          description = [
+            ("Runs +agent-claude with `--plugin-dir` pointing at the superlite plugin, for this process only. " + "The plugin's SessionStart and PreToolUse hooks run on every session and tool call, so it is " + "not loaded into plain claude. The wrapper pins bash 5 and python 3 because the hooks use " + "bash 4 syntax. Every other argument goes to +agent-claude.")
+          ];
+          wraps = { command = "+agent-claude"; help = [ "+agent-claude" "--help" ]; };
+          see_also = [ "+agent-claude" ];
+        };
         runtimeInputs = [ pkgs.bash pkgs.python3 ];
         text = ''
           export SUPERLITE_PYTHON="${pkgs.python3}/bin/python3"

@@ -81,7 +81,17 @@ def main() -> None:
         # Without the flag an existing value stays untouched.
         got, var = run(script, "foo", preset="1")
         assert var == "1", f"preset 1 changed without the flag: {var}"
-    print(f"ok: {len(cases) + 2} cases")
+        # --help as the FIRST argument is answered by the wrapper (its own help, then the
+        # help of the real claude, which the fake stands in for only by name: it is not on
+        # PATH here). The fake must not have run.
+        helped = subprocess.run([script, "--help"], capture_output=True, text=True, check=True).stdout
+        assert helped.startswith("+agent-claude — "), f"no own help: {helped[:80]!r}"
+        assert "--code-mode" in helped and "--acp" in helped, "options missing from the help"
+        assert "arg=" not in helped, "the real claude ran for --help"
+        # Later it is claude's own argument: it must reach claude, not be swallowed.
+        got, _ = run(script, "--code-mode", "--help")
+        assert got == base + ["--help"], f"later --help did not reach claude: {got}"
+    print(f"ok: {len(cases) + 4} cases")
 
 
 if __name__ == "__main__":
