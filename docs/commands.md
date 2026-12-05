@@ -16,6 +16,7 @@ only: `just switch`, `just switch-host` and `just daemon-restart`.
 |---|---|
 | `just build` / `just build-host <host>` | Build (current or a specific) host config without applying |
 | `just errlog-check` | Run the `+errlog` test suite in the Nix sandbox |
+| `just plus-cli-check` | Run the tests of the man page / `--help` / completion generator in the Nix sandbox |
 | `just vault-check` | Run the `+vault` (vault-masked) test suite in the Nix sandbox |
 | `just check` / `just ai-check` / `just fmt-check` / `just eval` | `nix flake check`; isolated AI-aspect tests; format check; fast syntax check |
 | `just fmt` | Format all Nix files with `nixpkgs-fmt` |

@@ -40,6 +40,7 @@ in
       hm.devdocs
       hm.errlog
       hm.perl-i
+      hm.plus-cli
       hm.agents
       hm.agent-content
       hm.mcp-servers

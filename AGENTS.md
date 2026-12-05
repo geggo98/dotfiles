@@ -111,6 +111,7 @@ Claude loads the files marked **auto** when it reads a matching path.
 | `auto-optimise-store`, garbage collection | `docs/nix-store.md` | `modules/nix-gc.nix` |
 | launchd agents and daemons | `docs/launchd.md` | `modules/boundary.nix`, `modules/nix-*.nix` |
 | Shell/Python scripts, resumable jobs, uv scripts | `docs/scripting.md` | `scripts/**` |
+| `+` commands: man page, `--help`, fish completion | `docs/plus-commands.md` | `modules/_files/plus-cli/**` |
 | Secrets, SOPS, Vault, Atlassian tokens | `docs/secrets.md` | `**/*.enc.yaml`, `**/secrets.nix` |
 | MCP servers, agent/AI aspects | `docs/ai-tooling.md` | `modules/ai/**`, `modules/mcp-*.nix` |
 | DevDocs offline index | `docs/devdocs.md` | `modules/devdocs.nix` |
