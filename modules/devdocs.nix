@@ -163,6 +163,8 @@ in
       # families.nix uses only [a-z0-9_.~-], so this alone is sufficient.
       safeName = slug: lib.replaceStrings [ "~" ] [ "-" ] slug;
 
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+
       devdocsPy = pkgs.writeText "devdocs-cli.py"
         (builtins.readFile ./_files/devdocs/devdocs-cli.py);
 
@@ -614,7 +616,10 @@ in
           }
         ];
 
-        home.packages = [ devdocsCli ];
+        home.packages = [
+          devdocsCli
+          (plusCli.docsFromPython { name = "+devdocs"; src = ./_files/devdocs/devdocs-cli.py; })
+        ];
 
         # Bounded, non-fatal pre-warm of `+devdocs search --content`'s cache
         # (devdocs-cli.py's content_cache_dir/build_content_index -- an FTS5

@@ -707,6 +707,36 @@ def build_parser():
     return p
 
 
+def cli_spec():
+    """Source of the man page, the fish completion and the help text (plus_cli.py).
+    Called at build time only; plus_cli.py sits beside this file then."""
+    import plus_cli
+    return plus_cli.spec_from_argparse(build_parser(), {
+        "summary": "control iTerm2 and save or restore its layout",
+        "description": [
+            "Controls the running iTerm2 through its Python API: open tabs and windows, split "
+            "panes, open pages in the built-in browser, send text, read the screen, and save or "
+            "restore the whole layout as a JSON snapshot. Results go to stdout as JSON, "
+            "diagnostics to stderr.",
+            "Needs iTerm2 with Settings > General > Magic > Enable Python API switched on. "
+            "A snapshot holds working directories and command lines: keep it private and never commit it. "
+            "Restore never touches existing windows and runs no commands unless --run-commands is given.",
+        ],
+        "exit_codes": [
+            {"code": 0, "desc": "Done."},
+            {"code": 1, "desc": "Error; also a restore that left a pane in error."},
+            {"code": 2, "desc": "Wrong usage."},
+            {"code": 3, "desc": "`wait` timed out."},
+            {"code": 69, "desc": "The iTerm2 API is not reachable."},
+        ],
+        "examples": [
+            {"cmd": "+iterm2 tree", "desc": "List windows, tabs, splits and sessions."},
+            {"cmd": "+iterm2 snapshot save", "desc": "Save the layout under the snapshot directory."},
+            {"cmd": "+iterm2 snapshot restore latest --dry-run", "desc": "Print what a restore would do."},
+        ],
+    })
+
+
 def main(argv=None):
     try:
         args = build_parser().parse_args(argv)

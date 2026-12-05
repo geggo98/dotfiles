@@ -82,6 +82,27 @@ def build_parser():
     return p
 
 
+def cli_spec():
+    """Source of the man page, the fish completion and the help text (plus_cli.py).
+    Called at build time only; plus_cli.py sits beside this file then."""
+    import plus_cli
+    return plus_cli.spec_from_argparse(build_parser(), {
+        "summary": "query nixpkgs, NixOS options, flakes and the binary cache",
+        "description": [
+            "Command-line front end for the query engine of mcp-nixos. The subcommands mirror "
+            "the `action` values of that MCP tool, and the output is the text the MCP server "
+            "returned. It needs network access to search.nixos.org, NixHub, FlakeHub and "
+            "similar public services.",
+        ],
+        "examples": [
+            {"cmd": "+nix-query search ripgrep", "desc": "Find a package."},
+            {"cmd": "+nix-query search programs.git --source home-manager --type options", "desc": "Find a Home Manager option."},
+            {"cmd": "+nix-query versions nodejs", "desc": "Which versions of a package did nixpkgs ship?"},
+        ],
+        "see_also": ["+devdocs"],
+    })
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
 

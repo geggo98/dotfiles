@@ -32,6 +32,8 @@
       # The `case` guard is what keeps this honest: if a future mcp-nixos stops
       # putting its bootstrap on line 3, the BUILD fails with a message naming
       # the cause, instead of shipping a +nix-query that cannot import anything.
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
+
       nixos-cli = pkgs.runCommand "+nix-query" { } ''
         src=${pkgs.mcp-nixos}/bin/.mcp-nixos-wrapped
         shebang=$(head -n1 "$src")
@@ -115,6 +117,7 @@
         pkgs.tmux # required by the tmux skill for headless interactive sessions
 
         nixos-cli
+        (plusCli.docsFromPython { name = "+nix-query"; src = ./ai/_files/mcp-nixos/nixos-cli.py; })
       ];
 
       launchd.agents.ollama = {

@@ -1468,6 +1468,36 @@ def build_parser():
     return p
 
 
+def cli_spec():
+    """Source of the man page, the fish completion and the help text (plus_cli.py).
+    Called at build time only; plus_cli.py sits beside this file then."""
+    import plus_cli
+    return plus_cli.spec_from_argparse(build_parser(), {
+        "summary": "offline DevDocs API reference lookup",
+        "description": [
+            "Reads the per-doc SQLite indices that the Nix build made from DevDocs "
+            "(freeCodeCamp). Needs no network, except with --online.",
+        ],
+        "environment": [
+            {"name": "DEVDOCS_DIR", "desc": "Directory with the installed docs. The wrapper sets it to the Nix store path; a caller may override it."},
+            {"name": "DEVDOCS_MAX_BYTES", "desc": "Cut the text printed to stdout after this many bytes (default 32768). `--output -` or `--output FILE` prints it all."},
+        ],
+        "exit_codes": [
+            {"code": 0, "desc": "Success."},
+            {"code": 1, "desc": "Searched, nothing matched. The message names what was searched."},
+            {"code": 2, "desc": "Usage error."},
+            {"code": 3, "desc": "Cannot search: DEVDOCS_DIR unset or empty, corrupt database, unknown slug, missing capability, or `search --online`."},
+            {"code": 4, "desc": "Ambiguous: several equally good candidates; nothing rendered."},
+            {"code": 5, "desc": "The slug is known upstream but not installed here."},
+            {"code": 6, "desc": "Network error in --online mode."},
+        ],
+        "examples": [
+            {"cmd": "+devdocs search groupingBy", "desc": "Fuzzy search over names and paths in all docs."},
+            {"cmd": "+devdocs show 'java.util.List#add(int,E)'", "desc": "Render one member."},
+        ],
+    })
+
+
 def main():
     args = build_parser().parse_args()
     args.func(args)

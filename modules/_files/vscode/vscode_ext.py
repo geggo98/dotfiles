@@ -692,7 +692,7 @@ def cmd_status() -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="+vscode-ext", description=(__doc__ or "").split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -722,7 +722,40 @@ def main(argv: list[str] | None = None) -> int:
     pcc = psub.add_parser("create")
     pcc.add_argument("name")
     sub.add_parser("status", help="is a run in progress?")
+    return p
 
+
+def cli_spec() -> dict:
+    """Source of the man page, the fish completion and the help text (plus_cli.py).
+    Called at build time only; plus_cli.py sits beside this file then."""
+    import plus_cli
+    return plus_cli.spec_from_argparse(build_parser(), {
+        "summary": "cooled, profile-scoped VS Code extension installs",
+        "description": [
+            "Resolves an extension and everything it pulls in to the newest stable version that "
+            "clears the supply-chain cooldown, checks each download against the SHA-256 the "
+            "Marketplace publishes, and registers it in a VS Code profile. Callers never pass a "
+            "version or a number of days: the cooldown comes from scripts/supply-chain.toml.",
+            "Extensions go to ~/.vscode/extensions-profiles, never to ~/.vscode/extensions. "
+            "Create a profile only while VS Code is closed.",
+        ],
+        "exit_codes": [
+            {"code": 0, "desc": "Done, or nothing to do."},
+            {"code": 1, "desc": "Something failed."},
+            {"code": 2, "desc": "Usage or environment error."},
+            {"code": 75, "desc": "Another run holds the lock."},
+            {"code": "130, 143", "desc": "Interrupted by SIGINT or SIGTERM."},
+        ],
+        "examples": [
+            {"cmd": "+vscode-ext scan --from-repo .", "desc": "Show what would be installed for this repository."},
+            {"cmd": "+vscode-ext install ms-python.python", "desc": "Install one extension and its cooled closure into the default runtime profile (oneoff)."},
+        ],
+        "see_also": ["+vscode-profiles", "+vscode-regen-extensions"],
+    })
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = build_parser()
     args = p.parse_args(argv)
     try:
         if args.cmd == "scan":

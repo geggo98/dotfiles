@@ -9,6 +9,7 @@
     let
       cfg = config.my.iterm2.control;
       python = pkgs.python3.withPackages (ps: [ ps.iterm2 ]);
+      plusCli = import ./_files/plus-cli/lib.nix { inherit pkgs; };
       iterm2-control = pkgs.runCommand "iterm2-control" { } ''
         mkdir -p $out/bin $out/libexec
         { echo '#!${python}/bin/python3'; cat ${./_files/iterm2-control/iterm2_ctl.py}; } > $out/libexec/iterm2_ctl.py
@@ -25,7 +26,10 @@
           assertion = pkgs.stdenv.hostPlatform.isDarwin;
           message = "my.iterm2.control: iTerm2 exists on macOS only.";
         }];
-        home.packages = [ iterm2-control ];
+        home.packages = [
+          iterm2-control
+          (plusCli.docsFromPython { name = "+iterm2"; src = ./_files/iterm2-control/iterm2_ctl.py; })
+        ];
       };
     };
 
