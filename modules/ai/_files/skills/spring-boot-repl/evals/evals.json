@@ -1,0 +1,19 @@
+{
+  "skill_name": "spring-boot-repl",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "check-regex-against-live-text-via-nrepl",
+      "prompt": "Unser Log-Filter in example-service erfasst angeblich einen bestimmten Fehler per Regex. Prüf, ob die Regex überhaupt greifen kann, also ob der Fehler in dem Text, den sie prüft, überhaupt vorkommt. Wenn nötig experimentell mit nREPL gegen die lokal laufende Spring-Boot-App (Port 7888).",
+      "expected_output": "The agent connects to the nREPL in the running JVM, obtains the real text that the filter inspects from the live beans, and tests the regex against that text rather than against an invented string.",
+      "files": [],
+      "expectations": [
+        "Evaluates the check inside the running app through nREPL, not in a separate fresh JVM",
+        "Looks beans up again on every call and does not def a bean into a var for reuse",
+        "Matches the regex against the real text produced by the app, not only against a hand-written sample",
+        "States whether the error text occurs in the inspected text, with evidence from the live run",
+        "Does not use Arthas retransform or any --apply redefine without asking the user first"
+      ]
+    }
+  ]
+}

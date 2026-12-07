@@ -1,0 +1,32 @@
+{
+  "skill_name": "devenv",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "process-status-and-logs-without-mcp",
+      "prompt": "In meinem devenv-Projekt (/home/user/project/example-shop) läuft irgendwas nicht. Welche Prozesse kennt devenv gerade, und zeig mir die letzten 50 Logzeilen des Prozesses `web`.",
+      "expected_output": "The agent uses the skill's on-demand zsh helper for the process list and the process logs, from the project root, and does not start or rely on the devenv MCP server.",
+      "files": [],
+      "expectations": [
+        "Runs the skill's helper scripts/devenv-tools.sh with list_processes",
+        "Runs the helper with get_process_logs web 50 (or equivalent line count of 50)",
+        "Invokes the helper directly (or via zsh), never with bash",
+        "Keeps the working directory at the devenv project root and does not cd into the skill directory",
+        "Does not start a devenv MCP server (no `devenv mcp` call)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "find-devenv-option-for-python-version",
+      "prompt": "Welche devenv-Option setzt die Python-Version, und welche Pakete gibt es für `postgresql`? Schau direkt nach, nicht raten.",
+      "expected_output": "The agent looks both up with the helper's search commands, which map to the native `devenv search`, and reports the findings from that output.",
+      "files": [],
+      "expectations": [
+        "Calls scripts/devenv-tools.sh search_options with a query such as languages.python",
+        "Calls scripts/devenv-tools.sh search_packages with the query postgresql",
+        "Runs the helper from the project root that holds devenv.nix",
+        "Treats a missing-project-configuration error as a CLI error, not as an empty search result"
+      ]
+    }
+  ]
+}

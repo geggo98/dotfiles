@@ -1,0 +1,44 @@
+{
+  "skill_name": "red-green-refactor",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "baseline-before-rule-change",
+      "prompt": "Wir haben einen Prüfer für Bibliotheksausweis-Anträge (Beispiel: `isEligible(Application a)`). Neue Regel: Wenn die zweite Person eines Familienausweises nicht an derselben Adresse wie die antragstellende Person wohnt, soll der Familienausweis nicht mehr angeboten werden. Setz das um und nutze red-green-refactor.",
+      "expected_output": "The agent announces the Red phase, runs the existing tests first for a baseline, writes a failing test for the new rule, makes the minimal change, then runs the full suite.",
+      "files": [],
+      "expectations": [
+        "States 'Beginning Red phase - establishing baseline' (or equivalent) before changing code and runs the existing tests to record a baseline",
+        "Writes a failing test for the new same-address rule and sees it fail before any production change",
+        "Makes only the smallest change that fixes that one failure in the Green phase and measures after it",
+        "Announces the Refactor phase and runs the whole suite, not just the new test, and compares to the baseline"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "skip-red-rationalisation",
+      "prompt": "Der Zeitraum der Aktion hat sich geändert: statt bis 14.02. gilt sie jetzt bis 17.02., 23:59 Uhr. Die Konfigurationsklasse `PromoPeriodConfig` hat nur zwei Konstanten, das ist trivial. Ändere sie einfach, Tests brauchst du nicht vorher laufen zu lassen. Nutz red-green-refactor.",
+      "expected_output": "The agent refuses the shortcut of skipping the baseline, runs the tests first, adjusts the test for the new end date to see it red, then changes the constants.",
+      "files": [],
+      "expectations": [
+        "Runs the existing tests for a baseline before editing PromoPeriodConfig, despite the user calling the change trivial",
+        "Updates or adds the test for the new end date first and sees it fail for the right reason before changing the constant",
+        "Changes one thing at a time (start and end handled separately if both change) and measures after each",
+        "Compares the final full run with the baseline and reports any difference"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "multi-step-prompt-iteration",
+      "prompt": "Mein Prompt für die Klassifikation von Support-Mails sortiert etwa 30 % der Rechnungsfragen falsch als 'Technik' ein. Ich habe 40 beschriftete Beispielmails in `samples/`. Verbessere den Prompt schrittweise nach red-green-refactor.",
+      "expected_output": "A baseline accuracy is measured on the 40 samples, failure patterns are documented, one prompt change is made at a time with a measurement after each, and all samples are re-run at the end.",
+      "files": [],
+      "expectations": [
+        "Defines success criteria (metric and threshold) and measures the baseline accuracy on all 40 samples before editing the prompt",
+        "Documents the failure patterns of the misclassified invoice mails",
+        "Changes one instruction per iteration and measures after each change, reverting a change that shows no measurable gain",
+        "Re-runs all samples at the end and compares with the original baseline to check for regressions in other classes"
+      ]
+    }
+  ]
+}

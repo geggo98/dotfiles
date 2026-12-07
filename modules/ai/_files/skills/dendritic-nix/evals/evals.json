@@ -1,0 +1,19 @@
+{
+  "skill_name": "dendritic-nix",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "split-monolithic-agent-and-mcp-module",
+      "prompt": "Können wir modules/mcp-servers.nix aufteilen, in allgemeine Agent-Konfiguration und MCP-Server-Konfiguration, so dass ich MCP-Server konfigurieren könnte, ohne einen von Nix verwalteten Agent zu benutzen, oder einen Agent nutzen könnte, ohne MCP-Overhead? Das Repo ist ein Nix-Flake mit flake-parts.",
+      "expected_output": "A plan or change that splits the file by responsibility into several independent flake-parts modules, each exporting its own flake.modules.<class>.<aspect>, composed per host, with values shared through let bindings or config.flake.modules.",
+      "files": [],
+      "expectations": [
+        "Every resulting file under modules/ is a flake-parts module that exports flake.modules.<class>.<name> for one feature",
+        "The agent aspect and the MCP aspect are separate aspects that a host can enable independently",
+        "Shared values pass through let bindings or config.flake.modules, never specialArgs or extraSpecialArgs",
+        "Hosts compose the aspects in their own host module instead of one aspect importing the other by path",
+        "Helper files that must not be auto-imported live under a path segment prefixed with an underscore"
+      ]
+    }
+  ]
+}

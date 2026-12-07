@@ -210,6 +210,10 @@ in
           test ! -e "$skills_off/wallaby"
           test ! -e "$skills_off/wallaby-cli"
           test -f "$skills_off/testing/SKILL.md"
+          # Skill evals stay in the repository: the delivered skills hold no `<skill>/evals`.
+          # The source must hold some, or the check below proves nothing (docs/ai-tooling.md, "Skill evals").
+          test "$(find ${./ai/_files/skills} -mindepth 2 -maxdepth 2 -type d -name evals | wc -l)" -gt 0
+          test -z "$(find "$skills_off" -mindepth 2 -maxdepth 2 -name evals)"
           python3 ${./ai/_tests/check_exports.py} \
             ${exports."ai/mcp/claude.json".source} \
             ${exports."ai/mcp/codex.toml".source} \

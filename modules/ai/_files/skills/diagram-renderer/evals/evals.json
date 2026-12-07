@@ -1,0 +1,35 @@
+{
+  "skill_name": "diagram-renderer",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "render-doc-default-preview",
+      "prompt": "Rendere bitte die Diagramme in docs/architecture.md und zeig mir die Vorschau.",
+      "expected_output": "Both diagram blocks (Mermaid and PlantUML) are rendered through the helper script into one self-contained HTML preview, and the HTML path is reported.",
+      "files": [
+        "evals/files/architecture.md"
+      ],
+      "expectations": [
+        "The agent runs the helper script render_diagram.sh directly with the file path, without a 'bash' prefix",
+        "No --out-dir is passed and no image files are written to disk",
+        "The reply names the generated HTML path printed by the script",
+        "Both the Mermaid block and the PlantUML block appear in the render result"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "png-files-readable-resolution",
+      "prompt": "Ich brauche die Diagramme aus docs/architecture.md als Bilddateien zum Anhängen an ein Ticket. Die müssen gut lesbar sein, nicht klein und pixelig. Leg sie unter out/diagrams ab.",
+      "expected_output": "The diagrams are written as images to the requested directory through the helper script, at a readable resolution.",
+      "files": [
+        "evals/files/architecture.md"
+      ],
+      "expectations": [
+        "The agent passes --out-dir out/diagrams to render_diagram.sh, because images are only written on explicit request",
+        "The agent calls the helper script and not mmdc or plantuml directly",
+        "The agent either keeps the default --dpi 192 and --min-width 1200 or raises them, or uses --format svg, and mentions the resolution",
+        "The reply names the output directory and the generated HTML path"
+      ]
+    }
+  ]
+}

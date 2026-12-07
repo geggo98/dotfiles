@@ -1,0 +1,44 @@
+{
+  "skill_name": "web-research",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "error-text-origin",
+      "prompt": "Zu welcher Standardklasse von Fehlermeldungen gehört die HTTP-503-Antwort mit dem Body 'no healthy upstream'? Ich will wissen, aus welchem Proxy oder Mesh sie stammt (Envoy, Istio, Traefik, NGINX Ingress, HAProxy ...) und welche verwandten Standard-Fehlertexte es gibt, mit exaktem Wortlaut. Recherchiere das.",
+      "expected_output": "A sourced answer from the research scripts that names the origin, quotes related standard error texts verbatim and gives references with URLs.",
+      "files": [],
+      "expectations": [
+        "The agent starts with gemini_research.sh --flash and runs perplexity_open_router_research.sh as a second opinion, both directly without a 'bash' prefix",
+        "The research query is a full sentence with context and contains no year number",
+        "The answer separates verified wording from unverified claims and cites URLs",
+        "If a script fails, the agent retries with the other script instead of answering from memory"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "known-problem-canonical-fix",
+      "prompt": "Ich hab ein Problem mit Git-Worktrees und devenv-Git-Hooks: In jeder Shell biegt devenv die Hook-Config auf den aktuellen Worktree um, und zwar für alle Worktrees desselben Repos, weil .git/hooks gemeinsam genutzt wird. Lösche ich den Worktree, ist pre-commit kaputt. Recherchiere bitte, ob das Problem bekannt ist und ob es eine kanonische Lösung gibt.",
+      "expected_output": "A research result that says whether the issue is known, links the upstream issues or docs, and lists workarounds with tradeoffs.",
+      "files": [],
+      "expectations": [
+        "The agent runs both research scripts (Gemini and Perplexity) or one plus a second tool, and starts shallow with --flash before going --deep",
+        "The query passed to the scripts carries the context: tool names, the shared hooks directory, the deletion symptom",
+        "The result states whether the problem is known and gives references as URLs",
+        "The result names alternatives and tradeoffs rather than one unverified fix"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "cross-check-primary-sources",
+      "prompt": "Recherche für meine Folie: Welche Mechanismen für schnelleren JVM-Start gibt es heute (Class-Data-Sharing, AOT-Cache, CRaC, Native Image)? Nimm Primärquellen (JEP-Seiten, Release Notes, offizielle Spring-Doku), prüf Widersprüche zwischen den Quellen gegeneinander und schreib das Ergebnis nach research/jvm-startup.md. Nutze die Web-Research-Skripte zusätzlich zur normalen Websuche.",
+      "expected_output": "A Markdown file with per-mechanism findings from primary sources, contradictions between sources called out, and URLs with retrieval dates.",
+      "files": [],
+      "expectations": [
+        "The agent uses the research scripts in addition to WebSearch/WebFetch, and treats the script output as a second independent opinion",
+        "Where sources disagree, the file names the contradiction and which source is primary",
+        "Each claim carries a URL and a retrieval date",
+        "The result is written only to research/jvm-startup.md"
+      ]
+    }
+  ]
+}

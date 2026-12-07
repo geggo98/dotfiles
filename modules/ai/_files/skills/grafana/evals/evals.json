@@ -1,0 +1,33 @@
+{
+  "skill_name": "grafana",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "promql-request-counts-per-endpoint",
+      "prompt": "Wie viele Anfragen gingen in den letzten 24 Stunden an /checkout und /orders/confirm, aufgeschlüsselt nach HTTP-Status? Die Prometheus-Datasource hat die UID `prom-example`, die Metrik heißt http_server_requests_seconds_count.",
+      "expected_output": "The agent reads the PromQL reference, then runs one query through the skill's query command with a bounded time range and a small preview, and reports counts per status.",
+      "files": [],
+      "expectations": [
+        "Reads references/PROMQL.md before building the query",
+        "Runs scripts/grafana.sh query prom-example --expr '<PromQL>' with --from now-24h (or equivalent) and --preview",
+        "The expression groups by status, for example sum by (uri, status) (increase(...[24h]))",
+        "Invokes the script directly or through zsh, never with bash",
+        "Takes credentials from --env-file or environment variables and does not print a token"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "logql-errors-export-to-file",
+      "prompt": "Zieh mir die Fehlerlogs der Apps `orders-api` und `billing-api` aus Loki (Datasource-UID `loki-example`) der letzten 6 Stunden. Es werden viele sein, ich will sie als Datei zum Auswerten, nicht im Chat.",
+      "expected_output": "The agent queries Loki through the skill and exports the large result to a file instead of printing it, then shows only a short preview.",
+      "files": [],
+      "expectations": [
+        "Reads references/LOGQL.md before building the query",
+        "Runs scripts/grafana.sh query loki-example with a LogQL expression filtering both apps and the error level",
+        "Uses --from now-6h (or equivalent)",
+        "Writes the result with --format jsonl (or parquet/tsv) and --output or --output-dir",
+        "Prints at most a small --preview to the conversation instead of the full result"
+      ]
+    }
+  ]
+}

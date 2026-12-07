@@ -289,6 +289,85 @@ personal `[features]` keys survive.
 closures and writable-config migrations without live credentials or activation.
 
 
+### Skill evals
+
+An eval is a test case for a skill: a prompt, the expected result and checkable expectations.
+On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have evals
+in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`, `dendritic-nix`, `devenv`,
+`diagram-renderer`, `grafana`, `high-level-design`, `jira`, `red-green-refactor`,
+`spring-boot-repl`, `technical-writing`, `testing`, `web-browser`, `web-research`. Input files,
+where an eval needs them, are in `<skill>/evals/files/`. The other own skills, `adr-writing`
+among them, have no evals: no evaluated session used them, or their uses gave no usable case.
+About 18 of the 55 evals come from no session: they test rules of the skill's `SKILL.md`
+(pitfalls, safety tiers), mostly in `jira`, `bitbucket-pr` and `testing`. Evals of this kind
+may also be added to a skill that no session has used.
+
+**Format.** This repository keeps `evals/evals.json`, as the skill `skill-creator` (Anthropic)
+describes it in `references/schemas.md`: `{"skill_name", "evals": [{"id", "prompt",
+"expected_output", "files", "expectations"}]}`. Each entry here also has `eval_name`. In all 14
+files, `id` counts from 1 in each file, `eval_name` is a short name with hyphens, and `files`
+holds paths relative to the skill's root (`evals/files/<name>`). Two copies of skill-creator were
+on this machine on 2026-12-07. The copy under `~/.claude/skills/synced/<id>/skill-creator/`
+calls `evals.json` the older format: it reads the file, derives a test's name from `eval_name`,
+and writes new tests as case folders (`evals/<case-name>/`). The copy in the official Claude
+plugin marketplace has only the section "evals.json".
+
+**Anonymised by rewriting.** Each eval uses an invented domain and placeholders (`PROJ-123`,
+`example-repo`, `example.com`, `Alice`) and quotes no code or logs. Before the evals went in,
+two checks ran. A scan searched for these shapes: ticket patterns, email addresses, IP
+addresses, hostnames, long ids, home paths and PR numbers. A fresh agent, without the context
+of the session that wrote the evals, reviewed them. The owner then approved the evals.
+
+**Not installed.** The filter of `baseSkillsDir` (`builtins.path`) in `modules/agent-content.nix`
+drops every `<skill>/evals` directory, with `my.ai.atlassian.enable` on or off. A check in
+`modules/ai-checks.nix` builds the skills directory with Atlassian and Wallaby off (Wallaby:
+section "Supercov and Wallaby") and fails if that directory holds a `<skill>/evals` directory.
+It also fails if the source holds no `evals` directory at all, because the test on the built
+directory then proves nothing. The check does not build the Atlassian-on configuration, so it
+does not see the evals of `jira` and `bitbucket-pr`.
+
+**Not run.** As of 2026-12-07 no eval has run, so every expectation is unchecked. A run is a
+real, billed model run: ask the owner first. According to the synced copy's
+`references/schemas.md`, skill-creator runs the `evals.json` entries together with its case
+folders, and `claude plugin eval` reads only case folders, not `evals.json` (section "Running
+the same tests with the CLI"). On these skills the CLI finds none of the evals, and its empty
+report is no pass.
+
+To add an eval:
+
+1. Take the case from a real session or from a rule in the skill's `SKILL.md`.
+2. Write it anew as an entry in the skill's `evals.json`, with an invented domain and
+   placeholders. Put input files in `<skill>/evals/files/`.
+3. Search it for the shapes that `AGENTS.md`, section "Public repository", lists, and have a
+   fresh agent review it (Cold Review, skill `technical-writing`,
+   `modules/ai/_files/skills/technical-writing/references/cold-review.en.md`).
+4. Stage a new `evals` directory with `git add -N` (flakes ignore untracked files), then run
+   `just ai-check`, which holds the check above.
+5. Ask the owner for approval, as the global rule `modules/ai/_files/rules/third-party-data.md`
+   and `AGENTS.md`, section "Public repository", require. An earlier approval does not cover
+   new evals.
+
+Origin: the owner's request of 2026-12-07: real examples from past sessions, no
+infrastructure details or personal data, complex examples split into simple ones, evals kept
+in the repository only. The owner also chose to keep the evals that test rules, and to keep
+the format `evals/evals.json`. The evaluated sessions, on 2026-12-07: 972 session files of
+Claude Code (main sessions and their direct subagents) and 259 of Codex; opencode had 3 skill
+calls and added nothing. Subagents of workflow scripts (`wf_*` directories) were left out,
+because a script wrote their prompts. In Codex a skill counted as used only when a tool call
+read `skills/<name>/SKILL.md`; a mention in the skill list of the system prompt would inflate
+the count several times over (759 hits for `devenv`). A second, independent `grep` over the
+same files confirmed the skills with no use. `database` (2026-11-19) and `tmux` (2026-12-01)
+were called in main sessions, but without a usable task. The work Mac (`DKL6GDJ7X1`, Atlassian
+on) built its skills directory from the unfiltered source before the filter, so its first
+`just switch` with the filter moves that directory to a new store path once.
+Rationale: evals from real use test what agents really meet. A rewrite carries nothing from a
+session that redaction could miss. The filter keeps evals out of the agents, where they cost
+space and a model could read them as skill content. Asking before a run avoids unplanned cost.
+Limits: the evals that test rules are no real examples. Every expectation stays unchecked
+until the first run. The scan was a throwaway script, not stored in this repository; the next
+scan must be written anew from the shapes in `AGENTS.md`, and it finds only the shapes it
+searches for. How a run starts and where its results go is not set.
+
 ### iTerm2 control (`+iterm2`)
 
 `modules/iterm2-control.nix` installs `+iterm2`, a Python command that controls the running

@@ -1,0 +1,19 @@
+{
+  "skill_name": "browser-use",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "logged-in-log-explorer",
+      "prompt": "Prüf bitte reale Requests für den IBAN-Check auf dem Testsystem im Log-Explorer https://logs.example.com/explore?query=iban. Ich bin dort in meinem Chrome eingeloggt. Keine echten Kundendaten, nur Testsystem.",
+      "expected_output": "The agent uses the user's logged-in browser through connect, and if connect fails it lets the user choose between the two documented paths.",
+      "files": [],
+      "expectations": [
+        "The agent runs browser-use.sh doctor or connect first and uses connect to reuse the user's existing Chrome login",
+        "If connect fails, the agent offers two options (real Chrome with remote debugging, or managed Chromium with --profile) and lets the user choose",
+        "The agent uses state before click or input and the printed element indices",
+        "It narrows output with --match, --head or --tail instead of pipes or redirects",
+        "It reports only test-system data"
+      ]
+    }
+  ]
+}
