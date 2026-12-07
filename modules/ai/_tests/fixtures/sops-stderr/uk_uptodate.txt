@@ -1,0 +1,2 @@
+2026/12/06 12:00:00 Syncing keys for file <WORK>/f.yaml
+2026/12/06 12:00:00 File <WORK>/f.yaml already up to date

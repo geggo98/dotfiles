@@ -1,0 +1,16 @@
+Failed to get the data key required to decrypt the SOPS file.
+
+Group 0: FAILED
+  age1632jzrsp6rg0lkuap0p7kz9m9hv850w4s36ef7j8pshc7c8259yqzxjdvm: FAILED
+    - | failed to load age identities. Did not find keys in
+      | locations 'SOPS_AGE_SSH_PRIVATE_KEY_FILE',
+      | 'SOPS_AGE_SSH_PRIVATE_KEY_CMD',
+      | '<HOME>/.ssh/id_ed25519',
+      | '<HOME>/.ssh/id_rsa',
+      | 'SOPS_AGE_KEY', 'SOPS_AGE_KEY_FILE', 'SOPS_AGE_KEY_CMD', and
+      | '<HOME>/Library/Application
+      | Support/sops/age/keys.txt'.
+
+Recovery failed because no master key was able to decrypt the file. In
+order for SOPS to recover the file, at least one key has to be successful,
+but none were.

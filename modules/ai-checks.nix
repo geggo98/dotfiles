@@ -112,6 +112,9 @@ in
       ];
       # Real closure tests catch transitive agent/ACP dependencies, not only
       # packages directly installed by the aspect.
+      # Host names that must not occur in the public skill sops-secrets (test_sops_secrets_skill.py).
+      hostNames = lib.unique ((map (lib.removeSuffix ".nix") (builtins.attrNames (builtins.readDir ./hosts)))
+        ++ (builtins.attrNames (lib.filterAttrs (_: t: t == "directory") (builtins.readDir ../hosts))));
       mcpClosure = pkgs.closureInfo { rootPaths = [ mcpOnly.activationPackage ]; };
       disabledClosure = pkgs.closureInfo { rootPaths = [ allOff.activationPackage ]; };
       exports = mcpOnly.config.xdg.configFile;
@@ -122,7 +125,7 @@ in
         assert lib.assertMsg (builtins.all (x: x) assertions) "AI aspect composition invariant failed";
         pkgs.runCommand "ai-composition-check"
           {
-            nativeBuildInputs = [ python pkgs.zsh pkgs.perl pkgs.bash ];
+            nativeBuildInputs = [ python pkgs.zsh pkgs.perl pkgs.bash pkgs.sops pkgs.age pkgs.git pkgs.openssh ];
             # test_jmx_sample.py talks to a fake Jolokia endpoint on 127.0.0.1,
             # test_startup_bench.py polls a fake application on 127.0.0.1.
             __darwinAllowLocalNetworking = true;
@@ -169,6 +172,13 @@ in
           cp -R ${./ai/_files} skill_refs_root
           chmod -R u+w skill_refs_root
           SKILL_REFS_ROOT=$PWD/skill_refs_root python3 tests/test_skill_refs.py
+          # sops-secrets: unit tests, end-to-end tests (real sops, throwaway age keys, pty) and structure checks.
+          # SOPS_SECRETS_REQUIRE_TOOLS=1 turns a missing tool or pty into a failure instead of a skip.
+          cp -R ${./ai/_files/skills/sops-secrets} _files/skills/sops-secrets
+          chmod -R u+w _files/skills/sops-secrets
+          for t in lib scripts skill; do
+            SOPS_SECRETS_REQUIRE_TOOLS=1 SOPS_SKILL_FORBIDDEN=${lib.concatStringsSep "," hostNames} python3 tests/test_sops_secrets_$t.py
+          done
           python3 tests/test_codex_config.py
           python3 - ${codexLeafHooks} <<'PY'
           import json, re, sys, tomllib

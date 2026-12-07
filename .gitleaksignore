@@ -9,3 +9,11 @@ modules/ai/_files/skills/database/scripts/redact.pl:private-key:30
 # The +supercov wrapper tests use an invented key value (`SECRET`, line 68) to prove that no
 # key reaches the binary or the usage record. It is not a credential.
 modules/_files/supercov/test_supercov.py:generic-api-key:68
+# The sops-secrets skill names private-key headers to recognise them without reading key material
+# (sops-audit.py lines 247-248), its tests build a fake OpenSSH key from throwaway random bytes
+# (test_sops_secrets_lib.py line 716), and an eval prompt carries a fixed sentinel value
+# (evals.json line 33) to prove that no value is repeated. None is a credential.
+modules/ai/_files/skills/sops-secrets/scripts/sops-audit.py:private-key:247
+modules/ai/_files/skills/sops-secrets/scripts/sops-audit.py:private-key:248
+modules/ai/_tests/test_sops_secrets_lib.py:private-key:716
+modules/ai/_files/skills/sops-secrets/evals/evals.json:generic-api-key:33

@@ -1,0 +1,1 @@
+failed to parse input as Bech32-encoded age public key: malformed recipient "age1garbage": invalid character data part: s[3]=98

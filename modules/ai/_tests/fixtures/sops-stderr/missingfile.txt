@@ -1,0 +1,1 @@
+stat <WORK>/nofile.yaml: no such file or directory

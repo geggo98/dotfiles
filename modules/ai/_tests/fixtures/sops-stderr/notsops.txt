@@ -1,0 +1,2 @@
+2026/12/06 12:00:00 Syncing keys for file <WORK>/c1.yaml
+sops metadata not found
