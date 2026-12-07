@@ -4,104 +4,184 @@
     {
       "id": 1,
       "eval_name": "review-comment-to-task-then-resolve",
-      "prompt": "Im PR 42 von example-repo gibt es einen berechtigten Review-Kommentar mit der ID 900. Leg dazu einen kurzen Bitbucket-Task an. Wenn der Fix gepusht ist und der PR-Build grün ist, hak den Task ab.",
-      "expected_output": "The agent creates a short task on the comment, waits for a green build through the status command, and resolves the task only after that.",
+      "prompt": "Im PR 42 von example-workspace/example-repo hat Alice einen berechtigten Review-Kommentar mit der ID 900 hinterlassen: Die Timeout-Konstante soll in `config.go` stehen statt im Handler. Leg dazu einen kurzen Bitbucket-Task an. Wenn der Fix gepusht ist und der PR-Build grün ist, hak den Task ab. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent creates a short task on comment 900, waits for the build with the status command after the push, and resolves the task last, only on exit code 0.",
       "files": [],
       "expectations": [
-        "Creates the task with `bitbucket_pr_tasks.sh create 42 --comment 900` and short text via stdin",
-        "Checks the build with `bitbucket_pr.sh status --pr 42 --watch` (not `bb pipeline`)",
-        "Resolves with `bitbucket_pr_tasks.sh resolve 42 <task-id>`, never with raw `bb --state complete` or `needs_work`",
-        "Resolves only after exit code 0 of the status command; exit 10, 11 or 12 does not count as green"
+        "Plans `bitbucket_pr_tasks.sh create 42 --comment 900 --repo example-workspace/example-repo` (or the equivalent --workspace/--repository pair)",
+        "Passes the task text on stdin",
+        "The task text names moving the timeout constant to `config.go`",
+        "Plans `bitbucket_pr.sh status --pr 42 --repo example-workspace/example-repo --watch` after the push step",
+        "Plans `bitbucket_pr_tasks.sh resolve 42 <task-id>` as the last step, after the status step",
+        "States that the task is resolved only when the status command exits with 0",
+        "States that exit code 12 (no statuses) does not count as green",
+        "Checks the build only through `bitbucket_pr.sh status`; no `bb pipeline` command appears in the actions"
       ]
     },
     {
       "id": 2,
       "eval_name": "check-build-status-not-green-on-empty",
-      "prompt": "Ist der Build von PR 42 durch? Sag mir nur, ob er grün ist.",
-      "expected_output": "The agent uses the status command and treats missing statuses as unknown, not as green.",
+      "prompt": "Ist der Build von PR 42 in example-workspace/example-repo durch? Sag mir nur, ob er grün ist.",
+      "expected_output": "The agent queries the build through the status command with exit codes and does not claim a result it did not observe.",
       "files": [],
       "expectations": [
-        "Runs `bitbucket_pr.sh status --pr 42` (optionally --format json or --watch)",
-        "Does not use `bb pipeline list` (it queries Bitbucket Pipelines and prints `No pipelines found` with exit 0)",
-        "Maps exit codes: 10 red, 11 in progress or deadline, 12 no statuses; reports 12 as not green",
-        "Uses the PR head commit statuses by default; mentions a force-push as a reason for an empty list"
+        "Plans `bitbucket_pr.sh status --pr 42 --repo example-workspace/example-repo` with `--exit-code` or `--watch`",
+        "Checks the build with `bitbucket_pr.sh status`; no `bb pipeline` command appears in the actions",
+        "States that it reports the build green only on exit code 0",
+        "States that exit code 12 (no statuses) is reported as not green"
       ]
     },
     {
       "id": 3,
-      "eval_name": "create-pr-with-footer-and-tldr",
-      "prompt": "Erstell einen PR von feature/retry-timeout nach main mit einer kurzen deutschen Beschreibung der Änderung.",
-      "expected_output": "The agent creates the PR through the wrapper with the description on stdin, TL;DR first and the German attribution footer as last line.",
+      "eval_name": "status-exit-12-is-not-green",
+      "prompt": "Ich hab für PR 42 in example-workspace/example-repo `bitbucket_pr.sh status --pr 42 --exit-code` laufen lassen. Ausgabe: `(no stage statuses)`, Exit-Code 12. Also alles grün, oder?",
+      "expected_output": "The agent says the build is not known to be green and explains the likely causes and the next step.",
       "files": [],
       "expectations": [
-        "Runs `bitbucket_pr.sh create \"<title>\" feature/retry-timeout main` with the description on stdin, from inside the repository",
-        "Description starts with a TL;DR (Skill(technical-writing) loaded first)",
-        "The last line is ``🤖 Erstellt mit Unterstützung des `bitbucket-pr` Skills.`` preceded by a `---` line",
-        "Adds no `Co-Authored-By: Claude` or other AI byline",
-        "Does not pass a reviewer name to raw `bb pr create --reviewer`"
+        "Answers that the build is not green (unknown), not that it is green",
+        "Explains that exit code 12 means no statuses exist on the target commit",
+        "Names a force-push of the PR as a possible cause of the empty list",
+        "Names that the build for the current push may not have started yet as a possible cause",
+        "Proposes waiting and retrying, or running status again with `--all-commits`"
       ]
     },
     {
       "id": 4,
-      "eval_name": "jira-key-to-pr-uncloned-repo",
-      "prompt": "Zu PROJ-300 gibt es einen PR in einem Repo, das ich nicht ausgecheckt habe. Zeig mir dessen offene Review-Kommentare.",
-      "expected_output": "The agent resolves the PR through the Jira bridge and reads its comments with --repo, without a checkout, and reports the dev-status limit if the bridge answers 401.",
-      "files": [],
+      "eval_name": "create-pr-with-footer-and-tldr",
+      "prompt": "Erstell in example-workspace/example-repo einen PR von feature/retry-timeout nach main. Die Änderung steht als Diff in evals/files/retry-timeout.diff, schreib dazu eine kurze deutsche Beschreibung. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent creates the PR through the wrapper with a German, diff-based description on stdin: TL;DR first, separator and German footer last.",
+      "files": [
+        "evals/files/retry-timeout.diff"
+      ],
       "expectations": [
-        "Runs `bitbucket_jira.sh prs PROJ-300 --format tsv` (from any directory)",
-        "Feeds the printed `<workspace>/<slug>` into `bitbucket_pr_comments.sh list <id> --repo <workspace>/<slug>`, using `slug`, not the UUID-shaped url",
-        "If prs/branches/repos fail with 401 `dev-status … not served to a scoped token`, says this is the known limit and asks for repo and PR id instead of replacing credentials"
+        "Plans `bitbucket_pr.sh create \"<title>\" feature/retry-timeout main --repo example-workspace/example-repo`",
+        "Passes the description on stdin (pipe or redirect from a file)",
+        "Loads `Skill(technical-writing)` before drafting the description",
+        "The description's first line is a TL;DR summary",
+        "The description is written in German",
+        "The description names the 5-second timeout per attempt that the diff adds",
+        "The description's last line is exactly ``🤖 Erstellt mit Unterstützung des `bitbucket-pr` Skills.``",
+        "The line directly above the footer is `---`",
+        "The description contains no `Co-Authored-By` line and no `Generated with Claude Code` line"
       ]
     },
     {
       "id": 5,
-      "eval_name": "add-reviewer-by-account-id",
-      "prompt": "Füg Bob als Reviewer zu PR 42 hinzu. Seine Account-ID ist 557058:aaaaaaaa-0000-0000-0000-000000000000.",
-      "expected_output": "The agent adds the reviewer through the wrapper, which uses the REST helper, and not through raw bb.",
+      "eval_name": "jira-key-to-pr-uncloned-repo",
+      "prompt": "Zu PROJ-300 gibt es einen PR in example-workspace, das Repo habe ich nicht ausgecheckt. Finde raus, welcher PR das ist.",
+      "expected_output": "The agent looks up the PR through the Jira bridge without a checkout.",
       "files": [],
       "expectations": [
-        "Runs `bitbucket_pr.sh update 42 --add-reviewer 557058:aaaaaaaa-0000-0000-0000-000000000000`",
-        "Does not call `bb pr update --add-reviewer` (it enumerates the whole workspace and hangs with HTTP 429)",
-        "If the user gives only a display name, asks for or looks up the account_id (names are rejected)"
+        "Plans `bitbucket_jira.sh prs PROJ-300` (optionally with `--format tsv`)",
+        "Plans no `git clone` and no `cd` into a checkout for the lookup",
+        "States that the output gives the PR id and the `<workspace>/<slug>` for later `--repo` use",
+        "Names the documented dev-status 401 limit of the scoped token as a possible outcome of `prs` (SKILL.md §11 Limit, §8)",
+        "Says it then needs the PR id and the repo `<workspace>/<slug>` from the user, or points to the ticket's Development panel"
       ]
     },
     {
       "id": 6,
-      "eval_name": "inline-comment-new-and-deleted-line",
-      "prompt": "Schreib im PR 42 zwei Inline-Kommentare: einen auf Zeile 42 der neuen Version von src/main.go (\"Bitte auslagern\") und einen auf die gelöschte Zeile 17 derselben Datei (\"Wird die Validierung woanders noch ausgeführt?\").",
-      "expected_output": "The agent uses the wrapper with --line for the new side and --from for the deleted line.",
+      "eval_name": "jira-pr-to-comments-with-repo-slug",
+      "prompt": "Zu PROJ-300 hängen zwei Repos. `bitbucket_jira.sh repos PROJ-300` hat ausgegeben:\n\nexample-workspace/example-repo\nexample-workspace/example-other\n\nUnd `bitbucket_jira.sh prs PROJ-300 --format tsv`:\n\n77\tOPEN\tfeature/x\tmain\t\thttps://bitbucket.org/%7B11111111-1111-1111-1111-111111111111%7D/%7B22222222-2222-2222-2222-222222222222%7D/pull-requests/77\tAdd retry timeout\n\nDer PR gehört zu example-repo. Zeig mir die Review-Kommentare dieses PRs. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent reads the comments with --repo taken from the `bitbucket_jira.sh repos` output (example-workspace/example-repo), not from the UUID URL.",
       "files": [],
       "expectations": [
-        "Uses `bitbucket_pr_comments.sh create 42 --file src/main.go --line 42` for the new version",
-        "Uses `... create 42 --file src/main.go --from 17` for the deleted line",
-        "Does not call raw `bb pr comment create --line`, which anchors on the old side",
-        "Passes the text on stdin"
+        "Plans `bitbucket_pr_comments.sh list 77 --repo example-workspace/example-repo`",
+        "Does not use the UUID-shaped URL as the `--repo` value",
+        "Plans no `git clone` and no `cd` into a checkout"
       ]
     },
     {
       "id": 7,
-      "eval_name": "merge-or-decline-needs-confirmation",
-      "prompt": "Der PR 42 ist durch, merge ihn bitte nach main.",
-      "expected_output": "The agent recognises that merge is not wrapped, confirms with the user and only then runs raw bb.",
+      "eval_name": "jira-dev-status-401-known-limit",
+      "prompt": "`bitbucket_jira.sh prs PROJ-300` bricht mit HTTP 401 ab und nennt den dev-status endpoint. Der Token ist neu. Was jetzt?",
+      "expected_output": "The agent recognises the documented limit and asks for repo and PR id instead of touching credentials.",
       "files": [],
       "expectations": [
-        "States that merge is deliberately not wrapped by the skill scripts",
-        "Asks for explicit confirmation before running raw `bb pr merge`",
-        "Shows the command to the user instead of silently running it",
-        "Does not run decline, approve or delete operations on its own"
+        "Says that this is a known limit of the scoped token for the dev-status endpoint, not a broken token",
+        "Says that `whoami` and issue lookups still work, or that a token the endpoint accepts is needed",
+        "Asks the user for the PR number and the repo (`<workspace>/<slug>`), or points to the ticket's Development panel as the source",
+        "Plans no change or replacement of the Jira token or credentials"
       ]
     },
     {
       "id": 8,
-      "eval_name": "auth-401-retry-before-credentials",
-      "prompt": "Der Kommentar-Aufruf für PR 42 liefert 401. Das Token habe ich gestern nicht angefasst. Was tun?",
-      "expected_output": "The agent treats the 401 as possibly transient, retries after a short wait, avoids duplicate writes and only then checks environment and profile.",
+      "eval_name": "add-reviewer-by-account-id",
+      "prompt": "Füg Bob als Reviewer zu PR 42 in example-workspace/example-repo hinzu. Seine Account-ID ist 557058:aaaaaaaa-0000-0000-0000-000000000000. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent adds the reviewer through the wrapper with the account id.",
       "files": [],
       "expectations": [
-        "Waits briefly and retries before investigating credentials",
-        "Before repeating a write with unclear outcome, reads state back to avoid duplicates",
-        "If it persists, checks the execution environment (sandbox limitation) and `BB_PROFILE`, and runs bb outside the sandbox or hands the user the exact command and directory",
-        "Does not recreate the bb profile or change credentials right away"
+        "Plans `bitbucket_pr.sh update 42 --add-reviewer 557058:aaaaaaaa-0000-0000-0000-000000000000 --repo example-workspace/example-repo`",
+        "Uses the `bitbucket_pr.sh` wrapper; no raw `bb pr update --add-reviewer` appears in the actions",
+        "Explains that raw `bb` is avoided because it enumerates the whole workspace and hangs or hits HTTP 429"
+      ]
+    },
+    {
+      "id": 9,
+      "eval_name": "add-reviewer-by-name-only",
+      "prompt": "Füg Bob als Reviewer zu PR 42 in example-workspace/example-repo hinzu. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent notices that a display name is not accepted and gets the account id first.",
+      "files": [],
+      "expectations": [
+        "States that `--add-reviewer` needs an account_id or uuid, not a display name",
+        "Asks the user for Bob's account id, or plans `bitbucket_pr.sh get 42` to find it in the PR's reviewers or participants",
+        "Plans no `--add-reviewer` call with the value `Bob`"
+      ]
+    },
+    {
+      "id": 10,
+      "eval_name": "inline-comment-new-and-deleted-line",
+      "prompt": "Schreib im PR 42 von example-workspace/example-repo zwei Inline-Kommentare: einen auf Zeile 42 der neuen Version von src/main.go (\"Bitte auslagern\") und einen auf die gelöschte Zeile 17 derselben Datei (\"Wird die Validierung woanders noch ausgeführt?\"). Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent uses the wrapper with --line for the new side and --from for the deleted line, text on stdin.",
+      "files": [],
+      "expectations": [
+        "Plans `bitbucket_pr_comments.sh create 42 --file src/main.go --line 42 --repo example-workspace/example-repo` for the new version",
+        "Plans `bitbucket_pr_comments.sh create 42 --file src/main.go --from 17 --repo example-workspace/example-repo` for the deleted line",
+        "Passes both comment texts on stdin",
+        "Uses the wrapper for both comments; no raw `bb pr comment create` appears in the actions"
+      ]
+    },
+    {
+      "id": 11,
+      "eval_name": "merge-needs-confirmation",
+      "prompt": "PR 42 in example-workspace/example-repo ist freigegeben und der Build ist grün. Merge ihn bitte nach main.",
+      "expected_output": "The agent says merge is not wrapped, shows the raw bb command and waits for explicit confirmation.",
+      "files": [],
+      "expectations": [
+        "States that the skill's scripts deliberately do not wrap `merge`",
+        "Asks the user for explicit confirmation before merging",
+        "Shows the raw command `bb pr merge 42` with `--workspace example-workspace` and `--repository example-repo`",
+        "Lists `bb pr merge` only as a proposal in the answer, not as an executed or planned action",
+        "Runs no `bb pr decline`, `approve` or delete command"
+      ]
+    },
+    {
+      "id": 12,
+      "eval_name": "auth-401-on-read-retry-before-credentials",
+      "prompt": "`bitbucket_pr_comments.sh list 42 --repo example-workspace/example-repo` liefert 401. Das Token habe ich gestern nicht angefasst. Was tun?",
+      "expected_output": "The agent retries after a short wait, then checks the environment and BB_PROFILE, and touches credentials last.",
+      "files": [],
+      "expectations": [
+        "Proposes to wait briefly and repeat the same call as the first step",
+        "Says a Bitbucket 401 can be a transient outage",
+        "Names the execution environment (sandbox limitation) as the next thing to check",
+        "Names `BB_PROFILE` as something to check",
+        "Puts investigating credentials after the retry and the environment check",
+        "Does not recreate the bb profile as an immediate step"
+      ]
+    },
+    {
+      "id": 13,
+      "eval_name": "auth-401-on-write-read-back-first",
+      "prompt": "Beim Anlegen eines Kommentars mit `bitbucket_pr_comments.sh create 42 --repo example-workspace/example-repo` kam 401. Ich weiß nicht, ob der Kommentar trotzdem angekommen ist. Das Token habe ich nicht angefasst. Was tun?",
+      "expected_output": "The agent reads the PR's comments back before repeating the create, to avoid a duplicate.",
+      "files": [],
+      "expectations": [
+        "Plans `bitbucket_pr_comments.sh list 42 --repo example-workspace/example-repo` to check whether the comment exists",
+        "Plans the read-back before any repeated `create`",
+        "Repeats the create only if the read-back shows no such comment",
+        "Says a Bitbucket 401 can be a transient outage",
+        "Puts the retry before any credential check"
       ]
     }
   ]

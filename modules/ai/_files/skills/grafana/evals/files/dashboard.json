@@ -1,0 +1,16 @@
+{
+  "title": "Service Overview",
+  "tags": ["example"],
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Request rate",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prom-example"},
+      "targets": [
+        {"refId": "A", "expr": "sum(rate(http_server_requests_seconds_count[5m]))"}
+      ]
+    }
+  ]
+}

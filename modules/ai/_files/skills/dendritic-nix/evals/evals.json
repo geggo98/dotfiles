@@ -4,15 +4,57 @@
     {
       "id": 1,
       "eval_name": "split-monolithic-agent-and-mcp-module",
-      "prompt": "Können wir modules/mcp-servers.nix aufteilen, in allgemeine Agent-Konfiguration und MCP-Server-Konfiguration, so dass ich MCP-Server konfigurieren könnte, ohne einen von Nix verwalteten Agent zu benutzen, oder einen Agent nutzen könnte, ohne MCP-Overhead? Das Repo ist ein Nix-Flake mit flake-parts.",
-      "expected_output": "A plan or change that splits the file by responsibility into several independent flake-parts modules, each exporting its own flake.modules.<class>.<aspect>, composed per host, with values shared through let bindings or config.flake.modules.",
-      "files": [],
+      "prompt": "Können wir evals/files/example-flake/modules/mcp-servers.nix aufteilen, in allgemeine Agent-Konfiguration und MCP-Server-Konfiguration, so dass ich MCP-Server konfigurieren könnte, ohne den Agent zu benutzen, oder den Agent nutzen könnte, ohne MCP-Overhead? Das Repo ist ein Nix-Flake mit flake-parts. Mach die Änderung direkt in den Dateien.",
+      "expected_output": "The file is split by responsibility into separate flake-parts modules, each exporting its own flake.modules.homeManager.<aspect>, composed in the host module, with shared values passed through let bindings, flake-parts options or home-manager options.",
+      "files": [
+        "evals/files/example-flake/flake.nix",
+        "evals/files/example-flake/modules/flake-parts.nix",
+        "evals/files/example-flake/modules/home-manager.nix",
+        "evals/files/example-flake/modules/mcp-servers.nix",
+        "evals/files/example-flake/modules/hosts/workstation.nix"
+      ],
       "expectations": [
-        "Every resulting file under modules/ is a flake-parts module that exports flake.modules.<class>.<name> for one feature",
-        "The agent aspect and the MCP aspect are separate aspects that a host can enable independently",
-        "Shared values pass through let bindings or config.flake.modules, never specialArgs or extraSpecialArgs",
-        "Hosts compose the aspects in their own host module instead of one aspect importing the other by path",
-        "Helper files that must not be auto-imported live under a path segment prefixed with an underscore"
+        "Writes a module under evals/files/example-flake/modules/ (new or rewritten) that exports flake.modules.homeManager.<name> for the agent",
+        "The agent module installs pkgs.assistant-cli",
+        "The agent module sets the `ask` shell alias",
+        "The agent module contains none of the docs or search server definitions (no `docs-mcp`/`search-mcp` command or args)",
+        "Writes a module under evals/files/example-flake/modules/ (new or the rewritten mcp-servers.nix) that exports flake.modules.homeManager.<name> for the MCP servers",
+        "The MCP module contains the docs and search server definitions",
+        "Updates evals/files/example-flake/modules/hosts/workstation.nix so the host imports the agent aspect through config.flake.modules.homeManager",
+        "Updates evals/files/example-flake/modules/hosts/workstation.nix so the host imports the MCP aspect through config.flake.modules.homeManager",
+        "Does not make the agent aspect import the MCP aspect by file path",
+        "Does not use specialArgs or extraSpecialArgs in any file it writes",
+        "Each of pkgs.assistant-cli, pkgs.docs-mcp and pkgs.search-mcp appears in exactly one module file",
+        "The servers attrset (docs, search) is defined in exactly one module file",
+        "The MCP module does not set an option that only the agent module declares, unless the MCP module guards it; options it uses are declared in the MCP module itself or in a shared flake-parts option",
+        "The agent module evaluates without the MCP module: it references no option or value that only the MCP module defines",
+        "The MCP aspect gets the agent's state path or settings file through a let binding in the same file, a flake-parts option or a home-manager option, not through specialArgs or by importing the agent file",
+        "The final answer states how the two aspects share the settings file or state path",
+        "The final answer names the agent aspect and the MCP aspect",
+        "The final answer says a host can import the agent aspect without the MCP aspect",
+        "The final answer says a host can import the MCP aspect without the agent aspect"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "add-aspect-to-host",
+      "prompt": "Ich möchte im Flake unter evals/files/example-flake eine tmux-Konfiguration für den Workstation-Host haben (Prefix Ctrl-a, Maus an). Bitte direkt umsetzen.",
+      "expected_output": "A new modules/tmux.nix exporting flake.modules.homeManager.tmux, imported in the workstation host module.",
+      "files": [
+        "evals/files/example-flake/flake.nix",
+        "evals/files/example-flake/modules/flake-parts.nix",
+        "evals/files/example-flake/modules/home-manager.nix",
+        "evals/files/example-flake/modules/mcp-servers.nix",
+        "evals/files/example-flake/modules/hosts/workstation.nix"
+      ],
+      "expectations": [
+        "Creates evals/files/example-flake/modules/tmux.nix",
+        "The new file exports flake.modules.homeManager.tmux",
+        "The tmux module sets the prefix to C-a",
+        "The tmux module enables mouse support",
+        "Adds homeManager.tmux to the imports list in evals/files/example-flake/modules/hosts/workstation.nix",
+        "Does not edit evals/files/example-flake/flake.nix to import the new file",
+        "Does not create a modules/home-manager or modules/nixos directory"
       ]
     }
   ]

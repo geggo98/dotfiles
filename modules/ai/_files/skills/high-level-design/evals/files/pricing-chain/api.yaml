@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info: {title: Stock API, version: 1.4.0}
+paths:
+  /stock-items/{id}/price:
+    put:
+      summary: Store the price of a stock item
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [priceNetCents, currency]
+              properties:
+                priceNetCents: {type: integer}
+                discountRateBp: {type: integer, description: discount in basis points}
+                currency: {type: string, example: EUR}
+      responses:
+        "204": {description: stored}

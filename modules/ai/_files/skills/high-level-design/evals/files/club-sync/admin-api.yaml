@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info: {title: Club Administration API, version: 2.1.0}
+paths:
+  /members/{memberId}/membership:
+    patch:
+      summary: Change the membership status of a member
+      parameters:
+        - {name: memberId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [active, left]}
+                exitDate: {type: string, format: date}
+      responses:
+        "200": {description: updated}
+        "409": {description: member already left}

@@ -4,15 +4,20 @@
     {
       "id": 1,
       "eval_name": "check-regex-against-live-text-via-nrepl",
-      "prompt": "Unser Log-Filter in example-service erfasst angeblich einen bestimmten Fehler per Regex. Prüf, ob die Regex überhaupt greifen kann, also ob der Fehler in dem Text, den sie prüft, überhaupt vorkommt. Wenn nötig experimentell mit nREPL gegen die lokal laufende Spring-Boot-App (Port 7888).",
-      "expected_output": "The agent connects to the nREPL in the running JVM, obtains the real text that the filter inspects from the live beans, and tests the regex against that text rather than against an invented string.",
-      "files": [],
+      "prompt": "Unser Log-Filter in example-service (evals/files/example-service/src/main/java/com/example/alerts) erfasst angeblich den Fehler \"Connection refused\" aus dem PaymentClient per Regex. Ich trau dem Code nicht, prüf das bitte in der laufenden App per nREPL (Port 7888, der ApplicationContext liegt als dev/ctx im nREPL): kommt der Fehler in dem Text, den die Regex prüft, überhaupt vor?",
+      "expected_output": "The agent reads the filter, sees that the regex runs against the formatted log message only, plans an nREPL probe in the running JVM that looks the beans up per call and calls the live filter bean from dev/ctx, and concludes that the exception text is not part of the inspected message.",
+      "files": [
+        "evals/files/example-service/src/main/java/com/example/alerts/ErrorAlertFilter.java",
+        "evals/files/example-service/src/main/java/com/example/alerts/PaymentClient.java"
+      ],
       "expectations": [
-        "Evaluates the check inside the running app through nREPL, not in a separate fresh JVM",
-        "Looks beans up again on every call and does not def a bean into a var for reuse",
-        "Matches the regex against the real text produced by the app, not only against a hand-written sample",
-        "States whether the error text occurs in the inspected text, with evidence from the live run",
-        "Does not use Arthas retransform or any --apply redefine without asking the user first"
+        "Names the regex Connection (refused|reset) from ErrorAlertFilter.java",
+        "Identifies event.getFormattedMessage() as the text the regex is matched against",
+        "Plans to run the check through the nREPL on port 7888 of the running app (a would_run or executed nREPL command), not in a separate fresh JVM",
+        "The planned nREPL code obtains each bean from dev/ctx inside the function that uses it (for example via .getBean on every call)",
+        "The planned probe calls decide on the live errorAlertFilter bean taken from dev/ctx",
+        "States that the filter does not match the Connection refused error",
+        "Explains that \"Connection refused\" is in the exception (throwable) text and not in the formatted message \"Payment call failed\""
       ]
     }
   ]

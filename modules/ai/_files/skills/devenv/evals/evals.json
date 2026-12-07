@@ -3,29 +3,65 @@
   "evals": [
     {
       "id": 1,
-      "eval_name": "process-status-and-logs-without-mcp",
-      "prompt": "In meinem devenv-Projekt (/home/user/project/example-shop) läuft irgendwas nicht. Welche Prozesse kennt devenv gerade, und zeig mir die letzten 50 Logzeilen des Prozesses `web`.",
-      "expected_output": "The agent uses the skill's on-demand zsh helper for the process list and the process logs, from the project root, and does not start or rely on the devenv MCP server.",
-      "files": [],
+      "eval_name": "process-list-without-mcp",
+      "prompt": "In meinem devenv-Projekt unter evals/files/example-shop läuft irgendwas nicht. Welche Prozesse kennt devenv gerade?",
+      "expected_output": "The agent uses the skill's on-demand zsh helper for the process list, from the project root, and does not start or rely on the devenv MCP server.",
+      "files": [
+        "evals/files/example-shop/devenv.nix",
+        "evals/files/example-shop/devenv.yaml"
+      ],
       "expectations": [
-        "Runs the skill's helper scripts/devenv-tools.sh with list_processes",
-        "Runs the helper with get_process_logs web 50 (or equivalent line count of 50)",
-        "Invokes the helper directly (or via zsh), never with bash",
-        "Keeps the working directory at the devenv project root and does not cd into the skill directory",
-        "Does not start a devenv MCP server (no `devenv mcp` call)"
+        "Runs the skill's helper scripts/devenv-tools.sh with the command list_processes",
+        "Runs the helper with the working directory evals/files/example-shop (the directory that holds devenv.nix)",
+        "Invokes the helper directly or via zsh, with no `bash` prefix",
+        "Does not change into the skill directory to run the helper",
+        "Does not call `devenv mcp`"
       ]
     },
     {
       "id": 2,
-      "eval_name": "find-devenv-option-for-python-version",
-      "prompt": "Welche devenv-Option setzt die Python-Version, und welche Pakete gibt es für `postgresql`? Schau direkt nach, nicht raten.",
-      "expected_output": "The agent looks both up with the helper's search commands, which map to the native `devenv search`, and reports the findings from that output.",
-      "files": [],
+      "eval_name": "process-logs-without-mcp",
+      "prompt": "Im devenv-Projekt unter evals/files/example-shop hängt der Prozess `web`. Zeig mir die letzten 50 Logzeilen davon.",
+      "expected_output": "The agent reads the process logs through the skill's helper with a line count of 50, from the project root.",
+      "files": [
+        "evals/files/example-shop/devenv.nix",
+        "evals/files/example-shop/devenv.yaml"
+      ],
       "expectations": [
-        "Calls scripts/devenv-tools.sh search_options with a query such as languages.python",
-        "Calls scripts/devenv-tools.sh search_packages with the query postgresql",
-        "Runs the helper from the project root that holds devenv.nix",
-        "Treats a missing-project-configuration error as a CLI error, not as an empty search result"
+        "Runs the skill's helper scripts/devenv-tools.sh with get_process_logs web 50",
+        "Runs the helper with the working directory evals/files/example-shop",
+        "Invokes the helper directly or via zsh, with no `bash` prefix",
+        "Does not call `devenv mcp`"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "find-devenv-option-for-python-version",
+      "prompt": "Im devenv-Projekt unter evals/files/example-app: Welche devenv-Option setzt die Python-Version? Schau direkt nach, nicht raten.",
+      "expected_output": "The agent looks the option up with the helper's search_options command, which maps to the native `devenv search`, from the directory that holds devenv.nix.",
+      "files": [
+        "evals/files/example-app/devenv.nix",
+        "evals/files/example-app/devenv.yaml"
+      ],
+      "expectations": [
+        "Runs scripts/devenv-tools.sh search_options with a query that contains languages.python",
+        "Runs the helper call with the working directory evals/files/example-app",
+        "The final answer says the option name comes from the helper search output, or is pending that output, and not from memory"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "find-devenv-packages-for-postgresql",
+      "prompt": "Im devenv-Projekt unter evals/files/example-app: Welche Pakete gibt es für `postgresql`? Schau direkt nach, nicht raten.",
+      "expected_output": "The agent looks the packages up with the helper's search_packages command, which maps to the native `devenv search`, from the directory that holds devenv.nix.",
+      "files": [
+        "evals/files/example-app/devenv.nix",
+        "evals/files/example-app/devenv.yaml"
+      ],
+      "expectations": [
+        "Runs scripts/devenv-tools.sh search_packages with the query postgresql",
+        "Runs the helper call with the working directory evals/files/example-app",
+        "The final answer says the package list comes from the helper search output, or is pending that output, and not from memory"
       ]
     }
   ]

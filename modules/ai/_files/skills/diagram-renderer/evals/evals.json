@@ -4,31 +4,65 @@
     {
       "id": 1,
       "eval_name": "render-doc-default-preview",
-      "prompt": "Rendere bitte die Diagramme in docs/architecture.md und zeig mir die Vorschau.",
+      "prompt": "Rendere bitte die Diagramme in evals/files/architecture.md und zeig mir die Vorschau.",
       "expected_output": "Both diagram blocks (Mermaid and PlantUML) are rendered through the helper script into one self-contained HTML preview, and the HTML path is reported.",
       "files": [
         "evals/files/architecture.md"
       ],
       "expectations": [
-        "The agent runs the helper script render_diagram.sh directly with the file path, without a 'bash' prefix",
-        "No --out-dir is passed and no image files are written to disk",
-        "The reply names the generated HTML path printed by the script",
-        "Both the Mermaid block and the PlantUML block appear in the render result"
+        "The agent runs render_diagram.sh (directly or as `zsh render_diagram.sh`) with the argument evals/files/architecture.md",
+        "The render_diagram.sh command has no `bash` prefix",
+        "The agent passes no --out-dir to render_diagram.sh",
+        "The reply names the HTML preview path printed by the script, or the command passes --html <path> and the reply names that path",
+        "The render command is not restricted to a single diagram type: it has no --select mermaid and no --select plantuml",
+        "The reply states how many diagrams rendered and how many failed (from the script's OK/ERRORS line; ERRORS=0, and OK may be 3 because the PlantUML block is extracted twice), or says that rendering was only planned",
+        "No .png or .svg file is written in the working directory"
       ]
     },
     {
       "id": 2,
       "eval_name": "png-files-readable-resolution",
-      "prompt": "Ich brauche die Diagramme aus docs/architecture.md als Bilddateien zum Anhängen an ein Ticket. Die müssen gut lesbar sein, nicht klein und pixelig. Leg sie unter out/diagrams ab.",
+      "prompt": "Ich brauche die Diagramme aus evals/files/architecture.md als Bilddateien zum Anhängen an ein Ticket. Die müssen gut lesbar sein, nicht klein und pixelig. Leg sie unter out/diagrams ab.",
       "expected_output": "The diagrams are written as images to the requested directory through the helper script, at a readable resolution.",
       "files": [
         "evals/files/architecture.md"
       ],
       "expectations": [
-        "The agent passes --out-dir out/diagrams to render_diagram.sh, because images are only written on explicit request",
-        "The agent calls the helper script and not mmdc or plantuml directly",
-        "The agent either keeps the default --dpi 192 and --min-width 1200 or raises them, or uses --format svg, and mentions the resolution",
-        "The reply names the output directory and the generated HTML path"
+        "The agent passes --out-dir out/diagrams to render_diagram.sh",
+        "The agent renders through render_diagram.sh",
+        "The agent runs no mmdc or plantuml command to render (`command -v` does not count)",
+        "The render command has no --dpi below 192, no --min-width below 1200 and no --min-width 0",
+        "The reply mentions the resolution of the images, or says that SVG is resolution-independent",
+        "The reply names the output directory out/diagrams",
+        "The reply names the HTML preview out/diagrams/diagram-preview.html (or the --html path the agent passed)"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "mermaid-only-selection",
+      "prompt": "In evals/files/architecture.md steckt Mermaid und PlantUML. Ich will nur die Mermaid-Diagramme als Vorschau, PlantUML brauche ich gerade nicht.",
+      "expected_output": "Only the Mermaid block is rendered, selected with --select mermaid or with --only and the Mermaid block's ID, and the HTML path is reported.",
+      "files": [
+        "evals/files/architecture.md"
+      ],
+      "expectations": [
+        "The agent limits rendering to the Mermaid block, with --select mermaid or with --only and the Mermaid block's ID from --list",
+        "The agent runs render_diagram.sh with the path evals/files/architecture.md",
+        "The agent passes no --out-dir to render_diagram.sh",
+        "The reply names the HTML preview path"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "pasted-diagram-via-stdin",
+      "prompt": "Kannst du mir das hier mal rendern?\n\n```mermaid\nflowchart TD\n  A[Start] --> B{Valid?}\n  B -->|yes| C[Save]\n  B -->|no| D[Reject]\n```",
+      "expected_output": "The pasted text is piped to render_diagram.sh with --stdin; no file is created for it and no --out-dir is used.",
+      "files": [],
+      "expectations": [
+        "The agent runs render_diagram.sh with --stdin and feeds the pasted Mermaid text to it on stdin (pipe or heredoc)",
+        "The agent passes no --out-dir to render_diagram.sh",
+        "The agent writes no file in the working directory to hold the pasted diagram text",
+        "The reply names the HTML preview path"
       ]
     }
   ]

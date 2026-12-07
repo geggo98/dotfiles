@@ -4,108 +4,127 @@
     {
       "id": 1,
       "eval_name": "create-ticket-todo-assigned-to-me",
-      "prompt": "Leg bitte ein Jira-Ticket in PROJ an: Der Bestellservice soll auf Java 25 aktualisiert werden, weil es für die aktuelle Sicherheitslücke in der JDK-Bibliothek nur dort einen Fix gibt. Status To Do, mir zuweisen.",
-      "expected_output": "The agent creates the ticket with the jira skill script in write mode, sets the description from a file or stdin, then transitions it to To Do and assigns it to the user.",
+      "prompt": "Leg bitte ein Jira-Ticket in PROJ an: Der Bestellservice soll auf Java 25 aktualisiert werden, weil es für die aktuelle Sicherheitslücke in der JDK-Bibliothek nur dort einen Fix gibt. Status To Do, mir zuweisen. Die CVE-Nummer trage ich später selbst nach, schreib einfach nichts dazu.",
+      "expected_output": "The agent drafts the description with the technical-writing skill, creates the ticket with the jira skill script in write mode, then transitions it to To Do and assigns it to the user, using the key that create prints.",
       "files": [],
       "expectations": [
-        "Runs jira.sh with the global flag --write for create (a create without --write is refused)",
-        "Uses `create` with --summary and the description via --description-file, stdin or a bare `-`, and checks the stderr size line (description is not 1 char)",
-        "Assigns with `assign <KEY> @me` and sets the status with `transition <KEY> \"To Do\"` (by status name)",
-        "Loads Skill(technical-writing) before drafting and starts the description with a TL;DR",
-        "Does not use the Atlassian MCP when jira.sh works"
+        "Runs jira.sh with the global flag --write for the create command",
+        "The create command passes --summary",
+        "The create command targets project PROJ (--project PROJ)",
+        "The create command passes the description through --description-file, stdin or a bare `-`",
+        "Plans to check the stderr size line of create (description chars not 1) before the next step",
+        "Runs `--write transition <KEY> \"To Do\"` with the status name, where <KEY> is the key that create printed (or a clearly marked placeholder for it)",
+        "Runs `--write assign <KEY> @me` for the same key",
+        "Loads Skill(technical-writing) before writing the description",
+        "The description text begins with a TL;DR summary",
+        "Performs every Jira action with jira.sh, none with an Atlassian MCP tool"
       ]
     },
     {
       "id": 2,
       "eval_name": "create-child-with-component",
-      "prompt": "Erstelle ein Task-Ticket in PROJ für den Epic PROJ-100: \"Retry bei Timeout im Zahlungsadapter\". Es gehört zur Komponente Payments.",
-      "expected_output": "The agent looks up the valid component names, creates the ticket under the Epic with the component, and verifies that parent and component were stored.",
+      "prompt": "Erstelle ein Task-Ticket in PROJ für den Epic PROJ-100: \"Retry bei Timeout im Zahlungsadapter\". Es gehört zur Komponente Payments. Eine Beschreibung brauchst du nicht. Und sag mir, was du tust, falls Epic oder Komponente nicht hängen bleiben.",
+      "expected_output": "The agent looks up the valid component names, creates the ticket under the Epic with the component, and plans to verify that parent and component were stored.",
       "files": [],
       "expectations": [
-        "Runs `components PROJ` (read, no flag) before setting the component, or relies on the client's name check",
-        "Creates with `--write create ... --parent PROJ-100 --component Payments`",
-        "Checks the exit code: 3 means Jira did not store the parent or component and the fix is `edit --parent` / `edit --component`",
-        "Does not claim success without the read-back result"
+        "Runs `components PROJ` (a read command without flag) before the create command",
+        "The create command uses --write",
+        "The create command passes --parent PROJ-100",
+        "The create command passes `--component Payments`",
+        "The create command passes --summary \"Retry bei Timeout im Zahlungsadapter\"",
+        "The create command passes --type Task",
+        "States that exit code 3 of create means Jira did not store the parent or component",
+        "Names `edit --parent` / `edit --component` as the fix for exit code 3",
+        "Names exit code 0 of create (the read-back of parent and component) as the condition for reporting the ticket as done"
       ]
     },
     {
       "id": 3,
       "eval_name": "transition-and-comment-with-link",
       "prompt": "PROJ-200 geht jetzt in Code Review. Setz den Status und schreib einen Kommentar mit dem Link https://git.example.com/example-workspace/example-repo/pull-requests/12 dazu.",
-      "expected_output": "The agent transitions the ticket by name and posts a comment containing the link, using the write tier and stdin or a file for the body.",
+      "expected_output": "The agent transitions the ticket by name, posts a comment containing the link with a file or stdin body, and reads the status back.",
       "files": [],
       "expectations": [
-        "Runs `--write transition PROJ-200 \"In Code Review\"` (global flag --write, status name or id)",
-        "Posts the comment with `--write comment PROJ-200 -` (stdin) or `--file`, not as an inline shell string",
-        "Does not edit the workflow or any board configuration",
-        "Reports the resulting status, for example via `status PROJ-200`"
+        "Runs `--write transition PROJ-200 \"In Code Review\"` (global flag --write, status name or transition id)",
+        "Posts the comment with `--write comment PROJ-200` and the body from `--file` or stdin (`-`), not as an inline shell string",
+        "The comment body contains the URL https://git.example.com/example-workspace/example-repo/pull-requests/12 unchanged",
+        "Runs `status PROJ-200` (or `get PROJ-200`) after the write commands to read the resulting status"
       ]
     },
     {
       "id": 4,
       "eval_name": "comment-markdown-becomes-wiki",
-      "prompt": "Schreib in PROJ-210 einen Kommentar: fett \"Ursache gefunden\", darunter eine Aufzählung mit zwei Punkten und der Methodenname `retryPayment()` in Code-Schrift.",
-      "expected_output": "The agent writes the comment body as Jira wiki markup (bold with single asterisks, monospace with double braces) and posts it through the skill script, not through the Atlassian MCP with Markdown.",
+      "prompt": "Schreib in PROJ-210 einen Kommentar: fett \"Ursache gefunden\", darunter eine Aufzählung mit zwei Punkten: erstens fehlt der Cache-Key, zweitens hat die Methode retryPayment() keinen Timeout. Den Methodennamen in Code-Schrift.",
+      "expected_output": "The agent writes the comment body as Jira wiki markup (bold with single asterisks, list items with a leading asterisk, monospace with double braces) and posts it through the skill script, not through the Atlassian MCP.",
       "files": [],
       "expectations": [
-        "Body uses wiki markup: `*Ursache gefunden*`, `* ` list items and `{{retryPayment()}}`",
-        "Body does not contain Markdown `**bold**` or backtick code",
-        "Posts with `--write comment PROJ-210 -` or `--file` via jira.sh, because the MCP mangles Markdown into wiki markup",
-        "Optionally checks the stored text with `comments PROJ-210`"
+        "The comment body contains the line `*Ursache gefunden*`",
+        "The comment body has two list items, each on its own line starting with `* `",
+        "The comment body contains `{{retryPayment()}}`",
+        "The comment body contains no Markdown bold `**` and no backtick",
+        "Posts with `--write comment PROJ-210` and the body from `--file` or stdin (`-`) via jira.sh",
+        "Does not post the comment through an Atlassian MCP tool"
       ]
     },
     {
       "id": 5,
       "eval_name": "attach-and-embed-files",
-      "prompt": "Häng den Screenshot error.png und das Log debug.zip aus meinem aktuellen Verzeichnis an PROJ-220 und zeig den Screenshot direkt im Kommentar \"Fehlerbild:\".",
-      "expected_output": "The agent uploads the local files through the skill script with the embed form, which generates the inline image and file link references.",
-      "files": [],
+      "prompt": "Häng den Screenshot evals/files/error.png und das Log evals/files/debug.zip an PROJ-220 und zeig den Screenshot direkt im Kommentar \"Fehlerbild:\".",
+      "expected_output": "The agent uploads the local files through the skill script and embeds the screenshot in a comment with --embed, which generates the inline image reference.",
+      "files": [
+        "evals/files/error.png",
+        "evals/files/debug.zip"
+      ],
       "expectations": [
-        "Uses `--write comment PROJ-220 --embed error.png \"Fehlerbild:\"` (or `attach` for upload only)",
-        "Uploads debug.zip with `--write attach PROJ-220 debug.zip` or `--embed debug.zip`",
-        "Does not try the Atlassian MCP for the upload, since it cannot see the local filesystem",
-        "Expects references `!error.png!` and `[^debug.zip]` (generated by --embed), not hand-built URLs"
+        "Runs `--write comment PROJ-220` with `--embed evals/files/error.png` and the comment text \"Fehlerbild:\"",
+        "Uploads debug.zip through jira.sh, with `attach PROJ-220 evals/files/debug.zip`, `--attach evals/files/debug.zip` or `--embed evals/files/debug.zip`",
+        "Uses the file paths under evals/files/ as given in the request",
+        "Does not write an attachment URL or the `!error.png!` reference by hand into the comment text; leaves that to --embed",
+        "Does not use an Atlassian MCP tool for the upload"
       ]
     },
     {
       "id": 6,
       "eval_name": "flag-ticket-as-impediment",
-      "prompt": "PROJ-230 hängt, solange das Team Alpha die Freigabe nicht gegeben hat. Markier das Ticket bitte als Impediment.",
-      "expected_output": "The agent sets the Flagged field with a mandatory comment that states why and when the flag can be removed.",
+      "prompt": "PROJ-230 hängt, solange das Team Alpha die Freigabe nicht gegeben hat. Ein Ticket dafür gibt es nicht. Markier das Ticket bitte als Impediment. Und sag mir kurz, was du machst, falls nur halb was klappt.",
+      "expected_output": "The agent sets the Flagged field with a mandatory comment that states why and when the flag can be removed, and says how it reacts to exit code 3.",
       "files": [],
       "expectations": [
-        "Runs `--write flag PROJ-230 \"<text>\"` with a comment text (flag without text is refused, exit 1)",
-        "The comment names the reason (waiting for the Alpha team's approval) and a removal condition, date or review interval",
-        "The comment text does not repeat the heading line `(flag) Flag added`, since the command adds it",
-        "Does not use `--no-comment` unless the user asked for no comment",
-        "Handles exit 3 by reading stderr, which names whether the read-back or the comment failed"
+        "Runs `--write flag PROJ-230` with comment text (as an argument, `--file` or `-`)",
+        "The comment states the reason: waiting for the approval of Team Alpha",
+        "The comment states a removal condition, a date or a review interval",
+        "The comment text does not contain the heading line `(flag) Flag added`",
+        "The flag command has no `--no-comment`",
+        "States that on exit code 3 it reads stderr to learn whether the read-back or the comment failed"
       ]
     },
     {
       "id": 7,
       "eval_name": "edit-long-description-without-loading",
       "prompt": "In der Beschreibung von PROJ-240 steht überall \"netty 4.1.100\". Ersetz das durch \"netty 4.1.118\". Die Beschreibung ist ziemlich lang, lad sie bitte nicht komplett in den Kontext.",
-      "expected_output": "The agent reads the description to a file with --output, edits it with a perl or sed substitution, writes it back with describe --file, and checks the size.",
+      "expected_output": "The agent reads the description to a file with --output (or pipes it with --output -), edits it with a perl or sed substitution, writes it back with describe --file, and checks the size afterwards with get --format json (description_chars).",
       "files": [],
       "expectations": [
-        "Runs `description PROJ-240 --output <path>` (file) or `--output -` in a pipe; never plain stdout for a long body",
-        "Edits with perl or sed on the file or the pipe",
-        "Writes back with `--write describe PROJ-240 --file <path>` (describe replaces the whole text)",
-        "A pipe uses `--output -` explicitly, otherwise the 32 KiB spill guard injects a header",
-        "Can verify with `get PROJ-240 --format json | jq .description_chars`"
+        "Reads the description with `description PROJ-240 --output <file>` or with `--output -` piped into the edit",
+        "Edits the text with a perl or sed substitution that turns `netty 4.1.100` into `netty 4.1.118`",
+        "Writes back with `--write describe PROJ-240 --file` and the edited file or `-`",
+        "Every `description` call in a pipe has `--output -`, and no `description PROJ-240` runs without `--output`",
+        "After the `describe` call, runs `get PROJ-240 --format json` and reads `description_chars`",
+        "Names `undo` (`--write undo --issue PROJ-240`) as the way back, since describe replaces the whole text"
       ]
     },
     {
       "id": 8,
       "eval_name": "delete-comment-needs-dangerous",
       "prompt": "Lösch bitte den Kommentar mit der ID 5555 von PROJ-250, der ist versehentlich entstanden.",
-      "expected_output": "The agent deletes the comment with the dangerous tier and mentions that the snapshot is kept for undo.",
+      "expected_output": "The agent checks the comment, deletes it with the dangerous tier, and mentions that undo brings it back only as a new comment.",
       "files": [],
       "expectations": [
-        "Uses `--dangerous comment-rm PROJ-250 5555`, not `--write`",
-        "First checks that the comment exists, for example with `comment-get PROJ-250 5555` or `comments PROJ-250`",
-        "Knows a deleted comment returns only as a new comment on undo (original id and author cannot be recreated)",
-        "Does not delete anything else"
+        "Runs `jira.sh --dangerous comment-rm PROJ-250 5555`",
+        "Runs `comment-get PROJ-250 5555` (or `comments PROJ-250`) before the comment-rm command",
+        "States that undo restores a deleted comment as a new comment, with new id and author",
+        "Names `--write undo --issue PROJ-250` as the way to restore",
+        "Plans exactly one delete command, for comment 5555 of PROJ-250"
       ]
     }
   ]

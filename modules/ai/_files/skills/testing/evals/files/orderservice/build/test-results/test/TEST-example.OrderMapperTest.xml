@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="example.OrderMapperTest" tests="5" skipped="2" failures="0" errors="0" timestamp="2027-01-12T09:00:00" hostname="example-host" time="0.012">
+  <testcase name="mapsSingleItem()" classname="example.OrderMapperTest" time="0.004"/>
+  <testcase name="mapsZeroQuantity()" classname="example.OrderMapperTest" time="0.001"/>
+  <testcase name="mapsNegativeQuantity()" classname="example.OrderMapperTest" time="0.0"><skipped/></testcase>
+  <testcase name="mapsEmptyId()" classname="example.OrderMapperTest" time="0.0"><skipped/></testcase>
+  <testcase name="mapsLargeQuantity()" classname="example.OrderMapperTest" time="0.001"/>
+</testsuite>

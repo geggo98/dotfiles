@@ -1,0 +1,41 @@
+label;mail
+Rechnung;Meine Rechnung vom März enthält einen Posten, den ich nicht bestellt habe.
+Rechnung;Ich finde im Portal keine Rechnung für Mai. Wo kann ich den PDF-Download starten?
+Rechnung;Der Login zum Kundenportal klappt, aber die Rechnung zeigt einen falschen Betrag.
+Rechnung;Bitte schickt mir die Rechnung noch einmal, der Download der PDF bricht ab.
+Rechnung;Die Rechnung wurde doppelt abgebucht, bitte erstatten.
+Rechnung;Ich habe die Rechnung nicht erhalten, die E-Mail ist wohl im Spamfilter gelandet.
+Rechnung;Wie ändere ich im Portal die Rechnungsadresse?
+Rechnung;Mahnung erhalten, obwohl ich bezahlt habe. Zahlungsbeleg liegt bei.
+Rechnung;Die Umsatzsteuer auf der Rechnung ist falsch ausgewiesen.
+Rechnung;Kann ich die Rechnung per API automatisch abrufen? Wir brauchen sie für die Buchhaltung.
+Rechnung;Meine Rechnung enthält ein Datum aus der Zukunft, bitte korrigieren.
+Rechnung;Der Rechnungsbetrag stimmt nicht mit dem Angebot überein.
+Technik;Die App stürzt beim Start ab, seit dem letzten Update.
+Technik;Ich kann mich nicht einloggen, das Passwort-Reset kommt nie an.
+Technik;Das Portal zeigt nach dem Login nur eine weiße Seite.
+Technik;Der Export als PDF bleibt bei 90 Prozent hängen.
+Technik;Die Synchronisation mit dem Kalender funktioniert nicht mehr.
+Technik;Fehlermeldung 503 beim Hochladen von Dateien.
+Technik;Die Push-Benachrichtigungen kommen verspätet.
+Technik;Ich bekomme in der Android-App einen Zertifikatsfehler.
+Technik;Die Suche liefert keine Ergebnisse mehr, obwohl Daten vorhanden sind.
+Technik;Zwei-Faktor-Code wird nicht akzeptiert.
+Technik;Die Webseite lädt extrem langsam.
+Technik;Kann ich die API mit einem Token statt mit Passwort ansprechen?
+Technik;Beim Import einer CSV-Datei erscheint ein Zeichensatzfehler.
+Technik;Der Download der Desktop-Anwendung wird als Virus erkannt.
+Technik;Das Dashboard zeigt gestern Daten von heute an.
+Technik;Nach dem Update fehlt die dunkle Darstellung.
+Sonstiges;Wie kann ich meinen Vertrag zum Jahresende kündigen?
+Sonstiges;Ich möchte Ihr Team für einen Vortrag auf unserer Konferenz einladen.
+Sonstiges;Gibt es einen Rabatt für gemeinnützige Vereine?
+Sonstiges;Bitte löscht meine Daten nach der Datenschutzgrundverordnung.
+Sonstiges;Ich habe einen Vorschlag für ein neues Produktmerkmal.
+Sonstiges;Wo finde ich Ihre Allgemeinen Geschäftsbedingungen?
+Sonstiges;Danke für die schnelle Hilfe letzte Woche!
+Sonstiges;Ich möchte als Reseller mit Ihnen zusammenarbeiten.
+Sonstiges;Welche Sprachen unterstützt Ihr Support?
+Sonstiges;Können Sie mir eine Referenz aus meiner Branche nennen?
+Sonstiges;Ich bin umgezogen und möchte meine Kontaktdaten ändern.
+Sonstiges;Bitte um ein Interview für unseren Branchenblog.

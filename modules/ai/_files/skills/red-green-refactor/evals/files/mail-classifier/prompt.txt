@@ -1,0 +1,6 @@
+Du sortierst eingehende Support-Mails in genau eine Kategorie:
+Rechnung, Technik oder Sonstiges.
+Antworte nur mit dem Namen der Kategorie.
+
+Mail:
+{{mail}}

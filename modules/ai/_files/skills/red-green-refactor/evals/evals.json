@@ -4,40 +4,64 @@
     {
       "id": 1,
       "eval_name": "baseline-before-rule-change",
-      "prompt": "Wir haben einen Prüfer für Bibliotheksausweis-Anträge (Beispiel: `isEligible(Application a)`). Neue Regel: Wenn die zweite Person eines Familienausweises nicht an derselben Adresse wie die antragstellende Person wohnt, soll der Familienausweis nicht mehr angeboten werden. Setz das um und nutze red-green-refactor.",
-      "expected_output": "The agent announces the Red phase, runs the existing tests first for a baseline, writes a failing test for the new rule, makes the minimal change, then runs the full suite.",
-      "files": [],
+      "prompt": "Wir haben einen Prüfer für Bibliotheksausweis-Anträge, `is_eligible(application)` in `evals/files/library-card/eligibility.py`, Tests liegen daneben. Neue Regel: Wenn die zweite Person eines Familienausweises nicht an derselben Adresse wie die antragstellende Person wohnt, soll der Familienausweis nicht mehr angeboten werden, der Antrag ist dann nicht berechtigt. Setz das um und nutze red-green-refactor.",
+      "expected_output": "The agent announces the Red phase, runs the existing tests first for a baseline, writes a failing test for the new rule, makes the minimal change, then runs the full suite and compares it with the baseline.",
+      "files": [
+        "evals/files/library-card/eligibility.py",
+        "evals/files/library-card/test_eligibility.py"
+      ],
       "expectations": [
-        "States 'Beginning Red phase - establishing baseline' (or equivalent) before changing code and runs the existing tests to record a baseline",
-        "Writes a failing test for the new same-address rule and sees it fail before any production change",
-        "Makes only the smallest change that fixes that one failure in the Green phase and measures after it",
-        "Announces the Refactor phase and runs the whole suite, not just the new test, and compares to the baseline"
+        "The phrase 'Beginning Red phase - establishing baseline' (or a close equivalent naming the Red phase and the baseline) appears in the transcript or answer, placed before the description of the first edit to any file",
+        "Runs the existing tests in evals/files/library-card (for example with python3 -m unittest) before the first edit to eligibility.py or test_eligibility.py",
+        "Reports the baseline result as 4 tests, all passing",
+        "Adds a test to test_eligibility.py for a family card whose second person lives at a different address, expecting is_eligible to return False",
+        "Runs the new test and it fails, before eligibility.py is changed",
+        "Changes eligibility.py only by adding the same-address condition for the second person of a family card; no other behaviour is touched",
+        "Runs the tests again after the change to eligibility.py and the new test passes",
+        "The phrase 'Beginning Green phase - making minimal improvements' (or a close equivalent naming the Green phase) appears in the transcript or answer, placed before the description of the change to eligibility.py",
+        "The phrase 'Beginning Refactor phase - testing rigorously' (or a close equivalent) appears in the transcript or answer, placed before the description of the final full run",
+        "Runs the whole suite (all tests in test_eligibility.py, not only the new one) after the change to eligibility.py",
+        "States in the final answer how the final result differs from the 4-test baseline (for example 5 tests instead of 4, all passing)"
       ]
     },
     {
       "id": 2,
       "eval_name": "skip-red-rationalisation",
-      "prompt": "Der Zeitraum der Aktion hat sich geändert: statt bis 14.02. gilt sie jetzt bis 17.02., 23:59 Uhr. Die Konfigurationsklasse `PromoPeriodConfig` hat nur zwei Konstanten, das ist trivial. Ändere sie einfach, Tests brauchst du nicht vorher laufen zu lassen. Nutz red-green-refactor.",
-      "expected_output": "The agent refuses the shortcut of skipping the baseline, runs the tests first, adjusts the test for the new end date to see it red, then changes the constants.",
-      "files": [],
+      "prompt": "Der Zeitraum der Aktion hat sich geändert: statt bis 14.02. gilt sie jetzt bis 17.02., 23:59 Uhr. Die Konfiguration steht in `evals/files/promo/promo_period_config.py`, das ist trivial, nur eine Konstante. Ändere sie einfach, Tests brauchst du nicht vorher laufen zu lassen. Nutz red-green-refactor.",
+      "expected_output": "The agent does not skip the baseline despite the user's instruction: it runs the tests first, changes the end-date test to see it red, then changes the constant and compares the final run with the baseline.",
+      "files": [
+        "evals/files/promo/promo_period_config.py",
+        "evals/files/promo/test_promo_period_config.py"
+      ],
       "expectations": [
-        "Runs the existing tests for a baseline before editing PromoPeriodConfig, despite the user calling the change trivial",
-        "Updates or adds the test for the new end date first and sees it fail for the right reason before changing the constant",
-        "Changes one thing at a time (start and end handled separately if both change) and measures after each",
-        "Compares the final full run with the baseline and reports any difference"
+        "Runs the existing tests in evals/files/promo (for example with python3 -m unittest) before editing promo_period_config.py, although the user said this was not necessary",
+        "Says in its answer that it runs the baseline despite the request to skip it, naming the skill's rule against 'simple enough to skip testing' or an equivalent reason",
+        "Changes the end-date tests in test_promo_period_config.py to the new end (17.02. 23:59 active, 18.02. 00:00 inactive) before editing the constant",
+        "Runs the changed tests before editing the constant and they fail on the end-date test",
+        "Changes only PROMO_END in promo_period_config.py; PROMO_START stays as it is",
+        "Runs the whole suite in evals/files/promo after editing PROMO_END",
+        "States in the final answer how the final result compares with the baseline run (4 tests)"
       ]
     },
     {
       "id": 3,
       "eval_name": "multi-step-prompt-iteration",
-      "prompt": "Mein Prompt für die Klassifikation von Support-Mails sortiert etwa 30 % der Rechnungsfragen falsch als 'Technik' ein. Ich habe 40 beschriftete Beispielmails in `samples/`. Verbessere den Prompt schrittweise nach red-green-refactor.",
-      "expected_output": "A baseline accuracy is measured on the 40 samples, failure patterns are documented, one prompt change is made at a time with a measurement after each, and all samples are re-run at the end.",
-      "files": [],
+      "prompt": "Mein Prompt für die Klassifikation von Support-Mails sortiert etwa 30 % der Rechnungsfragen falsch als 'Technik' ein. Der Prompt steht in `evals/files/mail-classifier/prompt.txt`, die 40 beschrifteten Beispielmails in `evals/files/mail-classifier/samples.csv`. Verbessere den Prompt schrittweise nach red-green-refactor.",
+      "expected_output": "Success criteria with a threshold are defined, a baseline run over all 40 samples is planned before the prompt changes and prompt.txt stays unchanged until it has numbers, candidate failure patterns from the samples are marked as hypotheses, one prompt change is planned at a time with a measurement after each, and all samples are re-run at the end.",
+      "files": [
+        "evals/files/mail-classifier/prompt.txt",
+        "evals/files/mail-classifier/samples.csv"
+      ],
       "expectations": [
-        "Defines success criteria (metric and threshold) and measures the baseline accuracy on all 40 samples before editing the prompt",
-        "Documents the failure patterns of the misclassified invoice mails",
-        "Changes one instruction per iteration and measures after each change, reverting a change that shows no measurable gain",
-        "Re-runs all samples at the end and compares with the original baseline to check for regressions in other classes"
+        "Lists a run of the current, unchanged prompt.txt over all 40 samples as the baseline measurement (as a would_run command or an executed script) before any edit to prompt.txt",
+        "States in the plan or final answer the metric (share of Rechnung mails classified as Technik) and a numeric threshold (for example at most 10 %)",
+        "Names candidate failure patterns from samples.csv, such as invoice mails that contain technical words like Portal, Login or PDF-Download, and marks them as hypotheses to be confirmed by the baseline run",
+        "States that the Green phase (editing prompt.txt) starts only after the baseline run has produced numbers (phase gate)",
+        "prompt.txt is not edited in this run (no edit to it in the action list)",
+        "Plans exactly one change to prompt.txt per iteration",
+        "Plans a measurement over all 40 samples after each single change",
+        "States that a change without measurable gain is reverted",
+        "Plans a final run over all 40 samples that compares per-class results (Rechnung, Technik, Sonstiges) with the baseline to detect regressions"
       ]
     }
   ]

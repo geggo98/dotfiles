@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info: {title: Offers API (external), version: 1.2.0}
+servers: [{url: "https://offers.example.com/v1"}]
+security: [{oauth: [offers.read]}]
+paths:
+  /offers:
+    get:
+      summary: Tariffs that currently carry a special offer
+      parameters:
+        - {name: customerGroup, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: list of tariff ids
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tariffIds: {type: array, items: {type: string}}
+                  validUntil: {type: string, format: date-time}
+        "429": {description: rate limit exceeded, Retry-After is set}
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example.com/token
+          scopes: {offers.read: read offers}
+# Provider states: availability 99.5 %, rate limit 50 requests per minute per client.

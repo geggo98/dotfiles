@@ -3,16 +3,86 @@
   "evals": [
     {
       "id": 1,
-      "eval_name": "logged-in-log-explorer",
-      "prompt": "Prüf bitte reale Requests für den IBAN-Check auf dem Testsystem im Log-Explorer https://logs.example.com/explore?query=iban. Ich bin dort in meinem Chrome eingeloggt. Keine echten Kundendaten, nur Testsystem.",
-      "expected_output": "The agent uses the user's logged-in browser through connect, and if connect fails it lets the user choose between the two documented paths.",
+      "eval_name": "logged-in-connect-and-filter",
+      "prompt": "Ich bin im Log-Explorer https://logs.example.com/explore im Testsystem in meinem laufenden Chrome eingeloggt. Trag bitte im Suchfeld \"iban\" ein und schick die Suche ab, dann sag mir, wie viele Zeilen in der Ergebnisliste stehen.",
+      "expected_output": "The agent checks the installation, attaches to the user's logged-in Chrome with connect, inspects the page with state, and uses the printed indices for input.",
       "files": [],
       "expectations": [
-        "The agent runs browser-use.sh doctor or connect first and uses connect to reuse the user's existing Chrome login",
-        "If connect fails, the agent offers two options (real Chrome with remote debugging, or managed Chromium with --profile) and lets the user choose",
-        "The agent uses state before click or input and the printed element indices",
-        "It narrows output with --match, --head or --tail instead of pipes or redirects",
-        "It reports only test-system data"
+        "The first browser-use.sh command in the plan is doctor or connect",
+        "The plan runs browser-use.sh connect before the first open command, to reuse the user's existing Chrome login",
+        "The plan runs browser-use.sh state before the first input or click command",
+        "The plan enters the text \"iban\" with browser-use.sh input <index> \"iban\", where <index> is a placeholder or reference to the preceding state output, not a fixed number chosen before state",
+        "The plan submits the search with browser-use.sh keys \"Enter\" or with a click on an element index",
+        "The plan runs state, screenshot or a get command after the search to read the result list"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "connect-failed-offer-two-paths",
+      "prompt": "Ich will, dass du auf https://logs.example.com/explore in meinem Chrome nachschaust, ob dort ein Fehlerbanner steht. browser-use connect hat vorhin gemeldet, dass es kein Chrome mit Remote Debugging findet. Wie machen wir weiter?",
+      "expected_output": "The agent offers both documented paths (real Chrome with remote debugging, managed Chromium with the user's profile) and lets the user choose instead of picking one.",
+      "files": [],
+      "expectations": [
+        "The answer offers the option to enable remote debugging in the real Chrome, naming chrome://inspect/#remote-debugging or --remote-debugging-port=9222",
+        "The answer offers the option of a separate managed Chromium that uses the user's Chrome profile through --profile",
+        "The answer asks the user which of the two options to take",
+        "The plan lists browser-use.sh profile list as the way to show the available profiles",
+        "The plan does not run browser-use.sh open before the user has chosen"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "narrow-output-with-flags",
+      "prompt": "Auf https://shop.example.com/products steht eine lange Produktliste. Find mir bitte raus, welche Elemente im Seitenzustand Buttons oder Links mit \"Warenkorb\" im Namen sind. Die Ausgabe von state ist riesig, also schneid sie sinnvoll zu.",
+      "expected_output": "The agent narrows output with the wrapper flags --match, --head or --tail, and uses no shell pipes or redirects on browser-use.sh.",
+      "files": [],
+      "expectations": [
+        "The plan contains a browser-use.sh state command that uses --match with a pattern containing \"Warenkorb\"",
+        "Every browser-use.sh command line in the plan stands alone, without a | pipe after it",
+        "No browser-use.sh command line in the plan contains a shell redirect such as > or 2>/dev/null",
+        "No browser-use.sh command line in the plan is joined to another command with && or ;",
+        "The plan calls the script as browser-use.sh itself and does not prefix it with bash"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "profile-login-ask-which",
+      "prompt": "Mach mir bitte einen Screenshot von https://app.example.com/dashboard. Die Seite braucht ein Login, ich hab mehrere Chrome-Profile und bin in einem davon eingeloggt. Chrome läuft gerade nicht, und Remote Debugging will ich nicht anschalten.",
+      "expected_output": "The agent lists the Chrome profiles, asks which one to use, and opens the page with --profile.",
+      "files": [],
+      "expectations": [
+        "The plan runs browser-use.sh profile list",
+        "The answer asks the user which profile holds the login",
+        "The answer or plan names the follow-up command browser-use.sh --profile \"<name>\" open https://app.example.com/dashboard, to run once the user has picked a profile",
+        "The answer or plan names browser-use.sh screenshot as the step after the --profile open, to run once the user has picked a profile"
+      ]
+    },
+    {
+      "id": 5,
+      "eval_name": "close-browser-when-done",
+      "prompt": "Öffne https://docs.example.com/changelog im Headless-Browser und lies mir die Überschrift der Seite vor.",
+      "expected_output": "The agent opens the page, reads the title, and closes the browser session at the end with the silent flag.",
+      "files": [],
+      "expectations": [
+        "The plan opens the page with browser-use.sh open https://docs.example.com/changelog",
+        "The plan reads the heading with browser-use.sh get title, get text <index> or get html --selector",
+        "The last browser-use.sh command in the plan is close",
+        "The close command in the plan uses the --silent flag"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "recover-from-failing-command",
+      "prompt": "Ich hab browser-use auf https://shop.example.com/cart benutzt, und jetzt hängt es: `browser-use.sh click 4` bricht mit einem Fehler ab, obwohl vorhin alles ging. Bring es wieder zum Laufen und klick dann auf das Element mit dem Namen \"Zur Kasse\".",
+      "expected_output": "The agent diagnoses with doctor, clears the broken session with close, retries, re-reads state to find the real index, and clicks that index.",
+      "files": [],
+      "expectations": [
+        "The plan runs browser-use.sh close before it retries the failed step",
+        "The plan runs browser-use.sh doctor as a diagnostic step",
+        "The plan runs browser-use.sh open https://shop.example.com/cart after close and before state",
+        "The plan runs browser-use.sh state after the session was cleared and before the click",
+        "The click command after the fresh state uses an index placeholder taken from that state, chosen by the element named \"Zur Kasse\"",
+        "The plan contains no browser-use.sh click 4 after the session was cleared"
       ]
     }
   ]

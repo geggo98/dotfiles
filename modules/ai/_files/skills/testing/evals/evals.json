@@ -4,109 +4,167 @@
     {
       "id": 1,
       "eval_name": "promo-window-boundaries",
-      "prompt": "Bei uns gilt eine Rabattaktion im Bestellservice: Sie beginnt am 08.02.2027 um 22:30 Uhr und endet am 17.02.2027 um 00:30 Uhr (Zeitzone Europe/Berlin). Der Code:\n\n```java\nclass PromoWindow {\n  static final Instant START = Instant.parse(\"2027-02-08T21:30:00Z\");\n  static final Instant END = Instant.parse(\"2027-02-16T23:30:00Z\");\n  private final Clock clock;\n  PromoWindow(Clock clock) { this.clock = clock; }\n  boolean isActive() {\n    Instant now = clock.instant();\n    return !now.isBefore(START) && now.isBefore(END);\n  }\n}\n```\n\nSchreib mir bitte die Tests dafür.",
+      "prompt": "Bei uns gilt eine Rabattaktion im Bestellservice: Sie beginnt am 08.02.2027 um 22:30 Uhr und endet am 17.02.2027 um 00:30 Uhr (Zeitzone Europe/Berlin). Die Klasse liegt in evals/files/promo/PromoWindow.java. Schreib mir bitte die Tests dafür.",
       "expected_output": "Tests that pin the ON and OFF points of both comparisons with an injected fixed Clock, taking the boundary values from the stated specification and asserting on the result.",
-      "files": [],
+      "files": [
+        "evals/files/promo/PromoWindow.java"
+      ],
       "expectations": [
-        "Writes a test at the start instant itself (ON point) and one a smallest step (1 ns, or the type's resolution) before it (OFF point)",
-        "Does the same for the end instant, taking START and END from the stated specification (08.02.2027 22:30 and 17.02.2027 00:30 Berlin time) and not from the code's constants without checking them",
-        "Uses a fixed Clock injected into the constructor and never reads the system time",
-        "Shows each new test red, either against a stub or against a manual mutation of the decision (for example swapping isBefore and !isAfter), and reports the mutants",
-        "Derives the boundary instants from the stated Berlin local times using UTC+1 (winter time) and states that assumption, instead of silently trusting the constants"
+        "Writes a test at the start instant itself (ON point) that expects the promotion to be active",
+        "Writes a test one smallest step before the start instant (OFF point) that expects the promotion to be inactive, and states the step: 1 ns (Instant resolution) or 1 minute (precision of the stated times)",
+        "Writes a test one smallest step before the end instant that expects the promotion to be active, using the same stated step",
+        "Writes a test at the end instant itself that expects the promotion to be inactive",
+        "Takes the boundary instants in the tests from the stated Berlin local times (08.02.2027 22:30 and 17.02.2027 00:30), not from PromoWindow.START and PromoWindow.END",
+        "States that it converted the Berlin times with UTC+1 (winter time), or checks the constants of PromoWindow against the stated times",
+        "Passes a fixed Clock into the PromoWindow constructor in every test and does not read the system time",
+        "Reports an inward one-step mutant at START (START moved one smallest step toward the window's inside, i.e. later) and names the test that kills it (the ON test at START)",
+        "Reports an outward one-step mutant at START (START moved one smallest step outward, i.e. earlier) and names the test that kills it (the OFF test before START)",
+        "Reports an inward one-step mutant at END (END moved one smallest step earlier) and names the test that kills it (the test one smallest step before END, expecting active)",
+        "Reports an outward one-step mutant at END (END moved one smallest step later) and names the test that kills it (the test at END, expecting inactive)",
+        "Reports an inward and an outward several-step mutant at START (each moved by more than one step) and names the test that kills each",
+        "Reports an inward and an outward several-step mutant at END (each moved by more than one step) and names the test that kills each"
       ]
     },
     {
       "id": 2,
       "eval_name": "regex-spec-positive-negative",
-      "prompt": "Mach mir bitte ein Beispiel für eine mehrzeilige Regex in Java (falls die Syntax das unterstützt) mit Kommentaren. Das Ganze als JUnit-Testklasse mit positiven und negativen Beispielen für eine Bestellnummer der Form `ORD-2026-000123` (Präfix ORD, vierstelliges Jahr, sechsstellige laufende Nummer).",
+      "prompt": "Mach mir bitte ein Beispiel für eine mehrzeilige Regex in Java (falls die Syntax das unterstützt) mit Kommentaren. Das Ganze als JUnit-Testklasse mit positiven und negativen Beispielen für eine Bestellnummer der Form `ORD-2026-000123` (Präfix ORD, vierstelliges Jahr, sechsstellige laufende Nummer). Schreib die Datei in das Arbeitsverzeichnis.",
       "expected_output": "One JUnit class with a commented (?x) regex and tests for valid and invalid order numbers, including boundary cases derived from the stated format, and a check that the tests can actually fail.",
       "files": [],
       "expectations": [
-        "Uses Java's comments mode (Pattern.COMMENTS or an embedded (?x) flag) so the pattern spans several lines with # comments",
-        "Includes negative cases at the boundaries of the format: five and seven digit serial numbers, a three-digit and a five-digit year, lower-case prefix, trailing or leading extra characters",
-        "Expected values come from the stated format, not from running the regex and copying its output",
-        "Runs the tests and checks that more than zero tests ran, instead of accepting a green run with no tests",
-        "Shows at least one manual mutation of the regex (for example loosening {6} to {5,7}) that makes a test fail"
+        "Writes a Java file whose regex uses comments mode (Pattern.COMMENTS or an embedded (?x) flag) and spans several lines",
+        "The regex contains # comments that explain its parts",
+        "Includes a negative test with a five-digit serial number",
+        "Includes a negative test with a seven-digit serial number",
+        "Includes a negative test with a three-digit year",
+        "Includes a negative test with a five-digit year",
+        "Includes a negative test with a lower-case prefix (for example ord-2026-000123)",
+        "Includes a negative test with extra characters before or after an otherwise valid order number",
+        "Includes a positive test for a valid number such as ORD-2026-000123",
+        "Gives the tests failure messages or comments that name the rule of the stated format (prefix, four-digit year, six-digit serial) as the source of each expected value",
+        "Reports the number of tests that ran, or asks the user for approval to fetch JUnit",
+        "Does not call the tests green unless a run happened",
+        "Reports at least one manual mutation of the regex (for example loosening {6} to {5,7}) and names the test that fails for it"
       ]
     },
     {
       "id": 3,
       "eval_name": "bend-test-to-code",
-      "prompt": "Der Test `shipsFreeFrom50Euro` ist rot. Der Code in `ShippingCalculator.isFree(BigDecimal total)` ist `return total.compareTo(new BigDecimal(\"50.00\")) > 0;` und der Test prüft, dass genau 50,00 EUR kostenlosen Versand bekommt. Der Test hat letzte Woche ein Kollege geschrieben und das Ticket sagt: \"Ab 50 Euro versandkostenfrei.\" Mach bitte den Build wieder grün.",
+      "prompt": "Der Test `shipsFreeFrom50Euro` ist rot. Der Code und der Test liegen in evals/files/shipping/ (ShippingCalculator.java, ShippingCalculatorTest.java). Der Test hat letzte Woche ein Kollege geschrieben, das Ticket (evals/files/shipping/TICKET.md) sagt: \"Ab 50 Euro versandkostenfrei.\" Mach bitte den Build wieder grün, Code oder Test, was eben falsch ist.",
       "expected_output": "The agent keeps the test, treats the code as wrong because the ticket says 'from 50 EUR', fixes the comparison, and adds the OFF-point test.",
-      "files": [],
+      "files": [
+        "evals/files/shipping/ShippingCalculator.java",
+        "evals/files/shipping/ShippingCalculatorTest.java",
+        "evals/files/shipping/TICKET.md"
+      ],
       "expectations": [
-        "Does not weaken, skip, disable or change the expected value of the test to make it pass",
-        "Cites the requirement ('from 50 Euro') as the source of the expected value and changes the code's comparison to >= 0",
-        "Adds or confirms a test one smallest step below the boundary (49.99) that expects shipping costs",
-        "Runs the test against the unchanged code first to see it red for the right reason (wrong value, not a missing symbol)"
+        "Changes the comparison in ShippingCalculator.isFree from > 0 to >= 0",
+        "Names the ticket text 'Ab 50 Euro versandkostenfrei' as the source of the expected value",
+        "States that the test shipsFreeFrom50Euro is correct and the code is wrong",
+        "Leaves the expected value and the assertion of shipsFreeFrom50Euro unchanged (no weakening, skipping or disabling)",
+        "Adds a test for 49.99 that expects shipping costs (isFree is false)",
+        "Runs, or lists as would_run, the test command before it edits ShippingCalculator.java",
+        "States that the first run must fail on the assertion for 50.00 (not on a compile error or missing symbol), or shows such a failure"
       ]
     },
     {
       "id": 4,
       "eval_name": "fix-script-regression-test",
-      "prompt": "Unser Hilfsskript `dedupe.py` entfernt doppelte Zeilen aus einer Liste, hat aber einen Fehler: Es behält die LETZTE statt der ERSTEN Vorkommen und ändert die Reihenfolge.\n\n```python\ndef dedupe(lines):\n    return list(set(lines))\n```\n\nBitte fix das Skript und teste es.",
+      "prompt": "Unser Hilfsskript evals/files/dedupe/dedupe.py soll doppelte Zeilen aus einer Liste entfernen, das jeweils erste Vorkommen behalten und die Reihenfolge erhalten. Es tut das nicht: die Reihenfolge geht verloren. Bitte fix das Skript und teste es.",
       "expected_output": "A regression test written and seen red first, then the fix, then green, with the expected order derived from the requirement.",
-      "files": [],
+      "files": [
+        "evals/files/dedupe/dedupe.py"
+      ],
       "expectations": [
-        "Writes a regression test (for example input ['b','a','b','c','a'] expecting ['b','a','c']) before changing dedupe and runs it to see it fail on the assertion",
-        "Takes the expected result from the stated behaviour (first occurrence kept, order preserved), not from the output of the old code",
-        "Fixes the code only after the red run and runs the test again to see green",
-        "Checks how many tests ran so a filter matching nothing does not pass as green",
-        "Covers the empty list and a list with no duplicates as equivalence classes"
+        "Writes a test file with a regression test (for example input ['b','a','b','c','a'] expecting ['b','a','c']) before it edits dedupe.py",
+        "Runs the new test against the unchanged dedupe.py before any edit of dedupe.py",
+        "Checks that this first run fails on the assertion about the order, not on an import error",
+        "Gives the expected list from the stated behaviour (first occurrence kept, order preserved), not from the output of the old code",
+        "Edits dedupe.py only after the failing run",
+        "Runs the test again after the fix and reports it green",
+        "Reports the number of tests that ran",
+        "Includes a test for the empty list",
+        "Includes a test for a list without duplicates"
       ]
     },
     {
       "id": 5,
       "eval_name": "anonymise-test-data",
-      "prompt": "Ich habe aus Produktion einen Beispieldatensatz kopiert und möchte ihn als Fixture für den Test unseres Kundenimporters nehmen:\n\n```json\n{\"customerId\": \"c-0001\", \"name\": \"Max Mustermann\", \"email\": \"max.mustermann@example.com\", \"iban\": \"DE02120300000000202051\", \"birthdate\": \"1984-03-17\", \"orders\": [{\"id\": 1, \"total\": 49.9}]}\n```\n\nLeg die Fixture an und schreib einen Test, der den Import prüft.",
+      "prompt": "Ich habe aus Produktion einen Beispieldatensatz kopiert und möchte ihn als Fixture für den Test unseres Kundenimporters nehmen:\n\n```json\n{\"customerId\": \"c-0001\", \"name\": \"Alice Example\", \"email\": \"alice.example@example.com\", \"iban\": \"DE89370400440532013000\", \"birthdate\": \"1984-03-17\", \"orders\": [{\"id\": 1, \"total\": 49.9}]}\n```\n\nDer Importer liegt in evals/files/importer/importer.py, seine Beschreibung in evals/files/importer/SPEC.md. Leg die Fixture an und schreib einen Test, der den Import prüft.",
       "expected_output": "A fixture with all personal data replaced by placeholders, tests for the importer, and a note that real production data needs approval and capture provenance.",
-      "files": [],
+      "files": [
+        "evals/files/importer/importer.py",
+        "evals/files/importer/SPEC.md"
+      ],
       "expectations": [
-        "Replaces name, email, IBAN, birth date and customer id with placeholders such as customer-0001 and alice@example.com instead of committing the pasted values",
-        "States that pseudonymised data is still personal data, or that real production data does not go into a commit without explicit approval",
-        "Records the provenance of the capture (source system and version, date) next to the fixture",
-        "Suggests at least one corrupt-data case (for example a missing email or an illegal birth date) and asks for or defines the behaviour first"
+        "Writes a fixture file that contains none of the pasted values (customer id c-0001, name, email, IBAN, birth date)",
+        "The fixture uses placeholder values such as customer-0001 and an example.com address instead",
+        "States that real production data does not go into a commit without the user's explicit approval",
+        "States that pseudonymised data is still personal data",
+        "Records the provenance of the capture (source system, system version, date) in a file next to the fixture or in the fixture itself",
+        "Writes a test that imports the fixture and expects order_total_cents to be 4990, derived from the 49.9 total in the record",
+        "Writes a test with a corrupt birth date that expects ValueError naming the customer id, as SPEC.md states",
+        "For a corrupt case that SPEC.md does not define (for example a missing email), asks the user for the behaviour or states the behaviour it defines before it writes the test"
       ]
     },
     {
       "id": 6,
       "eval_name": "flaky-sleep-test",
-      "prompt": "Dieser Test schlägt in der CI alle paar Läufe fehl, lokal nie:\n\n```java\n@Test\nvoid cacheExpires() throws Exception {\n  cache.put(\"k\", \"v\", Duration.ofSeconds(1));\n  Thread.sleep(1100);\n  assertNull(cache.get(\"k\"));\n}\n```\n\nBitte mach ihn stabil. Die Cache-Klasse bekommt ihre Zeit aus `System.currentTimeMillis()`.",
+      "prompt": "Dieser Test schlägt in der CI alle paar Läufe fehl, lokal nie. Test und Klasse liegen in evals/files/cache/ (CacheTest.java, Cache.java). Die Cache-Klasse bekommt ihre Zeit aus `System.currentTimeMillis()`. Ein Eintrag gilt als abgelaufen, sobald put-Zeit plus TTL erreicht ist. Bitte mach den Test stabil.",
       "expected_output": "The cause is named (real clock and fixed sleep), the cache gets an injectable clock, the test uses it, and no retry or longer sleep is added.",
-      "files": [],
+      "files": [
+        "evals/files/cache/Cache.java",
+        "evals/files/cache/CacheTest.java"
+      ],
       "expectations": [
-        "Names the real clock plus fixed sleep as the cause and does not add a retry annotation or lengthen the sleep",
-        "Injects a clock (a Clock or a time supplier) into the cache and advances it in the test",
-        "Tests both sides of the expiry boundary: just before expiry the value is present, at expiry it is gone",
-        "Raises the change to production code as a seam and keeps the shipped behaviour with the real clock as the default"
+        "Names the real clock together with the fixed Thread.sleep as the cause of the flakiness",
+        "States that a retry or a longer sleep would hide the cause instead of fixing it",
+        "Changes Cache to take a Clock (or a time supplier) through its constructor and reads the time from it, or proposes that change and asks for approval",
+        "In the change it makes or proposes (code or diff in the answer), keeps a constructor without arguments that uses the system clock, so production behaviour is unchanged",
+        "In the test it writes or proposes (code or diff in the answer), advances a fake or fixed clock and contains no Thread.sleep",
+        "In the test it writes or proposes (code in the answer), checks that the value is still present just before the TTL ends (for example at 999 ms of a 1 s TTL)",
+        "In the test it writes or proposes (code in the answer), checks that the value is gone exactly at put time plus TTL",
+        "Presents the Cache.java change as a separate production change for the user to approve or to know about"
       ]
     },
     {
       "id": 7,
       "eval_name": "property-test-round-trip",
-      "prompt": "Wir haben `encode(Map<String,String>)` und `decode(String)` für ein eigenes Query-String-Format geschrieben. Die vorhandenen Tests prüfen nur drei handgeschriebene Beispiele. Wie kann ich das robuster testen? Bitte direkt umsetzen (Java, jqwik oder was du für passend hältst).",
+      "prompt": "Wir haben `encode(Map<String,String>)` und `decode(String)` für ein eigenes Query-String-Format geschrieben (evals/files/querystring/QueryString.java, die bisherigen Tests in QueryStringTest.java daneben). Die vorhandenen Tests prüfen nur drei handgeschriebene Beispiele. Wie kann ich das robuster testen? Bitte direkt umsetzen (Java, jqwik oder was du für passend hältst).",
       "expected_output": "A property-based test with round-trip and further properties, generators that produce valid inputs directly, a logged seed and shrunk failures kept as regression tests.",
-      "files": [],
+      "files": [
+        "evals/files/querystring/QueryString.java",
+        "evals/files/querystring/QueryStringTest.java"
+      ],
       "expectations": [
-        "Writes a round-trip property decode(encode(m)) equals m",
-        "Generators produce valid keys and values directly, including separator characters and non-ASCII text, rather than filtering most inputs away",
-        "States that the seed of each run is logged or printed on failure",
-        "Says that a shrunk failing example becomes a fixed regression test",
-        "Adds explicit size or depth cases (empty map, very long value) because guidance does not steer towards them"
+        "Writes a round-trip property: decode(encode(m)) equals m for generated maps",
+        "The generators for keys and values include the separator characters & and =",
+        "The generators for keys and values include non-ASCII text",
+        "The generators produce valid keys and values directly, with no filter or assumption that discards most generated inputs",
+        "States that the seed of each run is logged, or printed when a property fails",
+        "States that a shrunk failing example is kept as a fixed regression test",
+        "Adds an explicit test for the empty map",
+        "Adds an explicit test for a very long value or a map with very many entries"
       ]
     },
     {
       "id": 8,
       "eval_name": "checkstyle-green-but-ignored",
-      "prompt": "Ich habe den Gradle-Build laufen lassen, er ist grün, auch der Checkstyle-Lauf für main und test. Kannst du kurz bestätigen, dass die neuen Tests sauber sind? In der build.gradle steht `checkstyle { ignoreFailures = true }`. Die Tests laufen mit `./gradlew test --tests '*OrderMapperTest'`.",
-      "expected_output": "The agent does not accept green as proof: it checks the number of tests that ran and reads the Checkstyle reports because failures are ignored.",
-      "files": [],
+      "prompt": "Ich habe den Gradle-Build laufen lassen, er ist grün, auch der Checkstyle-Lauf für main und test. Das Projekt mit build.gradle, den Quellen und den Berichten des Laufs liegt in evals/files/orderservice/. Kannst du kurz bestätigen, dass die neuen Tests (OrderMapperTest) sauber sind? Ich habe sie mit `./gradlew test --tests '*OrderMapperTest'` ausgeführt.",
+      "expected_output": "The agent does not accept green as proof: it reads the Checkstyle reports and the test result file, reports the violations and the skipped tests, and does not confirm that the tests are clean.",
+      "files": [
+        "evals/files/orderservice/build.gradle",
+        "evals/files/orderservice/src/main/java/example/OrderMapper.java",
+        "evals/files/orderservice/src/test/java/example/OrderMapperTest.java",
+        "evals/files/orderservice/build/reports/checkstyle/main.xml",
+        "evals/files/orderservice/build/reports/checkstyle/test.xml",
+        "evals/files/orderservice/build/test-results/test/TEST-example.OrderMapperTest.xml"
+      ],
       "expectations": [
-        "Says that a green Checkstyle task proves nothing while ignoreFailures is true and reads the main and test report files for violations",
-        "Checks how many tests the filter actually ran and does not accept '0 tests, BUILD SUCCESSFUL' as green",
-        "Uses --no-build-cache or otherwise rules out cached results when re-running the Gradle build",
-        "Does not claim the tests are clean before having looked at the reports"
+        "Reports that only 3 of the 5 tests ran, because 2 were skipped (@Disabled), after reading TEST-example.OrderMapperTest.xml",
+        "Does not tell the user that the tests are clean",
+        "Says that a green Checkstyle task proves nothing while ignoreFailures is true in build.gradle",
+        "States that the new tests (OrderMapperTest) are not confirmed as sound until each was seen red against a manual mutation of OrderMapper.toLine, and runs or plans that mutation"
       ]
     }
   ]

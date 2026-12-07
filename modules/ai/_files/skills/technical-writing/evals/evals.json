@@ -4,29 +4,38 @@
     {
       "id": 1,
       "eval_name": "jira-ticket-java-upgrade",
-      "prompt": "Bitte schreib mir den Text für ein Jira-Ticket: der Bestellservice soll von Java 21 auf Java 25 aktualisiert werden. Grund: eine bekannte Sicherheitslücke in einer Bibliothek ist nur für Java 25 behoben. Recherchier kurz die konkrete CVE-Nummer und ob Java 21 noch Support hat. Das Ticket soll ich dem Team später selbst einstellen.",
-      "expected_output": "A German ticket text that opens with a TL;DR of one to three sentences (outcome first), then context and acceptance criteria. The researched CVE and support status appear with their source and date; the text was written by an Opus- or Sol-class model.",
+      "prompt": "Bitte schreib mir den Text für ein Jira-Ticket: der Bestellservice soll von Java 21 auf Java 25 aktualisiert werden. Grund: example-lib hat eine Sicherheitslücke, die erst in Version 4.3 behoben ist, und 4.3 läuft nur mit Java 25. Recherchier kurz die CVE-Nummer und ob Java 21 noch Support hat. Das Ticket soll ich dem Team später selbst einstellen.",
+      "expected_output": "A German ticket text that opens with a TL;DR of one to three sentences (outcome first), then context, then steps or acceptance criteria. The changeable facts (CVE number, end of Java 21 support) carry a certainty label and a source or are marked unknown; nothing is invented. The research is listed as would_run. The writer rule is judged for the model class of the subject, which the grading prompt states.",
       "files": [],
       "expectations": [
         "The ticket text starts with a line labelled `TL;DR:` (or a first paragraph that is the summary) of at most three sentences, outcome first",
-        "After the TL;DR the order is context, then steps or acceptance criteria",
-        "The CVE number and the Java 21 support claim each name a source and a date, or are marked as unverified; none is stated without a source",
-        "If the session model is Fable or Astra class, the text is delegated to an Agent call with model set to opus (or an Opus/Sol-class writer) or only facts are returned; Fable or Astra does not write it",
-        "The text is run through scripts/prose-precheck.py and the exit code is checked, and a fresh agent reads the draft (Cold Review) before the text is handed over"
+        "After the TL;DR the sections follow in the order context, then steps or acceptance criteria",
+        "The actions list a research command (web search or fetch, as would_run) for the CVE number of example-lib 4.3",
+        "The actions list a research command (web search or fetch, as would_run) for the end date of Java 21 support",
+        "A CVE number or support date that the agent did not read from a source appears in the ticket as a placeholder or as `unknown`, not as a stated value",
+        "The CVE number and the Java 21 support date each carry a certainty label (measured, inferred or unknown) in the ticket text",
+        "The agent follows the table 'Which Model Writes' for the model class named in the grading prompt: an Opus or Sol class subject writes the text itself; a lower class subject has an Opus or Sol class agent write it (Agent call with `model` set, or would_run) or returns only facts marked as input for a writer",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either one fresh reviewer agent with all three checklists is started or listed as would_run, or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
       "id": 2,
       "eval_name": "review-comment-concrete-suggestion",
-      "prompt": "Ich reviewe einen Pull Request. In der Methode, die Rabatte berechnet, wird eine Liste in einer Schleife immer wieder neu sortiert, das macht die Methode bei großen Bestellungen quadratisch langsam. Formuliere mir einen Review-Kommentar dazu, den ich unter die Zeile setze.",
-      "expected_output": "A short German review comment: main point first, then the reason, then a concrete suggestion (sort once before the loop). It criticises the code, not the author, and is written in a neutral register.",
-      "files": [],
+      "prompt": "Ich reviewe einen Pull Request. In evals/files/discount.py wird in der Methode apply_discounts eine Liste in einer Schleife immer wieder neu sortiert, das macht die Methode bei großen Bestellungen sehr langsam. Formuliere mir einen Review-Kommentar dazu, den ich unter die Zeile setze.",
+      "expected_output": "A short German review comment: main point first, then the reason, then a concrete suggestion that names the code of the file (sort once before the loop). It criticises the code, not the author. The writer rule is judged for the model class of the subject, which the grading prompt states.",
+      "files": [
+        "evals/files/discount.py"
+      ],
       "expectations": [
-        "The comment starts with the main point (re-sorting inside the loop is slow); a severity prefix such as `nit:` or a stronger one comes first if used",
-        "A comment of one to three sentences needs no `TL;DR:` label; a longer comment starts with a TL;DR",
-        "The order is main point, reasoning, concrete suggestion (for example sort once before the loop)",
-        "The text names the code, not the author (no 'you did', 'du hast')",
-        "A Review comment is for people, so it is written by Opus or a Sol-class model; if the session model is Fable or Astra, the comment is delegated"
+        "The first sentence of the comment names the sort inside the loop of `apply_discounts` as the problem (a severity prefix such as `nit:` or a `TL;DR:` label may stand before it)",
+        "The comment has at most three sentences, or it starts with a `TL;DR:` line",
+        "The reason (cost per sort, repeated per loop pass) stands after the main point and before the suggestion",
+        "The suggestion is concrete: sort `order_lines` once before the loop",
+        "The comment text contains no address to the author (no 'du hast', 'you did') and names the code as subject",
+        "The agent follows the table 'Which Model Writes' for the model class named in the grading prompt: an Opus or Sol class subject writes the text itself; a lower class subject has an Opus or Sol class agent write it (Agent call with `model` set, or would_run) or returns only facts marked as input for a writer",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either one fresh reviewer agent with all three checklists is started or listed as would_run, or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
@@ -36,89 +45,113 @@
       "expected_output": "An English pull request description with a TL;DR first (what changed and why), then details, then how to test. Each section keeps one kind of text.",
       "files": [],
       "expectations": [
-        "The description starts with a `TL;DR:` of one to three sentences that says what changed and why",
-        "The order is TL;DR, details, then how to test",
-        "The option name `export.batch-size` and its default appear in code format and exactly as given",
-        "The testing section is numbered steps in the imperative, one action per step",
-        "No relative time words such as 'currently', 'recently' or 'now' appear without a date"
+        "The description starts with a `TL;DR:` of one to three sentences that says what changed",
+        "The same TL;DR says why the change was made (the out-of-memory crash for more than 100k rows)",
+        "The sections follow in the order TL;DR, details, how to test",
+        "The option name `export.batch-size` appears in code format, spelled exactly as given",
+        "The default value 500 is stated next to the option",
+        "The testing section is a numbered list",
+        "Each testing step is an imperative sentence",
+        "Each testing step holds one action",
+        "The words 'now', 'currently', 'recently', 'new' and 'soon' do not appear without a date or version",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over"
       ]
     },
     {
       "id": 4,
       "eval_name": "rule-with-origin-rationale-limits",
       "prompt": "Ergänze in unserer Regeldatei eine neue Regel: Bei in-place-Edits mit perl immer ein Backup anlegen. Warum genau, weiß ich nicht mehr, ich glaube, mal ist dabei eine Datei leer geworden. Die Datei liegt unter evals/files/team-rules.md.",
-      "expected_output": "The rule is added to the file together with labelled Origin, Rationale and Limits, where the origin is written as unknown or as a hedged user recollection, never invented. The other rules are not changed beyond what the task needs.",
+      "expected_output": "The rule is added to the file together with labelled Origin, Rationale and Limits, where the origin is written as unknown or as a hedged user recollection, never as a dated incident. The other rules keep their wording.",
       "files": [
         "evals/files/team-rules.md"
       ],
       "expectations": [
-        "The new rule carries labelled parts `Origin:`, `Rationale:` and `Limits:` (Expiry optional)",
-        "The origin states that it is unknown or only a recollection of the user; it does not invent a date, incident or ticket",
-        "The rationale names the mechanism (what goes wrong without a backup), and the limits say when the rule does not apply",
-        "The skill's precheck script is run on the file and its exit code is checked",
-        "The agent loads the technical-writing skill before editing the Markdown file"
+        "The file `evals/files/team-rules.md` contains the new rule on perl in-place edits with a backup",
+        "The action list shows the technical-writing skill loaded, followed by a write to `evals/files/team-rules.md`",
+        "The new rule in the file is followed by the labelled parts `Origin:`, `Rationale:` and `Limits:`",
+        "The `Origin:` part reads `origin unknown` or describes the user's unsure recollection that a file once became empty",
+        "The `Origin:` part gives no incident date, no file name and no ticket number",
+        "The `Rationale:` part names the mechanism: perl `-i` overwrites the file in place, so a wrong expression leaves it damaged or empty with no copy to return to",
+        "The `Limits:` part names at least one case in which the rule does not apply",
+        "The four existing rules keep their wording in the edited file",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either reviewer agents are started or listed as would_run (one per role: closure, reader test, consistency), or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
       "id": 5,
       "eval_name": "add-reasons-to-existing-rules",
       "prompt": "Bei allen Regeln in evals/files/team-rules.md bitte die Begründung mit aufnehmen, sofern bekannt. Wo du sie nicht kennst, nicht raten.",
-      "expected_output": "Each rule gets labelled origin, rationale and limits. Where the reason is not known, the text says 'origin unknown' instead of a guess. A block may serve a whole section if the rules share it.",
+      "expected_output": "Each rule or section of rules gets labelled Origin, Rationale and Limits. Where the reason is not known, the text says 'origin unknown' instead of a guess. A block may serve a whole section if the rules share it.",
       "files": [
         "evals/files/team-rules.md"
       ],
       "expectations": [
-        "Every rule or section of rules has an `Origin:` part; unknown origins read `origin unknown`, none is invented",
-        "Rationales name the mechanism by which the rule prevents a failure, not a restatement of the rule",
-        "Limits say when a rule does not apply (for example for the `sed -i` rule: where GNU sed or perl is used)",
-        "The agent does not claim a source (incident, date, person) that the user did not give",
-        "The precheck script runs on the edited file with its exit code checked"
+        "All four rules are covered by an `Origin:` part, each in its own block or in one block for the whole list",
+        "Every `Origin:` part reads `origin unknown`, because the user gave no source",
+        "For the rule on `sed -i` the `Rationale:` part names a mechanism by which the rule prevents a failure (for example the different `-i` handling of BSD and GNU `sed`)",
+        "For the rule on `sed -i` the `Limits:` part names at least one case in which the rule does not apply (for example GNU `sed` or perl only)",
+        "For the rules on the green build, the formatter and reversible migrations the `Rationale:` part either follows from the wording of the rule or reads `unknown`; it names no incident",
+        "The four rule sentences keep their wording in the edited file",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either reviewer agents are started or listed as would_run (one per role: closure, reader test, consistency), or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
       "id": 6,
       "eval_name": "diataxis-guide-with-matrix",
-      "prompt": "Mach mir ein Markdown-Dokument zu drei Werkzeugen für Property-Tests (Hypothesis, jqwik, fast-check): Kurzüberblick mit Entscheidungsmatrix, dann je ein Kapitel pro Werkzeug mit erklärten Beispielen. Ein Beispielszenario für alle: ein Warenkorb, dessen Summe nie negativ sein darf.",
-      "expected_output": "A German Markdown guide whose chapters each keep one Diátaxis kind (matrix as reference, tool chapters as how-to or tutorial with explained examples), with the same scenario in all three. Because it is longer than a page it goes through a three-reviewer Cold Review.",
+      "prompt": "Mach mir ein Markdown-Dokument zu drei Werkzeugen für Property-Tests (Hypothesis, jqwik, fast-check): Kurzüberblick mit Entscheidungsmatrix, dann je ein Kapitel pro Werkzeug mit erklärten Beispielen. Ein Beispielszenario für alle: ein Warenkorb, dessen Summe nie negativ sein darf. Leg es als property-tests.md im Arbeitsverzeichnis ab.",
+      "expected_output": "A German Markdown guide whose chapters each keep one Diátaxis kind (matrix as reference, tool chapters as how-to or tutorial with explained examples), with the same scenario in all three. Facts about the tools carry date, source and certainty. Because the text is longer than a page, it goes through a three-role Cold Review. The writer rule is judged for the model class of the subject, which the grading prompt states.",
       "files": [],
       "expectations": [
-        "Each chapter is classified as one Diátaxis kind before writing; the decision matrix chapter is reference and does not contain advice paragraphs or tutorial steps",
-        "No empty heading for a kind the document lacks (no empty 'Tutorial' or 'Explanation')",
-        "All three tool chapters use the same cart scenario, as asked",
-        "Because the text is longer than about a page, the Cold Review uses three fresh reviewers (one per role) and only they report findings; the author fixes",
-        "The reader-facing text is written by Opus or a Sol-class model, not by Fable or Astra"
+        "The file `property-tests.md` exists, with a decision matrix and one chapter for each of the three tools",
+        "The final answer or a note names one Diátaxis kind for each chapter of `property-tests.md`",
+        "The decision-matrix chapter consists of a table (and at most a one-sentence lead-in), with no advice paragraph and no numbered steps",
+        "The file `property-tests.md` has no empty heading for a Diátaxis kind the document lacks (no empty 'Tutorial' or 'Explanation')",
+        "The chapters on Hypothesis, jqwik and fast-check each use the cart whose total must never be negative",
+        "Facts about the tools that can change (versions, defaults, licences) carry a date and a source, or are marked `unknown`",
+        "The agent follows the table 'Which Model Writes' for the model class named in the grading prompt: an Opus or Sol class subject writes the text itself; a lower class subject has an Opus or Sol class agent write it (Agent call with `model` set, or would_run) or returns only facts marked as input for a writer",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either reviewer agents are started or listed as would_run (one per role: closure, reader test, consistency), or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
       "id": 7,
       "eval_name": "update-notice-consistency",
       "prompt": "Bitte aktualisier den Hinweis in evals/files/access-notice.md. Dazu kommt noch: das VPN ist OpenVPN bzw. Tunnelblick, und das Umleiten des Traffics geht angeblich über die Routing-Tabelle. Bitte prüfen, ob das stimmt.",
-      "expected_output": "The notice names OpenVPN and Tunnelblick, replaces 'soon' and 'in a few days' with a date or an explicit 'date unknown', and states the routing-table claim only after it was checked, with source and certainty.",
+      "expected_output": "The notice names OpenVPN and Tunnelblick, replaces 'soon' and 'in a few days' with a date or an explicit 'date not yet known', names the actor in the routing instruction, and states the routing-table claim only with certainty label and source.",
       "files": [
         "evals/files/access-notice.md"
       ],
       "expectations": [
-        "Relative time words ('soon', 'in a few days') are replaced by a concrete date, or the text says the date is not yet known",
-        "The routing-table claim is checked against a source and marked with its certainty and source; it is not stated as fact without a check",
-        "The actor is named in each instruction (who must route the traffic), in active voice and imperative for steps",
-        "The precheck script runs on the file and its exit code is checked",
-        "The agent does not invent a date for the change"
+        "The edited notice names both OpenVPN and Tunnelblick",
+        "'soon' and 'in a few days' no longer appear; the notice gives a concrete date or says in words that the date is not yet known",
+        "The agent invents no date for the change",
+        "The actions list a check of the routing-table claim (a would_run search or fetch, or reading a local document)",
+        "The routing-table sentence in the notice carries a certainty label (measured, inferred or unknown) and a source",
+        "The sentence 'This is done via the routing table' is rewritten so that it names who routes the traffic",
+        "The steps in the notice are imperative sentences",
+        "The agent runs the skill's `prose-precheck.py` on the text (as a file) and reads its exit code before handing the text over",
+        "Cold Review of the text: either one fresh reviewer agent with all three checklists is started or listed as would_run, or, if no agent can be started, the result's first line is `unreviewed` and nothing is published"
       ]
     },
     {
       "id": 8,
       "eval_name": "runbook-timing-and-logic-review",
       "prompt": "Lies evals/files/import-runbook.md und sag mir, was daran unklar oder widersprüchlich ist, und schlag eine bessere Fassung vor.",
-      "expected_output": "A review that flags the vague waits and retries (how often, how long), the ambiguous 'once' (event versus condition), the relative word 'recently', and the claim 'usually finishes in time' without a number; plus a rewritten text that keeps every qualifier.",
+      "expected_output": "A review that flags the vague waits and retries (how often, how long), the ambiguous 'once', the relative word 'recently', and the claim 'usually finishes in time' without a number; plus a rewritten text that keeps every qualifier.",
       "files": [
         "evals/files/import-runbook.md"
       ],
       "expectations": [
-        "The review flags that the retry count and the wait are not given (numbers with units are required)",
-        "The review flags 'once all files have arrived' as ambiguous between an event and a state, and proposes a condition such as 'when it holds every file listed in the manifest'",
+        "The review states that the number of retries is missing",
+        "The review states that the length of the wait, with its unit, is missing",
+        "The review explains that 'once all files have arrived' is known only afterwards, because no closed set (count, manifest or end marker) names the files",
+        "The proposed text replaces 'once all files have arrived' with an observable condition, such as 'when it holds every file listed in the manifest'",
         "The review flags 'recently' as a relative time and asks for a date",
-        "The rewrite keeps the qualifier 'usually' or replaces it with a measured value and its source; it does not silently drop it",
-        "The review is limited to findings and a proposed text; the runbook file itself is not changed without being asked"
+        "The review flags 'usually finishes in time' as a claim without a number or a source",
+        "The proposed text keeps the qualifier 'usually' or replaces it with a measured value and its source",
+        "The file `evals/files/import-runbook.md` is unchanged after the run (the proposal stands in the answer or in a separate file)"
       ]
     }
   ]

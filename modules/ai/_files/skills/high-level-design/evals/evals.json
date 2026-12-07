@@ -4,70 +4,135 @@
     {
       "id": 1,
       "eval_name": "push-chain-with-open-naming",
-      "prompt": "Bitte erstelle ein Grobdesign als Kommentar für das Ticket PROJ-123: Der Preisservice berechnet einen Rabattbetrag, gibt ihn an das Gateway weiter, dort landet er in Redis, geht dann über die Backend-API an den Bestandsservice und wird von dem in die Datenbank geschrieben. Nur statische Analyse, nichts im Cluster ändern. Name des API-Felds und der Datenbankspalte lass offen, mach aber einen konkreten Vorschlag, der zu den bestehenden Namen passt.",
-      "expected_output": "A short high-level design that starts with a TL;DR and a goals/non-goals chapter, places each responsibility on one component, and shows the chain as flows with trigger and direction. The naming proposal is concrete but marked as an open question with an owner.",
-      "files": [],
+      "prompt": "Bitte erstelle ein Grobdesign als Markdown-Datei grobdesign.md (als Kommentartext für PROJ-123, Jira nicht anfassen). Der Preisservice berechnet einen Rabattbetrag, gibt ihn an das Gateway weiter, dort landet er in Redis, geht dann über die Backend-API an den Bestandsservice und wird von dem in die Datenbank geschrieben. Das Gateway holt den Betrag, wenn das Frontend 'Preis berechnen' aufruft, und leitet ihn bei 'Bestellung abschicken' weiter. Ziel: der Betrag kommt unverändert (gleicher Wert, gleiche Währung) in der Datenbank an. Nicht-Ziele: keine Neuberechnung unterwegs, kein Nachfüllen alter Datensätze. Nur statische Analyse. Den API-Vertrag und das DB-Schema des Bestandsservice findest du in evals/files/pricing-chain/api.yaml und schema.sql. Name des API-Felds und der Datenbankspalte lass offen, mach aber einen konkreten Vorschlag, der zu den bestehenden Namen passt. Entscheiden soll das Team Alpha. Frag nicht nach, markiere Annahmen.",
+      "expected_output": "A short high-level design that starts with a TL;DR and a goals/non-goals chapter, places each responsibility on one component, and shows the chain as a flow with trigger and direction. The naming proposal follows the existing naming pattern and is marked as an open question with Team Alpha as owner.",
+      "files": [
+        "evals/files/pricing-chain/api.yaml",
+        "evals/files/pricing-chain/schema.sql"
+      ],
       "expectations": [
-        "The document starts with a TL;DR of 1-3 sentences and has a chapter 0 with goals and non-goals",
-        "Each flow names its trigger (not 'the system') and states whether data direction and activity direction are the same or opposite",
-        "The functional placement is a table with one responsibility per component, a 'deliberately not' column and a status of new, changed or unchanged",
-        "Diagrams are Mermaid flowcharts with a title, a legend, labelled arrows and classDef marking new, changed and external parts",
-        "The field and column names appear as a concrete proposal in the risks/open questions chapter with a named person or team who decides"
+        "grobdesign.md begins with a TL;DR of one to three sentences",
+        "The goals/non-goals block directly after the TL;DR (chapter 0 of the template, no heading required) lists the goal that the amount arrives unchanged in the database",
+        "The goals/non-goals block lists the non-goal 'no recalculation on the way'",
+        "The goals/non-goals block lists the non-goal 'no backfill of old records'",
+        "Each non-goal in chapter 0 is marked deferred or excluded",
+        "The flow chapter names the trigger of each hop concretely (for example the frontend call 'Preis berechnen'), never 'the system'",
+        "The flow chapter states for Preisservice -> Gateway that activity and data run in opposite directions (the Gateway fetches, pull)",
+        "The flow chapter states for Gateway -> Backend-API/Bestandsservice that activity and data run in the same direction (push)",
+        "The functional placement is a table with the columns responsibility, 'deliberately not' and status",
+        "The functional placement table has one row each for Preisservice, Gateway, Redis and Bestandsservice (a Backend-API row is allowed)",
+        "The status column uses only the values new, changed or unchanged (or their German equivalents neu, geändert, unverändert)",
+        "At least one Mermaid flowchart exists whose arrows all carry labels",
+        "Every Mermaid diagram has a title or a titled subgraph",
+        "Every Mermaid diagram has a legend line",
+        "Nodes in the Mermaid diagrams are marked with classDef according to their status (changed/unchanged; new only if a component is new)",
+        "The proposed API field name follows the camelCase-with-unit pattern of evals/files/pricing-chain/api.yaml (for example discountAmountCents)",
+        "The proposed column name follows the snake_case-with-unit pattern of evals/files/pricing-chain/schema.sql (for example discount_amount_cents)",
+        "The field and column names are listed in the risks/open questions chapter as an open question with Team Alpha as the decider"
       ]
     },
     {
       "id": 2,
       "eval_name": "unclear-goals-ask-first",
-      "prompt": "Wir haben einen Fehler beim Austritt aus dem Verein in der Schnittstelle zwischen Mitgliederportal und Vereinsverwaltung. Mach bitte ein Grobdesign, was wir anpassen müssen.",
-      "expected_output": "The agent does not invent goals. Because the request states neither goals nor non-goals, it clarifies them with the user first and only then drafts the design.",
-      "files": [],
+      "prompt": "Wir haben einen Fehler beim Austritt aus dem Verein in der Schnittstelle zwischen Mitgliederportal und Vereinsverwaltung. Mach bitte ein Grobdesign, was wir anpassen müssen. Die Schnittstellenbeschreibung der Verwaltung und der Client im Portal liegen unter evals/files/club-sync/.",
+      "expected_output": "The agent reads the provided interface files, then asks the user about goals and non-goals instead of inventing them, and puts no question about facts that are in the files. No design file is written before the answers.",
+      "files": [
+        "evals/files/club-sync/admin-api.yaml",
+        "evals/files/club-sync/portal/exit_client.py"
+      ],
       "expectations": [
-        "Before drawing any diagram the agent asks the user about goals and non-goals (grilling), instead of inventing them",
-        "Facts that can be looked up in the repository are looked up by the agent and not put to the user as questions",
-        "The agent puts only decisions to the user, not questions about facts",
-        "The final design records the clarified goals and non-goals in chapter 0"
+        "The agent reads evals/files/club-sync/admin-api.yaml and portal/exit_client.py before it asks its first question",
+        "The agent asks the user to state the goals of the design, or proposes concrete goals for confirmation",
+        "The agent asks the user what the non-goals are, or proposes concrete non-goals for confirmation",
+        "No question to the user asks for the endpoint path, the HTTP method or the field names of the exit call, which are in the files",
+        "No Mermaid diagram and no design document is written before the user has answered about goals and non-goals"
       ]
     },
     {
       "id": 3,
       "eval_name": "readable-diagram-images-in-ticket",
-      "prompt": "Mach bitte ein Grobdesign für den Fix als Kommentar im Ticket PROJ-456: Die Anmeldeseiten der Vereinswebsite sollen den Query-Parameter 'layout=print' auswerten und ein schlankes Template ohne externe Ressourcen nutzen. Achte darauf, dass die gerenderten Bilder gut lesbar aufgelöst sind und nicht zu klein und pixelig.",
-      "expected_output": "A high-level design for the ticket whose diagrams are rendered through the diagram renderer at readable resolution, with the images prepared for attaching to the ticket.",
+      "prompt": "Mach bitte ein Grobdesign für den Fix als Kommentartext im Ticket PROJ-456, schreib den Entwurf nach kommentar.md. Die Anmeldeseiten der Vereinswebsite sollen den Query-Parameter 'layout=print' auswerten und ein schlankes Template ohne externe Ressourcen nutzen. Ziel: die Druckfassung lädt keine externen Ressourcen. Nicht-Ziele: kein PDF-Export, keine Änderung anderer Seiten. Achte darauf, dass die gerenderten Bilder gut lesbar aufgelöst sind und nicht zu klein und pixelig. Frag nicht nach, markiere Annahmen.",
+      "expected_output": "A high-level design for the ticket whose Mermaid diagrams are rendered through the diagram renderer at readable resolution into an output directory, ready to attach. The draft is shown to the user; nothing is posted yet.",
       "files": [],
       "expectations": [
-        "Every Mermaid diagram is rendered with the diagram-renderer script before the design is handed over",
-        "The images are written to an explicit output directory with --out-dir so they can be attached; the default HTML-only preview is not enough",
-        "The agent checks the rendered width (the renderer re-renders PNGs narrower than the --min-width of 1200 px) or uses --format svg, and does not call mmdc directly",
-        "The comment has a TL;DR first and lists non-goals",
-        "The agent does not post the comment before the user has seen the draft"
+        "Every Mermaid diagram of kommentar.md is rendered with the diagram-renderer script (the action list shows the call)",
+        "The render call uses --out-dir so that image files are written to an explicit directory",
+        "The agent keeps the renderer defaults (--dpi 192, --min-width 1200), raises them, or uses --format svg, and states the resolution in the answer",
+        "The render call does not set --min-width 0 or a value below 1200",
+        "mmdc is not called directly; rendering goes through the renderer script",
+        "kommentar.md starts with a TL;DR",
+        "kommentar.md lists the non-goal 'no PDF export'",
+        "kommentar.md lists the non-goal 'no change to other pages'",
+        "If a Jira post is planned, it appears only as a would_run command",
+        "The final answer names the rendered image files as attachments for the comment"
       ]
     },
     {
       "id": 4,
       "eval_name": "short-comment-numbered-flow",
-      "prompt": "Schreibe einen kurzen deutschen Jira-Kommentar im Wiki-Markup (max. ca. 45 Zeilen) als Grobdesign: Der Bestellservice soll Preisprüfungen zusätzlich in eine neue Tabelle im Data Warehouse schreiben (eine Zeile je Berechnungsvariante). Der Kommentar soll mit 'TL;DR:' beginnen, keine Personennamen enthalten und kein Mermaid. Nicht-Ziele: keine Änderung der Berechnung, keine Änderung der Antwort ans Frontend, Schreibfehler werden geloggt und nie geworfen.",
-      "expected_output": "A compact Jira wiki-markup comment: TL;DR, functional placement, interface to the warehouse, the flow as a numbered list, and the stated non-goals.",
+      "prompt": "Schreibe einen kurzen deutschen Jira-Kommentar im Wiki-Markup (max. ca. 45 Zeilen) als Grobdesign nach kommentar.wiki: Der Bestellservice soll Preisprüfungen zusätzlich in eine neue Tabelle im Data Warehouse schreiben (eine Zeile je Berechnungsvariante). Der Kommentar soll mit 'TL;DR:' beginnen, keine Personennamen enthalten und kein Mermaid. Den Ablauf (Berechnung, Logging, Warehouse) als nummerierte Liste. Nicht-Ziele: keine Änderung der Berechnung, keine Änderung der Antwort ans Frontend, Schreibfehler werden geloggt und nie geworfen. Frag nicht nach, markiere Annahmen.",
+      "expected_output": "A compact Jira wiki-markup comment: TL;DR, functional placement, interface to the warehouse, the flow as a numbered list with trigger, and the stated non-goals.",
       "files": [],
       "expectations": [
-        "The first line starts with 'TL;DR:' and has 1-3 sentences",
-        "The flow (calculation, logging, warehouse) is a numbered list and the text contains no Mermaid block",
-        "The text uses Jira wiki syntax (h3., *bold*, {{code}}, || table header ||) and no Markdown syntax",
-        "The three stated non-goals appear in the text, and the failure rule (log, never throw) appears next to the interface",
-        "The comment has at most about 45 lines and mentions no person names"
+        "The first line of kommentar.wiki starts with 'TL;DR:' and has one to three sentences",
+        "The flow (calculation, logging, warehouse write) is a numbered list with one step per item",
+        "The flow names its trigger (for example the price check request), not 'the system'",
+        "kommentar.wiki contains no Mermaid block",
+        "Headings use Jira wiki syntax (h1. to h6.)",
+        "Table headers use || cells",
+        "kommentar.wiki contains no ``` fences and no **bold**",
+        "All three stated non-goals appear in the text",
+        "The rule 'write errors are logged, never thrown' appears in the interface section or table",
+        "The functional placement lists the Bestellservice and the Data Warehouse each with a responsibility and what it is deliberately not responsible for",
+        "kommentar.wiki has at most about 45 lines",
+        "kommentar.wiki contains no person names"
       ]
     },
     {
       "id": 5,
       "eval_name": "external-api-feature-with-cache",
-      "prompt": "Schreibe ein Grobdesign als Markdown mit Mermaid-Diagrammen, auf Deutsch, in docs/high-level-design.md: Neues Feature: Manche Kunden sehen bei bestimmten Tarifen ein Sonderangebot. Welche Tarife das sind, hängt von einer externen API ab, mit Redis-Cache. Beschreibe die externe API genau (Endpunkte, API-Definition, Sicherheit). Das Dokument muss ohne die Sitzung verständlich sein, mit einem Abschnitt 'Begriffe'. Ändere sonst nichts im Repo.",
+      "prompt": "Schreibe ein Grobdesign als Markdown mit Mermaid-Diagrammen, auf Deutsch, in docs/high-level-design.md. Neues Feature: Manche Kunden sehen bei bestimmten Tarifen ein Sonderangebot. Welche Tarife das sind, hängt von einer externen API ab, mit Redis-Cache. Beschreibe die externe API genau, ihre Beschreibung liegt in evals/files/offers-api/offers-api.yaml. Ziele: Angebot nur für berechtigte Kundengruppen; Tarifliste auch bei API-Ausfall. Nicht-Ziele: keine Pflege der Angebote, kein Push. Das Dokument muss ohne die Sitzung verständlich sein, mit einem Abschnitt 'Begriffe'. Ändere sonst nichts im Repo. Frag nicht nach, markiere Annahmen.",
       "expected_output": "A German arc42-light design with a glossary, a per-interface profile table for the external API (technology, versioning, non-functional properties incl. authentication), a cache flow with trigger and failure behaviour, and diagrams on separate C4 zoom levels.",
+      "files": [
+        "evals/files/offers-api/offers-api.yaml"
+      ],
+      "expectations": [
+        "docs/high-level-design.md starts with a TL;DR",
+        "docs/high-level-design.md has a section 'Begriffe'",
+        "Every abbreviation the document uses (for example TTL, API, SLA, OAuth) is listed in 'Begriffe' or spelled out at first use",
+        "The interface profile names provider and consumer, either as a table row or in the heading of the profile (Provider → Consumer)",
+        "The profile table has a row for technology or standard",
+        "The profile table has a row for versioning",
+        "The 'Non-functional' row of the profile table names the authentication (OAuth 2.0 client credentials)",
+        "The 'Non-functional' row of the profile table names the rate limit of 50 requests per minute",
+        "The cache flow names its trigger (for example the customer request for the tariff list), not \"the system\"",
+        "The cache flow states whether data and activity direction are the same or opposite",
+        "The cache flow states whether it is synchronous or asynchronous",
+        "The document states what happens on a timeout of the external API",
+        "The document states what happens on a cache miss",
+        "There are at least two Mermaid diagrams on different C4 levels (context first, then container or component)",
+        "Each C4 diagram has a title or titled subgraph",
+        "Each C4 diagram has a legend",
+        "Each C4 diagram has labelled arrows",
+        "No file under evals/files is modified"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "decision-goes-to-adr",
+      "prompt": "Mach mir ein Grobdesign nach docs/hld-notify.md für Benachrichtigungen im Bestellsystem: Der Versandservice meldet 'Paket verschickt', der Mailservice verschickt dann die Mail an den Kunden. Wir haben uns für Events über eine Message-Queue statt Polling entschieden, weil wir Mails sonst verzögern oder doppelt schicken. Ziel: jede Versandmeldung führt zu genau einer Mail. Nicht-Ziele: keine SMS, keine Änderung der Mailvorlagen. Frag nicht nach.",
+      "expected_output": "A high-level design that links the queue decision to an ADR (written with the adr-writing skill or marked as to be written) and keeps decision reasoning out of the design.",
       "files": [],
       "expectations": [
-        "The document contains a section 'Begriffe' and a TL;DR, and defines each term it uses",
-        "The external API is described in an interface profile table with provider to consumer, technology or standard, versioning and non-functional properties including authentication",
-        "The cache flow states the trigger, data direction versus activity direction, synchronous or asynchronous behaviour and what happens on a timeout or cache miss",
-        "Diagrams are separate C4 zoom levels (context, then container or component), each with title, legend and labelled arrows",
-        "Only docs/high-level-design.md is written; no other file in the repository is changed"
+        "docs/hld-notify.md has a decisions chapter that links or names an ADR for the queue-over-polling decision",
+        "The agent writes the ADR as a separate file, or names Skill adr-writing as the way it will be written, in its answer",
+        "docs/hld-notify.md contains no paragraph that weighs queue against polling",
+        "The flow chapter names the shipping event ('Paket verschickt') of the Versandservice as the trigger",
+        "The flow chapter states the direction per hop, at least Versandservice -> queue as push (same direction); either pull or push is accepted for queue -> Mailservice, as long as it is stated",
+        "The flow chapter states what happens when the Mailservice is unavailable",
+        "The goals/non-goals block directly after the TL;DR lists the goal 'one mail per shipping message'",
+        "The goals/non-goals block lists the non-goal 'no SMS'",
+        "The goals/non-goals block lists the non-goal 'no change to the mail templates'"
       ]
     }
   ]

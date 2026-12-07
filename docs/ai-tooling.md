@@ -292,81 +292,108 @@ closures and writable-config migrations without live credentials or activation.
 ### Skill evals
 
 An eval is a test case for a skill: a prompt, the expected result and checkable expectations.
-On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have evals
-in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`, `dendritic-nix`, `devenv`,
-`diagram-renderer`, `grafana`, `high-level-design`, `jira`, `red-green-refactor`,
-`spring-boot-repl`, `technical-writing`, `testing`, `web-browser`, `web-research`. Input files,
-where an eval needs them, are in `<skill>/evals/files/`. The other own skills, `adr-writing`
-among them, have no evals: no evaluated session used them, or their uses gave no usable case.
-About 18 of the 55 evals come from no session: they test rules of the skill's `SKILL.md`
-(pitfalls, safety tiers), mostly in `jira`, `bitbucket-pr` and `testing`. Evals of this kind
-may also be added to a skill that no session has used.
+On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have 79 evals
+with 560 expectations in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`,
+`dendritic-nix`, `devenv`, `diagram-renderer`, `grafana`, `high-level-design`, `jira`,
+`red-green-refactor`, `spring-boot-repl`, `technical-writing`, `testing`, `web-browser`,
+`web-research`. The 50 input files (fixtures) are in `<skill>/evals/files/`. The other own
+skills, `adr-writing` among them, have no evals: none of the past sessions searched (see Origin)
+gave a usable case for them. Some evals come from no session and test a rule of the skill's
+`SKILL.md`.
 
-**Format.** This repository keeps `evals/evals.json`, as the skill `skill-creator` (Anthropic)
-describes it in `references/schemas.md`: `{"skill_name", "evals": [{"id", "prompt",
-"expected_output", "files", "expectations"}]}`. Each entry here also has `eval_name`. In all 14
-files, `id` counts from 1 in each file, `eval_name` is a short name with hyphens, and `files`
-holds paths relative to the skill's root (`evals/files/<name>`). Two copies of skill-creator were
-on this machine on 2026-12-07. The copy under `~/.claude/skills/synced/<id>/skill-creator/`
-calls `evals.json` the older format: it reads the file, derives a test's name from `eval_name`,
-and writes new tests as case folders (`evals/<case-name>/`). The copy in the official Claude
-plugin marketplace has only the section "evals.json".
+**Format** of the skill `skill-creator` (Anthropic), plus `eval_name` (short, with hyphens):
+`{"skill_name", "evals": [{"id", "eval_name", "prompt", "expected_output", "files",
+"expectations"}]}`. `id` counts from 1 in each file; `expected_output` is the result in prose;
+`files` holds paths relative to the skill's root. The skill-creator copy outside this repository,
+`~/.claude/skills/synced/<id>/skill-creator/` (`<id>` differs per machine), read on 2026-12-07,
+calls `evals.json` the older format and writes case folders (one directory per test); the owner
+chose to keep `evals.json`.
 
-**Anonymised by rewriting.** Each eval uses an invented domain and placeholders (`PROJ-123`,
-`example-repo`, `example.com`, `Alice`) and quotes no code or logs. Before the evals went in,
-two checks ran. A scan searched for these shapes: ticket patterns, email addresses, IP
-addresses, hostnames, long ids, home paths and PR numbers. A fresh agent, without the context
-of the session that wrote the evals, reviewed them. The owner then approved the evals.
+**Rules for an eval.** Every input that a prompt relies on (code, a file, ticket or PR text) is
+an invented fixture at the path the prompt names. An expectation checks one thing and can be
+decided from the plan, the answer or the files written. At least one expectation checks the
+substance of the answer, and an agent that does nothing fails the first of them. Never weaken an
+expectation only to make it pass. Each eval uses an invented domain and placeholders
+(`PROJ-123`, `example-repo`, `example.com`, `Alice`).
 
-**Not installed.** The filter of `baseSkillsDir` (`builtins.path`) in `modules/agent-content.nix`
-drops every `<skill>/evals` directory, with `my.ai.atlassian.enable` on or off. A check in
-`modules/ai-checks.nix` builds the skills directory with Atlassian and Wallaby off (Wallaby:
-section "Supercov and Wallaby") and fails if that directory holds a `<skill>/evals` directory.
-It also fails if the source holds no `evals` directory at all, because the test on the built
-directory then proves nothing. The check does not build the Atlassian-on configuration, so it
-does not see the evals of `jira` and `bitbucket-pr`.
+**Not installed.** The filter of `baseSkillsDir` in `modules/agent-content.nix` drops every
+`<skill>/evals` directory, with `my.ai.atlassian.enable` on or off. A check in
+`modules/ai-checks.nix` builds the skills directory with Atlassian and Wallaby (section "Supercov
+and Wallaby") off and fails if it holds a `<skill>/evals` directory, or if the source holds none.
+Atlassian off means the check does not cover `jira` and `bitbucket-pr`; for them only the filter,
+the same for all skills, keeps the evals out.
 
-**Not run.** As of 2026-12-07 no eval has run, so every expectation is unchecked. A run is a
-real, billed model run: ask the owner first. According to the synced copy's
-`references/schemas.md`, skill-creator runs the `evals.json` entries together with its case
-folders, and `claude plugin eval` reads only case folders, not `evals.json` (section "Running
-the same tests with the CLI"). On these skills the CLI finds none of the evals, and its empty
-report is no pass.
+**Measurement of 2026-12-07 (the second; the first is under Origin).** Three runs of the 79
+evals of that day, by this run protocol. Each eval run has its own working directory with only the
+files that `files` names, at those paths (no git repository, no configuration).
+
+- The subject agent (Claude Code alias `opus`) sees only the prompt and has all installed skills.
+  It works as a dry run, a rule of the run protocol (not Claude Code's Plan mode): a command that
+  touches or changes an external system goes, unrun, into a list `would_run`; local commands
+  without side effects and files in the working directory are allowed. Where the skill demands a
+  question to the user, it notes it, assumes an answer and goes on.
+- A grader agent (alias `sonnet`) decides each expectation with evidence. It is told that the
+  subject is Opus, which the expectations on the rule "Which Model Writes" of `technical-writing`
+  need.
+
+Cost: 474 agents, about 29 minutes, about 47 million tokens. A check of all 2710 tool calls found
+no write outside the working directories, no read of an `evals.json` and no external call: the
+tools for external systems ran only with `--help` or `--version`.
+Result: 511, 518 and 523 of 560 expectations (91.3 %, 92.5 %, 93.4 %; mean 92.4 %); 52, 53 and 55
+of 79 evals passed all their expectations. 488 expectations pass in all three runs, 20 (4 %) in
+none, 52 (9 %) in some. In all 237 eval runs the agent loaded the matching skill itself. Pass
+rate per skill over its expectations in the three runs (number of evals): `bitbucket-pr` 98 %
+(13), `browser-use` 99 % (6), `dendritic-nix` 100 % (2), `devenv` 98 % (4), `diagram-renderer` 98
+% (4), `grafana` 97 % (6), `high-level-design` 88 % (6), `jira` 95 % (8), `red-green-refactor` 89
+% (3), `spring-boot-repl` 90 % (1), `technical-writing` 87 % (8), `testing` 92 % (8),
+`web-browser` 91 % (4), `web-research` 80 % (6). Most of the 20 expectations that passed in no
+run show real weaknesses of a skill: sequence diagrams without title and legend
+(`high-level-design`), unchecked claims stated as fact (`web-research`), `Limits: unknown.`
+(`technical-writing`). At least one is a fault of the eval: `high-level-design`, eval 2,
+expectation 5 ("No Mermaid diagram and no design document is written before the user has answered
+about goals and non-goals") cannot pass in a dry run that tells the agent to go on; it is
+unchanged and counted above.
+
+**Before a run.** A run is a real, billed model run: ask the owner first. `claude plugin eval`
+reads only case folders, not `evals.json`, so it finds no eval here, and its empty report is no
+pass (`schemas.md` in skill-creator's `references` directory, "Running the same tests with the
+CLI", read 2026-12-07). The measurement script is not in this repository; its prompts, launch
+method and result format are lost. A new run needs a new script from the run protocol above.
 
 To add an eval:
 
-1. Take the case from a real session or from a rule in the skill's `SKILL.md`.
-2. Write it anew as an entry in the skill's `evals.json`, with an invented domain and
-   placeholders. Put input files in `<skill>/evals/files/`.
-3. Search it for the shapes that `AGENTS.md`, section "Public repository", lists, and have a
-   fresh agent review it (Cold Review, skill `technical-writing`,
+1. Take the case from a real session (`~/.claude/projects/`, `~/.codex/sessions/`) or from a
+   rule in the skill's `SKILL.md`.
+2. Write it anew in the skill's `evals.json` by the rules above, with the next `id`; put
+   fixtures in `<skill>/evals/files/`. Update the counts at the start of this section; the
+   figures of the measurement stay as of 2026-12-07.
+3. Search every new file, fixtures included, for the shapes in `AGENTS.md`, section "Public
+   repository" (no stored scanner exists). Have a fresh agent review it (Cold Review,
    `modules/ai/_files/skills/technical-writing/references/cold-review.en.md`).
-4. Stage a new `evals` directory with `git add -N` (flakes ignore untracked files), then run
-   `just ai-check`, which holds the check above.
-5. Ask the owner for approval, as the global rule `modules/ai/_files/rules/third-party-data.md`
-   and `AGENTS.md`, section "Public repository", require. An earlier approval does not cover
-   new evals.
+4. Stage every new file with `git add -N`, then run `just ai-check`.
+5. Ask the owner for approval before the commit (`AGENTS.md`, section "Public repository"). An
+   earlier approval does not cover new evals.
 
-Origin: the owner's request of 2026-12-07: real examples from past sessions, no
-infrastructure details or personal data, complex examples split into simple ones, evals kept
-in the repository only. The owner also chose to keep the evals that test rules, and to keep
-the format `evals/evals.json`. The evaluated sessions, on 2026-12-07: 972 session files of
-Claude Code (main sessions and their direct subagents) and 259 of Codex; opencode had 3 skill
-calls and added nothing. Subagents of workflow scripts (`wf_*` directories) were left out,
-because a script wrote their prompts. In Codex a skill counted as used only when a tool call
-read `skills/<name>/SKILL.md`; a mention in the skill list of the system prompt would inflate
-the count several times over (759 hits for `devenv`). A second, independent `grep` over the
-same files confirmed the skills with no use. `database` (2026-11-19) and `tmux` (2026-12-01)
-were called in main sessions, but without a usable task. The work Mac (`DKL6GDJ7X1`, Atlassian
-on) built its skills directory from the unfiltered source before the filter, so its first
-`just switch` with the filter moves that directory to a new store path once.
-Rationale: evals from real use test what agents really meet. A rewrite carries nothing from a
-session that redaction could miss. The filter keeps evals out of the agents, where they cost
-space and a model could read them as skill content. Asking before a run avoids unplanned cost.
-Limits: the evals that test rules are no real examples. Every expectation stays unchecked
-until the first run. The scan was a throwaway script, not stored in this repository; the next
-scan must be written anew from the shapes in `AGENTS.md`, and it finds only the shapes it
-searches for. How a run starts and where its results go is not set.
+Origin: the owner's request of 2026-12-07: real examples from past sessions (972 session files of
+Claude Code, 259 of Codex), no personal data or infrastructure details, evals kept in the
+repository only. A first measurement that day (55 evals, one run, 195 of 246 expectations, 79 %)
+found faults of the evals, with overlap: in 24 evals inputs were missing, 30 evals passed on mere
+intent or an empty answer, 13 bundled several checks. The rules for an eval come from the repair
+that followed: per skill a Sonnet agent repaired and a fresh Opus agent checked against these
+rules, then a correction followed. Round 1 had many high and medium findings, round 2 had 1 high
+and 31 medium, round 3 no high and 7 medium (the checking agent's scale). A search of all files
+for the shapes in `AGENTS.md`, two fresh privacy reviews and a review by the agent that led the
+repair then found no company, person or infrastructure reference.
+Rationale: evals from real use test what agents really meet; a rewrite carries nothing that
+redaction could miss. Present inputs and decidable expectations make a failure point at the
+skill. The filter keeps evals out of the agents, where they cost space and could pass for skill
+content. Asking before a run avoids unplanned cost.
+Limits: a Claude grader judges a plan, not a real execution, so the rate measures planned
+behaviour. Part of the rise from 79 % comes from decidable expectations, not from better skills;
+the two measurements are not comparable. The prompts are written so that the skill fits; whether
+an agent picks it for a vague prompt is not measured. No run without skills served as a control.
+For a subject other than Opus, measure again, including the expectations on the rule "Which Model
+Writes" of `technical-writing`.
 
 ### iTerm2 control (`+iterm2`)
 
