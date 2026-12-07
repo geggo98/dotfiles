@@ -60,9 +60,17 @@ in
       '';
       skillsSrc = ./ai/_files/skills;
 
-      # Filtered at eval time, not in a runCommand: no extra derivation, and
-      # with the option on, the path is handed through untouched, so the work
-      # host's store path does not move at all.
+      # Filtered at eval time, not in a runCommand: no extra derivation.
+      #
+      # Two things stay out of the installed skills:
+      #   - `<skill>/evals/`: the test cases for a skill (`evals.json` and its input
+      #     files). Agents never need them, they cost space in every agent's skill
+      #     directory, and a model could read them as skill content. Origin: the
+      #     owner's request of 2026-12-07 ("keep them in the repository only").
+      #   - `jira` and `bitbucket-pr`, unless `my.ai.atlassian.enable` is on.
+      # Because of the evals filter, both hosts now get a filtered copy. Before it, the
+      # work host (Atlassian on) received `skillsSrc` untouched, so its skills directory
+      # changes store path once, when this filter lands.
       #
       # `builtins.path`, NOT `lib.cleanSourceWith`. The latter returns an
       # ATTRSET carrying `outPath`, while `programs.claude-code.skills` wants a
@@ -72,15 +80,17 @@ in
       # names the wrapper's marker attribute rather than the mistake.
       # builtins.path returns a real store path and takes the same filter.
       baseSkillsDir =
-        if config.my.ai.atlassian.enable then skillsSrc
-        else
-          builtins.path {
-            name = "claude-skills";
-            path = skillsSrc;
-            filter = path: type:
-              let rel = lib.removePrefix (toString skillsSrc + "/") (toString path);
-              in !(type == "directory" && builtins.elem rel [ "jira" "bitbucket-pr" ]);
-          };
+        builtins.path {
+          name = "claude-skills";
+          path = skillsSrc;
+          filter = path: type:
+            let
+              rel = lib.removePrefix (toString skillsSrc + "/") (toString path);
+              isEvals = type == "directory" && builtins.match "[^/]+/evals" rel != null;
+              isAtlassianSkill = type == "directory" && builtins.elem rel [ "jira" "bitbucket-pr" ];
+            in
+              !(isEvals || (!config.my.ai.atlassian.enable && isAtlassianSkill));
+        };
 
       # The vendor's Wallaby skills, added only where a Wallaby licence is available
       # (`my.ai.wallaby.enable`). The upstream repository has no licence file, so its text
