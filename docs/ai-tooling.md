@@ -324,21 +324,15 @@ Atlassian off means the check does not cover `jira` and `bitbucket-pr`; for them
 the same for all skills, keeps the evals out.
 
 **Measurement of 2026-12-07 (the second; the first is under Origin).** Three runs of the 79
-evals of that day, by this run protocol. Each eval run has its own working directory with only the
-files that `files` names, at those paths (no git repository, no configuration).
+evals of that day with the scripts in `scripts/skill-evals/`. Their `README.md` describes the run
+protocol (a dry run, not Claude Code's Plan mode), the calls and the exit codes. The subject agent
+was Claude Code alias `opus` with all installed skills; the grader was alias `sonnet`.
 
-- The subject agent (Claude Code alias `opus`) sees only the prompt and has all installed skills.
-  It works as a dry run, a rule of the run protocol (not Claude Code's Plan mode): a command that
-  touches or changes an external system goes, unrun, into a list `would_run`; local commands
-  without side effects and files in the working directory are allowed. Where the skill demands a
-  question to the user, it notes it, assumes an answer and goes on.
-- A grader agent (alias `sonnet`) decides each expectation with evidence. It is told that the
-  subject is Opus, which the expectations on the rule "Which Model Writes" of `technical-writing`
-  need.
-
-Cost: 474 agents, about 29 minutes, about 47 million tokens. A check of all 2710 tool calls found
-no write outside the working directories, no read of an `evals.json` and no external call: the
-tools for external systems ran only with `--help` or `--version`.
+Cost: 474 agents, about 29 minutes, about 47 million tokens. `audit.py` over the 474 transcripts
+(3474 tool calls) found no write outside the working directories and no read of an `evals.json`.
+None of the 19 commands it lists for review called an external system. Six are `--help` or
+`--version` of a local tool, six are `grafana.sh convert` or `validate` (offline by the skill
+`grafana`), one is a local Babashka call (`bb -e`), and six are `grep`, `ls` or `perl` lines that match by chance.
 Result: 511, 518 and 523 of 560 expectations (91.3 %, 92.5 %, 93.4 %; mean 92.4 %); 52, 53 and 55
 of 79 evals passed all their expectations. 488 expectations pass in all three runs, 20 (4 %) in
 none, 52 (9 %) in some. In all 237 eval runs the agent loaded the matching skill itself. Pass
@@ -357,8 +351,9 @@ unchanged and counted above.
 **Before a run.** A run is a real, billed model run: ask the owner first. `claude plugin eval`
 reads only case folders, not `evals.json`, so it finds no eval here, and its empty report is no
 pass (`schemas.md` in skill-creator's `references` directory, "Running the same tests with the
-CLI", read 2026-12-07). The measurement script is not in this repository; its prompts, launch
-method and result format are lost. A new run needs a new script from the run protocol above.
+CLI", read 2026-12-07). Run a measurement with the scripts in `scripts/skill-evals/` as their
+`README.md` describes. `just skill-evals-check` runs their tests and `validate.py` over all
+`evals.json`; `docs/commands.md` does not list this recipe yet.
 
 To add an eval:
 
@@ -367,8 +362,10 @@ To add an eval:
 2. Write it anew in the skill's `evals.json` by the rules above, with the next `id`; put
    fixtures in `<skill>/evals/files/`. Update the counts at the start of this section; the
    figures of the measurement stay as of 2026-12-07.
-3. Search every new file, fixtures included, for the shapes in `AGENTS.md`, section "Public
-   repository" (no stored scanner exists). Have a fresh agent review it (Cold Review,
+3. Run `just skill-evals-check` and `python3 -B -I scripts/skill-evals/shape-scan.py
+   modules/ai/_files/skills`. Read every finding of the scan: keep an invented placeholder,
+   replace a real value (`AGENTS.md`, section "Public repository"), and ask the owner when in
+   doubt. Have a fresh agent review the new evals (Cold Review,
    `modules/ai/_files/skills/technical-writing/references/cold-review.en.md`).
 4. Stage every new file with `git add -N`, then run `just ai-check`.
 5. Ask the owner for approval before the commit (`AGENTS.md`, section "Public repository"). An

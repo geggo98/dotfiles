@@ -170,6 +170,11 @@ check: _check-untracked
 ai-check: _check-untracked
     nix build --no-link .#checks.aarch64-darwin.ai-composition
 
+# Tests of the skill-evals scripts (scripts/skill-evals) and validation of every evals.json
+skill-evals-check:
+    python3 -B -I -m unittest discover -s scripts/skill-evals -p 'test_*.py'
+    python3 -B -I scripts/skill-evals/validate.py modules/ai/_files/skills
+
 # Test suite of the +errlog wrapper (modules/_files/errlog), in the Nix sandbox
 errlog-check: _check-untracked
     nix build --no-link .#checks.aarch64-darwin.errlog
