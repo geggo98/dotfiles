@@ -19,7 +19,7 @@
 Scope: <what is inside the frame>.
 
 ```mermaid
-flowchart LR
+flowchart TB
   user([Customer])
   subgraph sys["Order system — scope: order handling"]
     core["Order system<br/>[software system]"]:::changed

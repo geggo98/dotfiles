@@ -146,7 +146,7 @@ Use `sequenceDiagram` for flows.
 Use PlantUML (C4-PlantUML) only if the project already does.
 
 ```mermaid
-flowchart LR
+flowchart TB
   user([User])
   subgraph sys["Shop — scope: order handling"]
     web["Web frontend<br/>[SPA]<br/>ordering UI"]:::changed
@@ -162,6 +162,11 @@ flowchart LR
 ```
 
 Legend: green = new, yellow = changed, grey = external.
+
+**Direction.** Draw chains (a chain is a diagram whose nodes follow each other along one path) top to bottom (`flowchart TB`). Draw a chain left to right (`LR`) only when the destination is not a ticket, a ticket comment or a wiki page, or when `Skill(diagram-renderer)` prints no width warning for it. If the warning appears, follow that skill; do not raster the diagram more finely. The width warning is the test, not the number of nodes.
+Origin: a user report of 2026-12-07: the text of a wide `flowchart LR` in a Jira ticket was tiny. Measured the same day with `diagram-renderer` at its default `--fit-width` of 800 px: a chain of eight nodes was 1512 px wide left to right and 168 px wide top to bottom (section "Width warning" of that skill). Chains of nodes named "Node n" were 744 px wide with 4 nodes, 936 px with 5 and 1128 px with 6. The example in this section, drawn left to right with its labels, was 1235 px wide with only four nodes; top to bottom it is 226 px. The wording of the rule is the owner's decision of the same day.
+Rationale: a ticket shows an image at the width of its column, so a wide left-to-right chain is scaled down and its text becomes small, however many pixels the image has. The length of the labels changes the width more than the number of nodes, so only a render shows whether a diagram fits.
+Limits: the column width of a ticket and the width of a full wiki page are not measured; the warning compares with 800 px unless the width of the target is passed as `--fit-width`.
 
 ## Anti-patterns
 

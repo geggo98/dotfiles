@@ -312,7 +312,7 @@ Work through the rows in this order.
 | GitHub Actions | `.github/workflows/flake-update.yml`, each `uses:` a full commit hash with a `# vX` comment | edit a `uses:` line directly: full commit hash of the newest release that clears the bar, `# vX` comment updated (owner's decision of 2026-12-05). The owner merges any Dependabot pull request; the agent merges none | 14 days (Dependabot `cooldown`, `.github/dependabot.yml`) |
 | Kotlin script | `modules/ai/_files/skills/bookfusion-api/scripts/bookfusion.main.kts:3-4` (`@file:DependsOn`) | bump each coordinate to the newest release on Maven Central that clears the bar. Without a Kotlin compiler, record "bumped (not run: reason)" | 14 days (default; not audited) |
 | OpenTelemetry Java agent | `modules/ai/_files/skills/java-debug/scripts/otel-agent-download.sh:29` | **unpinned** (`VERSION="latest"`); no action | none |
-| Mermaid CLI fallback | `modules/ai/_files/skills/diagram-renderer/scripts/render_diagram.py:321` | **unpinned** (`npx -y @mermaid-js/mermaid-cli`, used only without `mmdc`); no action | npm `min-release-age` (14 days), `modules/supply-chain-hardening.nix:27` |
+| Mermaid CLI fallback | `modules/ai/_files/skills/diagram-renderer/scripts/render_diagram.py:338` | **unpinned** (`npx -y @mermaid-js/mermaid-cli`, used only without `mmdc`); no action | npm `min-release-age` (14 days), `modules/supply-chain-hardening.nix:27` |
 
 Playwright, in one commit:
 

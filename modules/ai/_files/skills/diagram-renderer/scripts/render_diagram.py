@@ -79,11 +79,28 @@ class RenderResult(BaseModel):
     width: Optional[int] = None
     height: Optional[int] = None
     scale: float = 1.0      # pixel-density factor relative to 96 dpi (PNG only)
+    natural_width: Optional[int] = None  # layout width in CSS px, before the density factor
+    warnings: List[str] = []             # advice for the reader; never makes the render fail
 
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 BASE_DPI = 96
 MAX_SCALE = 8.0
+DEFAULT_FIT_WIDTH = 800
+
+# mmdc 12 lays a diagram out in a page 800 px wide (its default; there is no -w any more) and,
+# with Mermaid's default `useMaxWidth: true`, squeezes anything wider into that page. A flowchart
+# of 1512 px natural width then comes out at 784 px, its text at half size, and the density
+# factor only rasterises that squeezed picture finer (measured 2026-12-07, mmdc 12.0.0: 1568 x 64
+# px at --scale 2, against 3024 x 122 px with `useMaxWidth: false`). Turning it off for every
+# diagram type that has the option makes the output width follow the diagram, so that
+# natural_width below tells the truth.
+_MERMAID_DIAGRAM_TYPES = (
+    "flowchart", "sequence", "class", "state", "er", "gantt", "journey", "pie", "requirement",
+    "gitGraph", "c4", "mindmap", "timeline", "sankey", "xyChart", "block", "architecture",
+    "packet", "kanban", "radar",
+)
+MERMAID_NATURAL_SIZE_CONFIG = {t: {"useMaxWidth": False} for t in _MERMAID_DIAGRAM_TYPES}
 
 
 def _get_image_dimensions(fmt: str, data: bytes) -> Tuple[Optional[int], Optional[int]]:
@@ -416,8 +433,11 @@ def render_mermaid(source: str, fmt: str, timeout_s: int, scale: float = 1.0) ->
         in_file = Path(tmpdir) / "input.mmd"
         out_file = Path(tmpdir) / f"output.{fmt}"
         in_file.write_text(source, encoding="utf-8")
+        config_file = Path(tmpdir) / "mermaid-config.json"
+        config_file.write_text(json.dumps(MERMAID_NATURAL_SIZE_CONFIG), encoding="utf-8")
 
-        cmd = base_cmd + ["--input", str(in_file), "--output", str(out_file), "--outputFormat", fmt, "--quiet"]
+        cmd = base_cmd + ["--input", str(in_file), "--output", str(out_file), "--outputFormat", fmt, "--quiet",
+                          "--configFile", str(config_file)]
         if fmt == "png":
             cmd += ["--scale", f"{scale:g}"]
 
@@ -476,7 +496,54 @@ def _render_once(block: DiagramBlock, fmt: str, timeout_s: int, scale: float):
     raise ValueError(f"Unknown language: {block.language}")
 
 
-def render_block(block: DiagramBlock, fmt: str, timeout_s: int, dpi: int = 192, min_width: int = 1200) -> RenderResult:
+def _mermaid_kind(source: str) -> str:
+    """Return the diagram keyword of a Mermaid source: 'flowchart', 'sequenceDiagram', 'classDiagram' ...
+
+    Skips the YAML front matter (--- ... ---), %% comments and %%{init}%% directives that may
+    come first; a title there must not decide the kind.
+    """
+    lines = source.splitlines()
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines) and lines[i].strip() == "---":  # front matter: skip to the closing ---
+        i += 1
+        while i < len(lines) and lines[i].strip() != "---":
+            i += 1
+        i += 1
+    for line in lines[i:]:
+        text = line.strip()
+        if text and not text.startswith("%%"):
+            return re.split(r"[\s;]", text, maxsplit=1)[0]
+    return ""
+
+
+def _width_warning(block: DiagramBlock, natural: int, fit_width: int) -> str:
+    """Advice for a diagram whose layout is wider than the place it will be shown in.
+
+    The remedy depends on the kind: some kinds have a direction to turn, others only
+    allow splitting. Four texts; the skill's SKILL.md table repeats them word for word.
+    """
+    shown = round(100 * fit_width / natural)
+    if block.language == "mermaid":
+        kind = _mermaid_kind(block.source)
+        if kind in ("flowchart", "graph", "flowchart-v2"):
+            fix = "draw it top to bottom (`flowchart TB`), or split it into two diagrams"
+        elif kind in ("classDiagram", "classDiagram-v2", "stateDiagram", "stateDiagram-v2", "erDiagram"):
+            fix = "set `direction TB` in the diagram, or split it into two diagrams"
+        else:
+            fix = "split it into two diagrams, or use fewer participants or shorter labels"
+    else:
+        # PlantUML: the kind is not worth guessing from the text. Component, class and use-case
+        # diagrams honour the direction; a sequence diagram has none.
+        fix = ("add `top to bottom direction`, or split it into two diagrams "
+               "(a sequence diagram has no direction: split it or use fewer participants)")
+    return (f"natural width {natural} px is wider than {fit_width} px: in a column that wide the text is shown at "
+            f"about {shown} %, however many pixels the image has. More pixels do not help; {fix}.")
+
+
+def render_block(block: DiagramBlock, fmt: str, timeout_s: int, dpi: int = 192, min_width: int = 1200,
+                 fit_width: int = DEFAULT_FIT_WIDTH) -> RenderResult:
     # mmdc floors a fractional --scale (2.98 -> 2, measured), so Mermaid gets whole numbers.
     def effective(s: float) -> float:
         s = min(MAX_SCALE, s)
@@ -500,6 +567,12 @@ def render_block(block: DiagramBlock, fmt: str, timeout_s: int, dpi: int = 192, 
 
     width, height = _get_image_dimensions(actual_fmt, out_bytes)
 
+    final_scale = scale if actual_fmt == "png" and renderer != "error" else 1.0
+    natural_width = round(width / final_scale) if width and renderer != "error" else None
+    warnings: List[str] = []
+    if natural_width and fit_width > 0 and natural_width > fit_width:
+        warnings.append(_width_warning(block, natural_width, fit_width))
+
     return RenderResult(
         block=block,
         ok=ok,
@@ -511,7 +584,9 @@ def render_block(block: DiagramBlock, fmt: str, timeout_s: int, dpi: int = 192, 
         exit_code=rc,
         width=width,
         height=height,
-        scale=scale if actual_fmt == "png" and renderer != "error" else 1.0,
+        scale=final_scale,
+        natural_width=natural_width,
+        warnings=warnings,
     )
 
 
@@ -549,6 +624,7 @@ details { margin-top: 8px; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eee; }
 .badge.ok { background: #e6ffed; }
 .badge.err { background: #ffeef0; }
+.warn { font-size: 13px; color: #8a4b00; background: #fff8e6; border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; }
 </style>
 """, "</head><body>", f"<h1>{html.escape(title)}</h1>"]
 
@@ -571,6 +647,8 @@ details { margin-top: 8px; }
             f"&nbsp;|&nbsp; dimensions: {dims}"
             "</div>"
         )
+        for warning in r.warnings:
+            parts.append(f"<div class='warn'>Warning: {html.escape(warning)}</div>")
 
         if embed:
             mime = _mime_for(r.fmt)
@@ -644,6 +722,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="PNG pixel density (96 = 1x). Default 192 (2x) for readable text.")
     ap.add_argument("--min-width", type=int, default=1200,
                     help="Re-render PNGs narrower than this many pixels with a higher density (max 8x). 0 disables.")
+    ap.add_argument("--fit-width", type=int, default=DEFAULT_FIT_WIDTH,
+                    help="Width in CSS px of the place the image will be shown in (a ticket comment, a page column). "
+                         "A diagram whose layout is wider gets a warning, because its text is then shown smaller "
+                         f"than designed whatever the pixel count. Default {DEFAULT_FIT_WIDTH}. 0 disables.")
     ap.add_argument("--timeout", type=int, default=60, help="Per-diagram render timeout (seconds).")
     args = ap.parse_args(argv)
 
@@ -720,8 +802,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("No blocks selected (after applying --only).", file=sys.stderr)
         return 1
 
-    results: List[RenderResult] = [render_block(b, args.fmt, args.timeout, args.dpi, args.min_width) for b in blocks_to_render]
+    results: List[RenderResult] = [render_block(b, args.fmt, args.timeout, args.dpi, args.min_width, args.fit_width)
+                                   for b in blocks_to_render]
     had_errors = any(not r.ok for r in results)
+    for r in results:
+        for warning in r.warnings:
+            print(f"warning: diagram #{r.block.id} ({r.block.file}:{r.block.start_line}): {warning}", file=sys.stderr)
 
     embed = args.out_dir is None
     out_dir = Path(args.out_dir).expanduser().resolve() if args.out_dir else None
