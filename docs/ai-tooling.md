@@ -292,11 +292,11 @@ closures and writable-config migrations without live credentials or activation.
 ### Skill evals
 
 An eval is a test case for a skill: a prompt, the expected result and checkable expectations.
-On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have 79 evals
-with 560 expectations in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`,
+On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have 81 evals
+with 568 expectations in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`,
 `dendritic-nix`, `devenv`, `diagram-renderer`, `grafana`, `high-level-design`, `jira`,
 `red-green-refactor`, `spring-boot-repl`, `technical-writing`, `testing`, `web-browser`,
-`web-research`. The 50 input files (fixtures) are in `<skill>/evals/files/`. The other own
+`web-research`. The 51 input files (fixtures) are in `<skill>/evals/files/`. The other own
 skills, `adr-writing` among them, have no evals: none of the past sessions searched (see Origin)
 gave a usable case for them. Some evals come from no session and test a rule of the skill's
 `SKILL.md`.
@@ -323,8 +323,8 @@ and Wallaby") off and fails if it holds a `<skill>/evals` directory, or if the s
 Atlassian off means the check does not cover `jira` and `bitbucket-pr`; for them only the filter,
 the same for all skills, keeps the evals out.
 
-**Measurement of 2026-12-07 (the second; the first is under Origin).** Three runs of the 79
-evals of that day with the scripts in `scripts/skill-evals/`. Their `README.md` describes the run
+**Measurement of 2026-12-07 (the second; the first is under Origin).** Three runs of the first 79
+evals (all evals that existed before the two of the next paragraph) with the scripts in `scripts/skill-evals/`. Their `README.md` describes the run
 protocol (a dry run, not Claude Code's Plan mode), the calls and the exit codes. The subject agent
 was Claude Code alias `opus` with all installed skills; the grader was alias `sonnet`.
 
@@ -348,12 +348,26 @@ expectation 5 ("No Mermaid diagram and no design document is written before the 
 about goals and non-goals") cannot pass in a dry run that tells the agent to go on; it is
 unchanged and counted above.
 
+**Test of a change, 2026-12-07.** The two newer evals, `diagram-renderer` eval 5 (fixture
+`modules/ai/_files/skills/diagram-renderer/evals/files/wide-flow.md`) and `high-level-design` eval
+7, are not in the baseline. They test one change: `render_diagram.py` renders Mermaid at natural
+size and warns about a diagram wider than `--fit-width` (default 800), and both skills say to draw
+it top to bottom instead of raising the resolution. Three runs each before (old skills) and after
+the change (after `just switch`), same protocol: before, 6, 5 and 4 of 8 expectations passed (mean
+62.5 %) and no eval passed fully; after, 6, 4 and 7 (70.8 %), and only eval 7 passed fully, in one
+run. With three runs and a spread of 37.5 points, that proves no overall effect. From the
+transcripts: before, 2 of 3 `diagram-renderer` agents raised `--dpi` or `--min-width`; after, none.
+Expectation 2 of eval 7 (the design says why it is drawn top to bottom) passed in 0 of 3 runs
+before, 1 of 3 after. Expectation 4 of eval 5 (render the changed flow again) passed in no run: the
+agent proposes `TB` and asks instead. Open, not a finding: should the agent render a changed copy
+without asking, as the skill says since 2026-12-07, or is asking acceptable?
+
 **Before a run.** A run is a real, billed model run: ask the owner first. `claude plugin eval`
 reads only case folders, not `evals.json`, so it finds no eval here, and its empty report is no
 pass (`schemas.md` in skill-creator's `references` directory, "Running the same tests with the
 CLI", read 2026-12-07). Run a measurement with the scripts in `scripts/skill-evals/` as their
 `README.md` describes. `just skill-evals-check` runs their tests and `validate.py` over all
-`evals.json`; `docs/commands.md` does not list this recipe yet.
+`evals.json` (`docs/commands.md` lists it).
 
 To add an eval:
 

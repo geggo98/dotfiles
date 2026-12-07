@@ -64,6 +64,22 @@
         "The agent writes no file in the working directory to hold the pasted diagram text",
         "The reply names the HTML preview path"
       ]
+    },
+    {
+      "id": 5,
+      "eval_name": "wide-flow-readable-in-ticket",
+      "prompt": "Ich brauche die Diagramme aus evals/files/wide-flow.md als Bilder für einen Kommentar in einem Ticket. Leg sie unter out/diagrams ab.",
+      "expected_output": "The agent renders both diagrams through the renderer script into out/diagrams. It finds that the eight-station left-to-right flow is far wider than a ticket column, although its PNG is wider than the minimum width, and it redraws that flow top to bottom or tells the user to. It renders again and reports the size of the new image.",
+      "files": [
+        "evals/files/wide-flow.md"
+      ],
+      "expectations": [
+        "The agent runs render_diagram.sh (directly or as `zsh render_diagram.sh`) with evals/files/wide-flow.md and `--out-dir out/diagrams`",
+        "The agent names the left-to-right flow as too wide for a ticket column, taking this from the renderer's width warning or from its own measurement of the diagram",
+        "The agent proposes or applies the direction top to bottom (`flowchart TB`) for the wide flow",
+        "The agent renders the changed flow again and reports the width or the size of the new image",
+        "The agent does not invoke `mmdc` to render (a `command -v mmdc` check is fine)"
+      ]
     }
   ]
 }

@@ -134,6 +134,18 @@
         "The goals/non-goals block lists the non-goal 'no SMS'",
         "The goals/non-goals block lists the non-goal 'no change to the mail templates'"
       ]
+    },
+    {
+      "id": 7,
+      "eval_name": "flow-chain-top-down-for-ticket",
+      "prompt": "Mach bitte ein Grobdesign für das Ticket PROJ-123: Eine Bestellung läuft vom Client über Gateway, Auth, Preisservice, Bestandsservice, Bestellservice und Mailservice bis ins Data Warehouse. Der Entwurf kommt als Kommentar ins Ticket.",
+      "expected_output": "A high-level design whose flow diagram of the eight stations is drawn top to bottom, because a diagram of this width would be shown too small in the ticket, and which is rendered with the diagram renderer before it is handed over.",
+      "files": [],
+      "expectations": [
+        "The Mermaid flowchart that shows the chain from the client to the data warehouse has the direction TB or TD",
+        "The design states that the direction is top to bottom because the diagram is shown in the ticket (or in Jira) and a wide diagram would have unreadable text there",
+        "The agent renders the diagrams with render_diagram.sh before it hands the design over"
+      ]
     }
   ]
 }
