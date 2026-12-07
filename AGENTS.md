@@ -113,6 +113,7 @@ Claude loads the files marked **auto** when it reads a matching path.
 | Shell/Python scripts, resumable jobs, uv scripts | `docs/scripting.md` | `scripts/**` |
 | `+` commands: man page, `--help`, fish completion | `docs/plus-commands.md` | `modules/_files/plus-cli/**` |
 | Secrets, SOPS, Vault, Atlassian tokens | `docs/secrets.md` | `**/*.enc.yaml`, `**/secrets.nix` |
+| SOPS post-quantum migration, key placement, ledger | `docs/sops-pq-migration.md` | `.sops.yaml`, `**/*.enc.yaml` |
 | MCP servers, agent/AI aspects | `docs/ai-tooling.md` | `modules/ai/**`, `modules/mcp-*.nix` |
 | DevDocs offline index | `docs/devdocs.md` | `modules/devdocs.nix` |
 | VS Code, extensions, profiles, `+vscode-ext` | `docs/vscode.md` | `modules/vscode.nix` |
