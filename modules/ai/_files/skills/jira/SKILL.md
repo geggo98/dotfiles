@@ -105,6 +105,7 @@ $J --write create --summary "…" --description-file finding.wiki    # or from a
 $J --write create --type Epic --summary "Login Redesign"           # an Epic is just a type
 $J --write create --summary "…" --parent JIRA-3000                 # attach to an Epic at creation
 $J --write create --summary "…" --component "Beta Team" --component Alpha   # set components at creation
+$J --write create --summary "…" --no-component                     # skip the project's default components
 $J --write edit JIRA-3052 --parent JIRA-3000       # attach an existing ticket to an Epic
 $J --write edit JIRA-3052 --no-parent                # detach it again
 $J --write edit JIRA-3052 --title "…" --due 2026-10-01   # summary and/or due date
@@ -280,14 +281,18 @@ Reference syntax (Jira **v2** wiki-markup; `--embed` generates it automatically)
 
 `create --component NAME` (repeatable) and `edit --component NAME` (repeatable) set the
 components of a ticket. `edit --no-component` clears them. Run `components PROJECT` first to see
-the valid names.
+the valid names. Without `--component` or `--no-component`, `create` sets the default
+components that this client holds for the project, if any (next subsection).
 
 - **Names are matched to the project's components without regard to case**, and the exact
   name is what the client sends. A name the project does not have is refused with exit 1 and
   the valid names; nothing is created or changed.
 - **`edit --component` replaces the whole set.** To add one component, repeat the existing
-  ones as well (`get KEY --format json` lists them). A request that equals the current set
-  changes nothing and says so.
+  ones as well. No read command of this client shows a ticket's components: `get` omits
+  them (checked in `modules/ai/_files/skills/jira/scripts/jira.py`, `cmd_get`, on
+  2026-12-08). Read them in Jira or with the Atlassian MCP's `getJiraIssue` (section
+  "Fallback"). A request that equals the current
+  set changes nothing and says so.
 - **Read-back:** `create` and `edit` read the components after the write, because Jira has
   answered success without storing a field (see `--parent`). A mismatch exits 3 and, for
   `create`, still prints the key. `undo` of an `edit` restores the previous components.
@@ -295,8 +300,61 @@ the valid names.
 Origin: user request of 2026-12-04; before, neither `create` nor `edit` could set a component,
 and an agent had to report "set the component by hand". The REST shape (`components` as a
 list of `{"name": …}`, `GET /project/<KEY>/components`) is Jira Cloud's documented API v2.
-Limits: tested against a mock that reproduces that shape, not against the real site. The
-project key for the name lookup is the part of the issue key before the dash.
+Limits: tested against a mock that reproduces that shape, not against the real site. For
+`edit`, the name lookup uses the project in the issue key (the part before the dash). For
+`create`, it uses the target project (next subsection).
+
+### Default components for `create`
+
+The client can hold a list of default components per project. This is the client's own
+setting, not a setting in Jira's project configuration. `create` sets these components when
+the call names no component.
+
+- **Where the default comes from:** the environment variable `JIRA_DEFAULT_COMPONENTS`, else
+  the file `jira_default_components` in `$SOPS_SECRETS_DIR` (default
+  `$XDG_CONFIG_HOME/sops-nix/secrets`, else `~/.config/sops-nix/secrets`). The value
+  is a JSON object that maps a project key to a list of component names:
+  `{"PROJ": ["Alpha", "Beta Team"]}`.
+- **Which components `create` sets:**
+  1. `--component NAME` given: exactly these names. The default is not read.
+  2. `--no-component` given (it takes no value, and only `create` and `edit` accept it): no
+     components. The default is not read.
+  3. Neither: the default entry of the target project. The target project is `--project`,
+     else `JIRA_PROJECT_KEY`, else the file `jira_project_key` in `$SOPS_SECRETS_DIR`. A
+     project without an entry, or without any default at all, gets no components, and
+     stderr says nothing about it. The project key in the JSON must match exactly, including
+     case: an entry `"proj"` does not apply to project `PROJ`. An empty variable or an empty
+     file counts as "not set".
+
+  `--component` together with `--no-component` exits 1.
+- **On success**, stderr names the source, for example
+  `JIRA-1234: components set to Alpha, Beta Team (default from file <SOPS_SECRETS_DIR>/jira_default_components)`.
+  With the environment variable, the source reads `$JIRA_DEFAULT_COMPONENTS (environment override)`.
+- **Errors create no ticket:**
+  - The value is no valid JSON, is no JSON object, or has an entry that is not a list of
+    non-empty strings: exit 2. The check covers every entry, not only the target project's.
+    The message names the source and, for a bad entry, its project key; it never prints the
+    component names. The exit-1 message below and the success line do print component
+    names: do not copy them into tracked files.
+  - A default names a component that the target project does not have: exit 1. The message
+    lists the valid names, names the source, and offers `--component NAME` or
+    `--no-component` as the way out.
+- **`edit` ignores the default.** It changes components only when `--component` or
+  `--no-component` is given.
+
+Origin: user request of 2026-12-08. Rationale: in a project where most tickets belong to the
+same components, the agent otherwise has to repeat them on every `create`. This reason is
+inferred; the request gave none. The names are stored with SOPS (Secrets OPerationS, the
+encrypted secret files that sops-nix places in `$SOPS_SECRETS_DIR`) although they are no
+credential. They show how the organisation is structured, and this repository is public.
+Never write real component names into the repository; use placeholders such as `Alpha` and
+`Beta Team`. A value that does not parse or has the wrong shape is an error.
+It must not look like "no default", because otherwise tickets would be created without
+components and nobody would notice. Limits: this check does not catch a project key with a
+typo or the wrong case. Such a project silently gets no components. The feature is tested
+only against the mock in `modules/ai/_files/skills/jira/tests/integration_test.sh`,
+block "default components for create", not against the real site. At the real site, `components PROJECT` was run
+read-only and listed the names (date not recorded; at the latest 2026-12-08).
 
 ## Assignable-user search (paged + cached)
 
@@ -342,6 +400,8 @@ deliberate manual override.
 - `JIRA_USERNAME` | `jira_username`
 - `JIRA_API_TOKEN` | `jira_api_token`
 - `JIRA_CLOUD_ID` | `jira_cloud_id` (optional; see "Scoped token" below)
+- `JIRA_DEFAULT_COMPONENTS` | `jira_default_components` (optional, `create` only; no
+  credential, see "Default components for `create`")
 
 ### Scoped token: only the gateway with the Cloud ID works
 
@@ -408,7 +468,7 @@ request to the gateway (subsection "Scoped token" above). httpx puts the token i
 never reaches the process argv. Missing credentials → exit 2 with a clear hint (no silent 401). A 401
 or 404 also names the source the token came from (`$JIRA_API_TOKEN` vs. the file) and the
 route, never the token itself. The same holds for a 403.
-Exit codes: `0` ok, `1` bad args, bad `JIRA_API_ROUTE` value or gating refusal, `2` missing prereq/credentials (also a `JIRA_CLOUD_ID` that is no UUID),
+Exit codes: `0` ok, `1` bad args (also an unknown component name, including one from the default components), bad `JIRA_API_ROUTE` value or gating refusal, `2` missing prereq/credentials (also a `JIRA_CLOUD_ID` that is no UUID, and a malformed default-components value),
 `3` API/auth/network, `4` not found, `124` timeout (killed by gtimeout).
 
 ## Security

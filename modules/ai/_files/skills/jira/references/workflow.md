@@ -83,6 +83,11 @@ reorder anything:
 - **Description:** affected packages, severity, advisory IDs with links; the last line is
   the attribution line (in wiki-markup for REST v2).
 - **Project key:** `PROJ` (client default: env `JIRA_PROJECT_KEY`, else file `jira_project_key`; `PROJ` is a placeholder).
+  Without `--component`, `create` sets the client's own default components for the
+  project (not a Jira setting) from env
+  `JIRA_DEFAULT_COMPONENTS`, else file `jira_default_components`, for example
+  `{"PROJ": ["Alpha", "Beta Team"]}`; `--no-component` skips them
+  (`SKILL.md`, section "Components").
 
 ## Attachments & embedding (REST v2)
 

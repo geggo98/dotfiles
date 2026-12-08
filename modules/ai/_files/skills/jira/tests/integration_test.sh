@@ -688,6 +688,63 @@ err="$(run --write edit JIRA-64 --component Alpha 2>&1 >/dev/null)"; rc=$?
 { [[ $rc -eq 3 ]] && grep -q "read-back disagrees" <<<"$err" && grep -q "components" <<<"$err"; } \
   && ok "edit detects a components write that Jira 204s without storing" || no "components read-back rc=$rc err=$err"
 
+echo "== test: default components for create (JIRA_DEFAULT_COMPONENTS | jira_default_components) =="
+# Oracle for this block: the user's request of 2026-12-08. A project can have default
+# components, stored in SOPS as JSON {"PROJ": ["Name", ...]}. create without --component sets
+# them; --component replaces them; --no-component switches them off; a project without an
+# entry has none. A broken or unusable default is an error and creates nothing, so it can
+# never look like "no default". The mock's components (Alpha, Beta Team) stand in for real ones.
+POSTS='POST /rest/api/2/issue$'
+DEF='{"PROJ":["alpha"],"OTHER":["Beta Team"]}'
+
+ck="$(JIRA_DEFAULT_COMPONENTS="$DEF" run --write create --summary D1 2>"$TMP/ed1")"; rc=$?
+{ [[ $rc -eq 0 && "$ck" == PROJ-* ]] && [[ "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Alpha"}]' ]] \
+  && grep -q "default from \$JIRA_DEFAULT_COMPONENTS" "$TMP/ed1"; } \
+  && ok "create without --component sets the project's default (exact name) and says where it came from" || no "default rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed1")"
+
+JIRA_DEFAULT_COMPONENTS="$DEF" run --write create --summary D2 --component 'Beta Team' >/dev/null 2>"$TMP/ed2"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Beta Team"}]' ]]; } \
+  && ok "--component replaces the default" || no "explicit over default rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed2")"
+
+JIRA_DEFAULT_COMPONENTS="$DEF" run --write create --summary D3 --no-component >/dev/null 2>"$TMP/ed3"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody POST '^/rest/api/2/issue$')" == 'null' ]]; } \
+  && ok "create --no-component sends no components" || no "no-component rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed3")"
+
+JIRA_DEFAULT_COMPONENTS="$DEF" run --write create --summary D4 --project OTHER >/dev/null 2>"$TMP/ed4"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Beta Team"}]' ]]; } \
+  && ok "the default follows --project, not JIRA_PROJECT_KEY" || no "default per project rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed4")"
+
+JIRA_DEFAULT_COMPONENTS='{"ELSE":["Alpha"]}' run --write create --summary D5 >/dev/null 2>"$TMP/ed5"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody POST '^/rest/api/2/issue$')" == 'null' ]]; } \
+  && ok "a project without an entry gets no components" || no "no entry rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed5")"
+
+mkdir -p "$TMP/sopsdef"; printf '%s\n' '{"PROJ":["Alpha","Beta Team"]}' >"$TMP/sopsdef/jira_default_components"
+SOPS_SECRETS_DIR="$TMP/sopsdef" run --write create --summary D6 >/dev/null 2>"$TMP/ed6"; rc=$?
+{ [[ $rc -eq 0 && "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Alpha"}, {"name": "Beta Team"}]' ]] \
+  && grep -q "default from file $TMP/sopsdef/jira_default_components" "$TMP/ed6"; } \
+  && ok "the default is read from the file jira_default_components" || no "file default rc=$rc body=$(lastbody POST '^/rest/api/2/issue$') err=$(<"$TMP/ed6")"
+
+SOPS_SECRETS_DIR="$TMP/sopsdef" JIRA_DEFAULT_COMPONENTS='{"PROJ":["Alpha"]}' run --write create --summary D7 >/dev/null 2>&1
+{ [[ "$(lastbody POST '^/rest/api/2/issue$')" == '[{"name": "Alpha"}]' ]]; } \
+  && ok "the environment variable overrides the file" || no "env over file body=$(lastbody POST '^/rest/api/2/issue$')"
+
+for bad in '{"PROJ":["Alpha"' '["Alpha"]' '{"PROJ":"Alpha"}' '{"PROJ":["Alpha",""]}'; do
+  before="$(count "$POSTS")"
+  err="$(JIRA_DEFAULT_COMPONENTS="$bad" run --write create --summary D8 2>&1 >/dev/null)"; rc=$?
+  { [[ $rc -eq 2 && "$(count "$POSTS")" == "$before" ]] && grep -q 'JIRA_DEFAULT_COMPONENTS' <<<"$err" && ! grep -q 'Alpha' <<<"$err"; } \
+    && ok "an unusable default ($bad) is refused with exit 2, names the source, leaks no value, creates nothing" || no "bad default '$bad' rc=$rc err=$err"
+done
+
+before="$(count "$POSTS")"
+err="$(JIRA_DEFAULT_COMPONENTS='{"PROJ":["Gamma"]}' run --write create --summary D9 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 && "$(count "$POSTS")" == "$before" ]] && grep -q "Unknown component" <<<"$err" \
+  && grep -q 'JIRA_DEFAULT_COMPONENTS' <<<"$err" && grep -q -- '--no-component' <<<"$err"; } \
+  && ok "a default naming an unknown component is refused (exit 1), names the source and the way out, creates nothing" || no "unknown default rc=$rc err=$err"
+
+err="$(run --write create --summary D10 --component Alpha --no-component 2>&1 >/dev/null)"; rc=$?
+{ [[ $rc -eq 1 ]] && grep -q "mutually exclusive" <<<"$err"; } \
+  && ok "create: --component with --no-component is refused" || no "create exclusion rc=$rc err=$err"
+
 echo "== test: gateway route for a scoped token =="
 # Oracle for this block: the token is scoped and works only at <gateway>/ex/jira/<cloudId>,
 # never at the site (measured 2026-12-04: site /rest/api/2/myself 401, gateway 200; stated by

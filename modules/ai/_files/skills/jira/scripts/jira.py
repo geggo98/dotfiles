@@ -36,6 +36,7 @@ environment variable is a deliberate manual override.
   JIRA_API_TOKEN  | jira_api_token
   JIRA_CLOUD_ID   | jira_cloud_id       (optional; else looked up from the site and cached)
   JIRA_PROJECT_KEY | jira_project_key   (create only; --project overrides)
+  JIRA_DEFAULT_COMPONENTS | jira_default_components   (create only; JSON {"PROJ": ["Name", ...]})
 Auth is HTTP Basic ("$JIRA_USERNAME:$JIRA_API_TOKEN"). The token is a SCOPED token: it only
 works through the Atlassian gateway (<gateway>/ex/jira/<cloudId>), not at the site URL
 (measured 2026-12-04: site 401, gateway 200). JIRA_API_ROUTE=site restores the direct
@@ -2022,6 +2023,44 @@ def _component_names(fields: dict) -> list[str]:
     return sorted(c["name"] for c in (fields.get("components") or []) if isinstance(c, dict) and c.get("name"))
 
 
+def _default_components(project: str) -> tuple[list[str], str]:
+    """The components `create` sets for PROJECT when the caller names none, and where the
+    setting came from (never the value). One env name, then one file, like every credential.
+
+    The value is a JSON object from project key to a list of component names. The names
+    live in SOPS because they show how the organisation is organised.
+    matches:  {"PROJ": ["Alpha", "Beta Team"]}
+
+    A project without an entry has no default (empty list). A value that does not parse, or
+    has the wrong shape, is an error: a broken default must not look like "no default", or
+    tickets would be created without components and nobody would notice."""
+    raw, source = _resolve_src(["JIRA_DEFAULT_COMPONENTS"], ["jira_default_components"])
+    if raw is None:
+        return [], source
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise SkillError(
+            f"Default components from {source} are not valid JSON ({e.msg} at line {e.lineno}, "
+            f'column {e.colno}). Expected: {{"PROJ": ["Component name", ...]}}',
+            2,
+        ) from None
+    if not isinstance(data, dict):
+        raise SkillError(
+            f'Default components from {source} must be a JSON object {{"PROJ": ["Component", ...]}}, '
+            f"got {type(data).__name__}.",
+            2,
+        )
+    for proj, names in data.items():
+        if not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names):
+            raise SkillError(
+                f"Default components from {source}: the entry for project {proj!r} must be a list "
+                f"of non-empty strings.",
+                2,
+            )
+    return list(data.get(project) or []), source
+
+
 def cmd_components(ctx: Ctx, args: list[str]) -> None:
     project, out = _parse_positional_output(args, "components", "PROJECT")
     project = project or _resolve(["JIRA_PROJECT_KEY"], ["jira_project_key"])
@@ -2047,6 +2086,7 @@ CREATE_FLAGS = {
     "--description-file",
     "--parent",
     "--component",
+    "--no-component",
 }
 
 
@@ -2061,11 +2101,16 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
     have_desc = False
     labels: list[str] = []
     components: list[str] = []
+    no_component = False
     i = 0
     while i < len(args):
         a = args[i]
         if a == "-":
             desc_stdin = True
+            i += 1
+            continue
+        if a == "--no-component":  # takes no value
+            no_component = True
             i += 1
             continue
         if a not in CREATE_FLAGS:
@@ -2104,6 +2149,8 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
         i += 2
     if not summary:
         raise SkillError("create requires --summary", 1)
+    if components and no_component:
+        raise SkillError("create: --component and --no-component are mutually exclusive.", 1)
     # implicit_pipe=False is load-bearing: stdin is never a tty under an agent harness or
     # in CI, so reading it unasked would either swallow unrelated data or block on an idle
     # pipe until gtimeout kills the process — with no ticket and no diagnostic.
@@ -2133,9 +2180,25 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
         fields["labels"] = labels
     if parent:
         fields["parent"] = {"key": parent}
+    # Order: an explicit --component wins, --no-component switches the default off, and
+    # otherwise the project's default components (if any) apply.
+    default_source: str | None = None
+    if not components and not no_component:
+        components, src = _default_components(project)
+        if components:
+            default_source = src
     comp_names: list[str] = []
     if components:
-        comp_names = _resolve_components(ctx.client, project, components)
+        try:
+            comp_names = _resolve_components(ctx.client, project, components)
+        except SkillError as e:
+            if default_source is None:
+                raise
+            raise SkillError(
+                f"{e} The names come from the default components in {default_source}; "
+                f"fix them there, or pass --component NAME / --no-component.",
+                e.code,
+            ) from None
         fields["components"] = [{"name": n} for n in comp_names]
     resp = ctx.client.post("/issue", {"fields": fields})
     key = resp.get("key")
@@ -2169,7 +2232,8 @@ def cmd_create(ctx: Ctx, args: list[str]) -> None:
                 + " ".join(f"--component '{n}'" for n in comp_names),
                 3,
             )
-        log_success(f"{key}: components set to {', '.join(sorted(comp_names))}.")
+        origin = f" (default from {default_source})" if default_source else ""
+        log_success(f"{key}: components set to {', '.join(sorted(comp_names))}{origin}.")
     print(key)
 
 
@@ -3022,8 +3086,11 @@ WRITE (need --write):
              [--parent EPIC-KEY]
              [--description TEXT | --description-file P | --description-file - | -]
              --component names are matched to the project's components (any case);
-             an unknown name is refused with the valid ones listed.
-  edit       <KEY> [--parent EPIC-KEY | --no-parent] [--summary S | --title S]
+             an unknown name is refused with the valid ones listed. Without --component,
+             the project's default components apply (JIRA_DEFAULT_COMPONENTS |
+             jira_default_components, JSON {"PROJ": ["Name", ...]}); --no-component
+             creates the ticket without any.
+  edit      <KEY> [--parent EPIC-KEY | --no-parent] [--summary S | --title S]
              [--due YYYY-MM-DD | --no-due] [--component NAME]... | --no-component
              Change parent/summary/due/components; idempotent, undo-journaled,
              read-back verified (Jira has 204'd a parent write it didn't store).
@@ -3061,6 +3128,9 @@ ENVIRONMENT:
   JIRA_API_ROUTE          gateway (default) | site (direct URL, classic tokens only)
   JIRA_GATEWAY_URL        gateway base (default: https://api.atlassian.com); tests only
   JIRA_PROJECT_KEY | jira_project_key   default project for create (no built-in default)
+  JIRA_DEFAULT_COMPONENTS | jira_default_components
+                          JSON {"PROJ": ["Name", ...]}: components create sets when
+                          no --component is given
   JIRA_OUTPUT_MAX_BYTES   spill output > N bytes to a tempfile (default: 32768)
   JIRA_UPLOAD_MAX_TIME    upload timeout in seconds     (default: 300)
   JIRA_USER_CACHE_TTL     user-cache TTL in seconds     (default: 86400)

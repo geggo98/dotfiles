@@ -32,6 +32,10 @@
   atlassian_mcp_token = { };
   jira_project_key = { };
   jira_projects_filter = { };
+  # JSON {"<PROJECT>": ["<component>", ...]}: components `create` sets when no
+  # --component is given. The names stay encrypted because they reveal how the
+  # organisation is organised.
+  jira_default_components = { };
   confluence_url = { };
   confluence_username = { };
   confluence_personal_token = { };
