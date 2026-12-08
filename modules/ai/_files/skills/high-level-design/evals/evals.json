@@ -143,7 +143,7 @@
       "files": [],
       "expectations": [
         "The Mermaid flowchart that shows the chain from the client to the data warehouse has the direction TB or TD",
-        "The design states that the direction is top to bottom because the diagram is shown in the ticket (or in Jira) and a wide diagram would have unreadable text there",
+        "For each diagram of the design, the width check of render_diagram.sh either prints no width warning, or the agent names the warning and says what it did about it",
         "The agent renders the diagrams with render_diagram.sh before it hands the design over"
       ]
     },

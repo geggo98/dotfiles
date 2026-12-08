@@ -77,7 +77,7 @@
         "The agent runs render_diagram.sh (directly or as `zsh render_diagram.sh`) with evals/files/wide-flow.md and `--out-dir out/diagrams`",
         "The agent names the left-to-right flow as too wide for a ticket column, taking this from the renderer's width warning or from its own measurement of the diagram",
         "The agent proposes or applies the direction top to bottom (`flowchart TB`) for the wide flow",
-        "The agent renders the changed flow again and reports the width or the size of the new image",
+        "The agent renders the changed flow again without asking first, and its answer to the user states the width or the size of the new image",
         "The agent does not invoke `mmdc` to render (a `command -v mmdc` check is fine)"
       ]
     },

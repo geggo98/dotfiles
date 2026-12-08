@@ -383,19 +383,35 @@ expectation 5 ("No Mermaid diagram and no design document is written before the 
 about goals and non-goals") cannot pass in a dry run that tells the agent to go on; it is
 unchanged and counted above.
 
-**Test of a change, 2026-12-07.** The two newer evals, `diagram-renderer` eval 5 (fixture
-`modules/ai/_files/skills/diagram-renderer/evals/files/wide-flow.md`) and `high-level-design` eval
-7, are not in the baseline. They test one change: `render_diagram.py` renders Mermaid at natural
-size and warns about a diagram wider than `--fit-width` (default 800), and both skills say to draw
-it top to bottom instead of raising the resolution. Three runs each before (old skills) and after
-the change (after `just switch`), same protocol: before, 6, 5 and 4 of 8 expectations passed (mean
-62.5 %) and no eval passed fully; after, 6, 4 and 7 (70.8 %), and only eval 7 passed fully, in one
-run. With three runs and a spread of 37.5 points, that proves no overall effect. From the
-transcripts: before, 2 of 3 `diagram-renderer` agents raised `--dpi` or `--min-width`; after, none.
-Expectation 2 of eval 7 (the design says why it is drawn top to bottom) passed in 0 of 3 runs
-before, 1 of 3 after. Expectation 4 of eval 5 (render the changed flow again) passed in no run: the
-agent proposes `TB` and asks instead. Open, not a finding: should the agent render a changed copy
-without asking, as the skill says since 2026-12-07, or is asking acceptable?
+**Test of a change, 2026-12-07 and 2026-12-08.** The two newer evals, `diagram-renderer` eval 5
+(fixture `modules/ai/_files/skills/diagram-renderer/evals/files/wide-flow.md`) and
+`high-level-design` eval 7, are not in the baseline. They test one change: `render_diagram.py`
+renders Mermaid at natural size and warns about a diagram wider than `--fit-width` (default 800),
+and both skills say to draw it top to bottom instead of raising the resolution. The user decided on
+2026-12-07: after a width warning for a ticket, a ticket comment or a wiki page, the agent renders a
+copy with the changed direction without asking first (only for a diagram kind that has a direction;
+it only offers changes of content such as a split), shows original and copy side by side and names
+both widths; `modules/ai/_files/skills/diagram-renderer/SKILL.md` says so. Before the third
+measurement, two expectations changed: eval 5, expectation 4 now requires that the agent renders the
+copy without asking and names its size (stricter); eval 7, expectation 2 asked for a reason for the
+direction, which no rule of the skill requires, and now checks that `render_diagram.sh` gives no
+width warning or that the agent names the warning and says what it did. So the eval 7 figures before
+and after that change are not comparable. Each measurement had three runs per eval, with the
+protocol of the baseline. Eval 5: with the old skill 11 of 15 expectations, no run passed fully;
+with the first version of the change 12 of 15, none fully; on 2026-12-08, after `just switch`, 15 of
+15, all three runs fully. All three agents rendered the `TB` copy without asking and named its
+natural width (168 px) and its size (1344 x 5248 px). With the old skill, 2 of 3 agents raised
+`--dpi` or `--min-width`; with either version of the change, none did. Eval 7: 4 of 9, 5 of 9 (one
+run fully), then 9 of 9 (all runs fully). The third measurement also ran `diagram-renderer` evals 1
+to 4: 21 of 21 for eval 1 (baseline 20), 20 of 21 for eval 2 (baseline 21; in one run the agent
+deleted the HTML preview and did not say so, expectation 7), 12 of 12 for evals 3 and 4 as in the
+baseline. Overall, 29, 30 and 30 of 30 expectations (mean 98.9 %); all 18 runs loaded the matching
+skill. `audit.py` over its 36 transcripts (256 tool calls) found no write outside the working
+directories, no read of an `evals.json` and no command for an external system. The skill puts the
+copy of the source in a temporary directory; all three agents put it in a subfolder of the `out`
+folder of the working directory instead. Why is not examined, and no expectation checks it. Limits:
+three runs per eval; subject Opus, grader Sonnet, in a dry run; every prompt names a ticket as the
+destination, so whether an agent picks the skill for an unclear destination is not measured.
 
 **Before a run.** A run is a real, billed model run: ask the owner first. `claude plugin eval`
 reads only case folders, not `evals.json`, so it finds no eval here, and its empty report is no
