@@ -98,18 +98,16 @@ def check(skill, required=REQUIRED, forbidden=FORBIDDEN):
         P.append(f"only {len(ev)} evals, at least 30 required")
     if len({e.get("id") for e in ev}) != len(ev):
         P.append("duplicate eval ids")
-    for name in set(required) - {e.get("name") for e in ev}:
+    for name in set(required) - {e.get("eval_name") for e in ev}:
         P.append(f"required eval {name} is missing")
     for e in ev:
-        a = e.get("assertions", [])
+        a = e.get("expectations", [])
         if not str(e.get("trap", "")).strip():
             P.append(f"eval {e.get('id')} has no trap")
-        if not 2 <= len(a) <= 4:
-            P.append(f"eval {e.get('id')} has {len(a)} assertions, expected 2 to 4")
-        if [x.get("id") for x in a] != [f"{e.get('id')}.{i}" for i in range(1, len(a) + 1)]:
-            P.append(f"eval {e.get('id')}: assertion ids are not <id>.<n>")
-        if not all(str(x.get("text", "")).strip() for x in a):
-            P.append(f"eval {e.get('id')}: an assertion has no text")
+        if not isinstance(a, list) or not 2 <= len(a) <= 4:
+            P.append(f"eval {e.get('id')} has {len(a) if isinstance(a, list) else 'no list of'} expectations, expected 2 to 4")
+        elif not all(isinstance(x, str) and x.strip() for x in a):
+            P.append(f"eval {e.get('id')}: an expectation has no text")
     for f in sorted(skill.rglob("*")):
         if not f.is_file() or f.suffix == ".lock" or "__pycache__" in f.parts:
             continue
@@ -139,8 +137,8 @@ def good_tree(root, **over):
         "SKILL.md": '---\nname: x\ndescription: "short"\nallowed-tools: Read(references/*) Bash(${CLAUDE_SKILL_DIR}/scripts/sops-audit.py *)\n---\n\n## Mandatory Rules\n1. a\n\n## Where to Read Next\n'
                     "| Task trigger | Read |\n|---|---|\n| Classify a recipient | [a](references/a.md) |\n| A secret value appeared, temp files | [b](references/b.md) |\n",
         "references/a.md": "# A\n[b](b.md#b)\n", "references/b.md": "# B\n",
-        "evals/evals.json": json.dumps({"skill_name": "x", "evals": [{"id": i, "name": f"e{i}", "prompt": "p", "trap": "t",
-                                       "assertions": [{"id": f"{i}.1", "text": "x"}, {"id": f"{i}.2", "text": "y"}]} for i in range(30)]}),
+        "evals/evals.json": json.dumps({"skill_name": "x", "evals": [{"id": i, "eval_name": f"e{i}", "prompt": "p", "trap": "t",
+                                       "expectations": ["x", "y"]} for i in range(30)]}),
         "scripts/s.py": "#!/usr/bin/env -S uv --quiet run --frozen --script\n# exclude-newer = '30 days'\n", "scripts/s.py.lock": "x",
     }
     files.update(over)
@@ -166,7 +164,7 @@ class SyntheticTreeTests(unittest.TestCase):
 
     def test_each_defect_is_found(self):
         good = lambda mod: json.dumps({"skill_name": "x", "evals": mod})
-        e = lambda i, **k: {"id": i, "name": f"e{i}", "prompt": "p", "trap": "t", "assertions": [{"id": f"{i}.1", "text": "x"}, {"id": f"{i}.2", "text": "y"}], **k}
+        e = lambda i, **k: {"id": i, "eval_name": f"e{i}", "prompt": "p", "trap": "t", "expectations": ["x", "y"], **k}
         cases = {
             "bytes": ({"SKILL.md": "x" * 8001}, "8000"),
             "description": ({"SKILL.md": '---\ndescription: "' + "x" * 1025 + '"\n---\n## Mandatory Rules\n'}, "1024"),
@@ -178,8 +176,10 @@ class SyntheticTreeTests(unittest.TestCase):
             "few evals": ({"evals/evals.json": good([e(i) for i in range(5)])}, "at least 30"),
             "duplicate ids": ({"evals/evals.json": good([e(0)] * 30)}, "duplicate"),
             "empty trap": ({"evals/evals.json": good([e(i, trap=" ") for i in range(30)])}, "no trap"),
-            "five assertions": ({"evals/evals.json": good([e(i, assertions=[{"id": f"{i}.{n}", "text": "x"} for n in range(1, 6)]) for i in range(30)])}, "expected 2 to 4"),
-            "required eval": ({"evals/evals.json": good([e(i, name=f"x{i}") for i in range(30)])}, "required eval e0"),
+            "five expectations": ({"evals/evals.json": good([e(i, expectations=["x"] * 5) for i in range(30)])}, "expected 2 to 4"),
+            "one expectation": ({"evals/evals.json": good([e(i, expectations=["x"]) for i in range(30)])}, "expected 2 to 4"),
+            "empty expectation": ({"evals/evals.json": good([e(i, expectations=["x", " "]) for i in range(30)])}, "an expectation has no text"),
+            "required eval": ({"evals/evals.json": good([e(i, eval_name=f"x{i}") for i in range(30)])}, "required eval e0"),
             "hex": ({"references/b.md": "# B\n" + "a" * 40}, "40-hex"),
             "recipient": ({"references/b.md": "# B\nage1" + "q" * 60}, "full age recipient"),
             "mail": ({"references/b.md": "# B\nsomeone@example.org"}, "mail address"),

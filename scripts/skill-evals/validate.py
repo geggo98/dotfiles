@@ -4,10 +4,12 @@
 usage: validate.py SKILLS_DIR
 
 Checks every SKILLS_DIR/<skill>/evals/evals.json:
-  - top level has exactly "skill_name" (equal to the folder) and "evals";
+  - top level has "skill_name" (equal to the folder) and "evals", and at most the optional
+    "harness" (a non-empty string: how a harness builds and runs the evals);
   - ids run 1..n without gaps; eval_name is lower-case words joined by hyphens;
   - prompt and expected_output are non-empty; expectations are a non-empty list of
-    non-empty strings; no unknown keys;
+    non-empty strings; the optional "trap" (what tempts a wrong answer) and "fixture"
+    (what the harness builds before the run) are non-empty strings; no unknown keys;
   - every file in "files" exists below the skill, and every file below evals/files/
     is declared by some eval (an orphan fixture is dead weight);
   - every evals/files/... path a prompt names is declared (a directory counts when a
@@ -26,6 +28,9 @@ import re
 import sys
 
 EVAL_KEYS = {"id", "eval_name", "prompt", "expected_output", "files", "expectations"}
+# Optional keys; each must be a non-empty string when present (owner's decision of 2026-12-07).
+OPTIONAL_EVAL_KEYS = {"trap", "fixture"}
+OPTIONAL_TOP_KEYS = {"harness"}
 NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # matches:  Lies evals/files/example-shop/devenv.nix.  ->  "evals/files/example-shop/devenv.nix"
 PROMPT_PATH_RE = re.compile(r"evals/files/[\w./-]+")
@@ -33,8 +38,11 @@ PROMPT_PATH_RE = re.compile(r"evals/files/[\w./-]+")
 
 def check_skill(skills_dir: str, skill: str, doc: dict) -> list[str]:
     problems: list[str] = []
-    if set(doc) != {"skill_name", "evals"}:
+    if not {"skill_name", "evals"} <= set(doc) <= {"skill_name", "evals"} | OPTIONAL_TOP_KEYS:
         problems.append(f"{skill}: top-level keys are {sorted(doc)}")
+    for key in sorted(OPTIONAL_TOP_KEYS & set(doc)):
+        if not (isinstance(doc[key], str) and doc[key].strip()):
+            problems.append(f"{skill}: {key} must be a non-empty string")
     if doc.get("skill_name") != skill:
         problems.append(f"{skill}: skill_name is {doc.get('skill_name')!r}")
     evals = doc.get("evals") or []
@@ -44,9 +52,12 @@ def check_skill(skills_dir: str, skill: str, doc: dict) -> list[str]:
     declared: set[str] = set()
     for ev in evals:
         tag = f"{skill}#{ev.get('id')}"
-        extra = set(ev) - EVAL_KEYS
+        extra = set(ev) - EVAL_KEYS - OPTIONAL_EVAL_KEYS
         if extra:
             problems.append(f"{tag}: unknown keys {sorted(extra)}")
+        for key in sorted(OPTIONAL_EVAL_KEYS & set(ev)):
+            if not (isinstance(ev[key], str) and ev[key].strip()):
+                problems.append(f"{tag}: {key} must be a non-empty string")
         missing = EVAL_KEYS - set(ev)
         if missing:
             problems.append(f"{tag}: missing keys {sorted(missing)}")

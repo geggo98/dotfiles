@@ -7,7 +7,9 @@ repository or the network. The hyphenated script names (shape-scan.py) are loade
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import tempfile
@@ -98,6 +100,32 @@ class PrepTests(unittest.TestCase):
             prep.stage(skills, out, prep.load_evals(skills), 1)
             self.assertFalse(os.path.exists(os.path.join(out, "a-1-r1", "work", "left-over.txt")))
 
+    def test_harness_built_evals_are_skipped_and_reported(self):
+        # Rule (owner's decision of 2026-12-07): an eval with a "fixture" key needs a harness-built
+        # repository, so prep.py must not stage it as if it were complete, and it says so on stdout.
+        with tempfile.TemporaryDirectory() as tmp:
+            skills, out = os.path.join(tmp, "skills"), os.path.join(tmp, "out")
+            make_skills(skills, {"a": [ev(1), ev(2, fixture="a git repository")], "b": [ev(1, fixture="keys")]})
+            stageable, built = prep.split_harness_built(prep.load_evals(skills))
+            self.assertEqual([(s, e["id"]) for s, e in stageable], [("a", 1)])
+            self.assertEqual([(s, e["id"]) for s, e in built], [("a", 2), ("b", 1)])
+            line = prep.skipped_report(built)
+            self.assertTrue(line.startswith("skipped 2 harness-built evals"), line)
+            self.assertIn("a: 1 (ids 2)", line)
+            self.assertIn("b: 1 (ids 1)", line)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(prep.main(["--skills", skills, "--out", out]), 0)
+            self.assertIn("skipped 2 harness-built evals", buf.getvalue())
+            self.assertEqual([m["key"] for m in json.loads(read(os.path.join(out, "manifest.json")))], ["a-1-r1"])
+            # the flag stages them anyway
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(prep.main(["--skills", skills, "--out", out, "--include-harness-built"]), 0)
+            self.assertEqual(len(json.loads(read(os.path.join(out, "manifest.json")))), 3)
+            # only harness-built evals selected: nothing to stage is an error, not an empty success
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(prep.main(["--skills", skills, "--out", out, "--only", "b"]), 2)
+
     def test_select_and_args_form(self):
         evals = [("a", ev(1)), ("a", ev(2)), ("b", ev(1))]
         self.assertEqual(len(prep.select(evals, {"a"}, set())), 2)
@@ -126,6 +154,28 @@ class ValidateTests(unittest.TestCase):
         self.assertTrue(any("expectations" in p for p in self.problems([ev(1, expectations=[])])))
         self.assertTrue(any("unknown keys" in p for p in self.problems([ev(1, extra=1)])))
         self.assertTrue(any("does not exist" in p for p in self.problems([ev(1, files=["evals/files/x"])])))
+
+    def test_optional_keys(self):
+        # Rule (owner's decision of 2026-12-07): "trap" and "fixture" per eval and "harness" at the
+        # top level are optional; when present, each is a non-empty string.
+        self.assertEqual(self.problems([ev(1, trap="Looks harmless.", fixture="A git repository.")]), [])
+        for key in ("trap", "fixture"):
+            for bad in ("", "  ", 3, None, ["x"]):
+                with self.subTest(key=key, value=bad):
+                    found = self.problems([ev(1, **{key: bad})])
+                    self.assertTrue(any(f"{key} must be a non-empty string" in p for p in found), found)
+        with tempfile.TemporaryDirectory() as tmp:
+            make_skills(tmp, {"a": [ev(1)]})
+            ok = {"skill_name": "a", "harness": "How an eval runs.", "evals": [ev(1)]}
+            self.assertEqual(validate.check_skill(tmp, "a", ok), [])
+            for bad in ("", " ", 1, {"x": 1}):
+                with self.subTest(harness=bad):
+                    found = validate.check_skill(tmp, "a", dict(ok, harness=bad))
+                    self.assertTrue(any("harness must be a non-empty string" in p for p in found), found)
+            found = validate.check_skill(tmp, "a", dict(ok, other="x"))
+            self.assertTrue(any("top-level keys" in p for p in found), found)
+            found = validate.check_skill(tmp, "a", {"skill_name": "a", "harness": "h"})
+            self.assertTrue(any("top-level keys" in p for p in found), found)
 
     def test_orphan_fixture_and_prompt_path(self):
         orphan = self.problems([ev(1)], {"evals/files/orphan.txt": "x"})
