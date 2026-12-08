@@ -34,7 +34,7 @@ and `modules/ai/`. For every other agent the index is the only trigger.
 7. **Lists and long jobs must be resumable:** classify each item as SUCCESS, SKIP, ERROR or
    CLEANUP, derive state from the work products, publish atomically. See `docs/scripting.md`.
    General form (progress with ETA, abort, `flock`, `--status`): global rule
-   `long-running-scripts.md`. Wrap noisy commands in `+errlog -- <cmd>` (rule `errlog.md`).
+   `long-running-scripts.md`; skeletons and measurements: skill `long-running-scripts`. Wrap noisy commands in `+errlog -- <cmd>` (rule `errlog.md`).
 
 ## Public repository: what needs explicit clearance
 
