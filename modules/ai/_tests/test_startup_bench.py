@@ -1,5 +1,6 @@
 """startup-bench.py against a tiny stdlib HTTP server as the "application"; loopback only, no JVM."""
 import fcntl
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,10 @@ import unittest
 
 
 SCRIPT = Path(__file__).parent.parent / "_files/skills/java-fast-startup/scripts/startup-bench.py"
+# The script as a module, for its pure functions; main() runs only under __main__.
+_spec = importlib.util.spec_from_file_location("startup_bench", SCRIPT)
+BENCH = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(BENCH)
 
 # The fake application. argv: STATE_DIR PORT MODE DELAYS_MS
 #   DELAYS_MS is a comma list; start number k (counted in STATE_DIR/count) sleeps DELAYS_MS[k % len].
@@ -138,8 +143,24 @@ class StartupBenchTest(unittest.TestCase):
     def pids(self):
         return [int(p.read_text()) for p in sorted(self.state.glob("pid-*"))]
 
+    def test_summary_is_median_min_max_of_the_given_values(self):
+        # Fixed values, no clock. Contract (script docstring): "median/min/max" of ready_ms per run.
+        # Odd count: sorted 100 200 300 400 900 -> median 300. Mean 380, first 400, last 200 and the
+        # unsorted middle 100 all differ from it; min and max are neither first nor last.
+        runs = [{"ready_ms": v} for v in (400.0, 900.0, 100.0, 300.0, 200.0)]
+        summary = BENCH.summarise("main", runs)
+        self.assertEqual((summary["median_ms"], summary["min_ms"], summary["max_ms"]), (300.0, 100.0, 900.0),
+                         "median/min/max of 400 900 100 300 200 must be 300/100/900")
+        self.assertEqual(summary["runs"], runs)
+        # Even count: sorted 100 200 300 400 -> median (200 + 300) / 2 = 250, not 200 or 300.
+        even = BENCH.summarise("main", [{"ready_ms": v} for v in (400.0, 100.0, 300.0, 200.0)])
+        self.assertEqual(even["median_ms"], 250.0, "median of an even count is the mean of the middle two")
+
     def test_runs_are_measured_and_median_min_max_follow_the_per_run_values(self):
-        # Median 300, mean 380, first run 100: neither a mean nor "the first run" passes for the median.
+        # Timing-dependent: real processes on the real clock. Only the lower bounds hold by construction.
+        # Which run is fastest is NOT asserted: start-up jitter of the first run exceeded the 100 ms
+        # gap between the 100 ms and the 200 ms run under load (2026-12-08: "325.3 != 346.3").
+        # The statistic itself is checked with fixed values in test_summary_is_median_min_max_...
         delays = [100, 300, 900, 200, 400]
         result = self.run_bench(delays=",".join(map(str, delays)), extra=["--runs", "5", "--poll-ms", "5"])
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -151,10 +172,13 @@ class StartupBenchTest(unittest.TestCase):
         for delay, value in zip(delays, ready):
             # Lower bound by construction: the app sleeps `delay` before it listens.
             self.assertGreaterEqual(value, delay, f"run with {delay} ms delay reported {value}")
-            self.assertLess(value, delay + 3000, f"run with {delay} ms delay reported {value}")
+            self.assertLess(value, delay + 3000,
+                            f"run with {delay} ms delay reported {value}; timing-dependent upper bound, "
+                            f"load average {os.getloadavg()}; rerun alone: python3 -B -I {__file__} "
+                            f"StartupBenchTest.test_runs_are_measured_and_median_min_max_follow_the_per_run_values")
         self.assertEqual(series[0]["median_ms"], round(statistics.median(ready), 1))
-        self.assertEqual(series[0]["min_ms"], ready[0])  # the 100 ms run
-        self.assertEqual(series[0]["max_ms"], ready[2])  # the 900 ms run
+        self.assertEqual(series[0]["min_ms"], min(ready))
+        self.assertEqual(series[0]["max_ms"], max(ready))
         for run in series[0]["runs"]:
             self.assertGreater(run["peak_rss_kib"], 1000)  # a Python process needs more than 1 MiB
             self.assertGreater(run["cpu_s"], 0)
