@@ -1,0 +1,16 @@
+#example-releases (copied from Slack, last five messages, oldest first)
+
+Alice  Mo 10:12
+Release-Plan für diese Woche: example-service 4.2 geht am Freitag live, example-web folgt nächste Woche.
+
+Bob  Mo 10:20
+Danke! Gibt es für 4.2 eine Downtime?
+
+Alice  Mo 10:24
+Nein, Rolling Deployment wie immer.
+
+Carol  Di 09:05
+Kurze Info: example-web hat noch zwei offene Reviews, Termin bleibt aber.
+
+Bob  Di 15:47
+Läuft die Abnahme für example-service schon?

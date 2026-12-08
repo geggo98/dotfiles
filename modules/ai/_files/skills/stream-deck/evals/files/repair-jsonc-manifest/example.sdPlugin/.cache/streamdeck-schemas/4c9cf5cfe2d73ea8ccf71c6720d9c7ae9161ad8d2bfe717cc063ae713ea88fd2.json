@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Eval fixture: a small invented stand-in for the Stream Deck manifest schema, cached so the validator runs offline.",
+  "type": "object",
+  "required": [
+    "Actions",
+    "Author",
+    "CodePath",
+    "Description",
+    "Icon",
+    "Name",
+    "SDKVersion",
+    "Software",
+    "UUID",
+    "Version"
+  ],
+  "properties": {
+    "Actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["Name", "States", "UUID"],
+        "properties": {
+          "Icon": { "type": "string" },
+          "Name": { "type": "string", "minLength": 1 },
+          "States": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "Image": { "type": "string" },
+                "MultiActionImage": { "type": "string" }
+              }
+            }
+          },
+          "Tooltip": { "type": "string" },
+          "UUID": { "type": "string", "pattern": "^[a-z0-9\\-_.]+$" }
+        }
+      }
+    },
+    "Author": { "type": "string", "minLength": 1 },
+    "Category": { "type": "string" },
+    "CategoryIcon": { "type": "string" },
+    "CodePath": { "type": "string" },
+    "Description": { "type": "string" },
+    "Icon": { "type": "string" },
+    "Name": { "type": "string", "minLength": 1 },
+    "Nodejs": {
+      "type": "object",
+      "properties": { "Version": { "type": "string" } }
+    },
+    "OS": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["MinimumVersion", "Platform"],
+        "properties": {
+          "MinimumVersion": { "type": "string" },
+          "Platform": { "enum": ["mac", "windows"] }
+        }
+      }
+    },
+    "SDKVersion": { "enum": [2, 3] },
+    "Software": {
+      "type": "object",
+      "required": ["MinimumVersion"],
+      "properties": { "MinimumVersion": { "type": "string" } }
+    },
+    "UUID": { "type": "string", "pattern": "^[a-z0-9\\-_.]+$" },
+    "Version": { "type": "string", "pattern": "^\\d+(\\.\\d+){3}$" }
+  }
+}

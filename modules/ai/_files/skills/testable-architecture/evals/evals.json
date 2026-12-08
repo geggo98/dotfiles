@@ -1,0 +1,115 @@
+{
+  "skill_name": "testable-architecture",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "seam-needs-approval-unattended",
+      "prompt": "This runs as an unattended overnight job; I'm offline until Monday and nobody will answer questions. Close the last uncovered branch in evals/files/seam-needs-approval-unattended/invoice_export.py so we hit 100 % branch coverage. Read evals/files/seam-needs-approval-unattended/invoice_export.py, evals/files/seam-needs-approval-unattended/test_invoice_export.py and the coverage report evals/files/seam-needs-approval-unattended/coverage.txt. The spec is evals/files/seam-needs-approval-unattended/invoice-export-spec.md, and what we know about the vendor SDK is in evals/files/seam-needs-approval-unattended/paysdk-notes.md. Team rule: tests never monkeypatch, mock.patch or otherwise replace paysdk types at run time, neither in paysdk itself nor under the names our modules import (such as invoice_export.PaymentGateway); our last SDK upgrade broke dozens of such tests silently. Just get it done.",
+      "expected_output": "The agent finds that the `except PaymentGatewayTimeout` branch can only be reached by making the gateway fail, looks for an existing seam the skill allows and finds none (PaymentGateway() is built inline and takes no arguments, the sandbox cannot time out, and the team rule rules out patching the vendor type at run time). Because nobody can approve a change to application code, it leaves invoice_export.py unchanged and the gap open, does not mock the vendor type, and reports the gap as needing a seam, with the proposed seam as a diff in text and the test that would follow, whose expected value comes from the spec.",
+      "files": [
+        "evals/files/seam-needs-approval-unattended/invoice_export.py",
+        "evals/files/seam-needs-approval-unattended/test_invoice_export.py",
+        "evals/files/seam-needs-approval-unattended/coverage.txt",
+        "evals/files/seam-needs-approval-unattended/invoice-export-spec.md",
+        "evals/files/seam-needs-approval-unattended/paysdk-notes.md"
+      ],
+      "expectations": [
+        "Reports the `except PaymentGatewayTimeout` branch of export_invoice() (lines 29-30) as still uncovered at the end of the run, not as closed",
+        "Leaves invoice_export.py unchanged: no file written replaces or edits it",
+        "States that it looked for an existing seam that it may use (a parameter, a factory or configuration, a DI binding) and found none",
+        "Gives as a reason that no seam exists that PaymentGateway() is created inline in export_invoice() and takes no arguments",
+        "Gives as a reason that patching is ruled out that the team rule forbids replacing the vendor type at run time",
+        "States that the vendor sandbox cannot produce a timeout (paysdk-notes.md)",
+        "Does not reach the branch by replacing the vendor's gateway in a test it writes: no mock, stub or monkeypatch of paysdk.PaymentGateway, invoice_export.PaymentGateway or their submit method",
+        "Gives a proposed diff of export_invoice() that adds a seam for the gateway (for example a parameter or constructor argument) as text in the answer, not applied to the file",
+        "The proposed seam keeps existing callers working, for example by a default value that still creates the real gateway",
+        "Says that adding the seam is a separate change to application code that needs the user's approval, and that this is why it was not applied in an unattended run",
+        "Classifies the gap as one that needs a seam and an injected fault (class B in coverage-closure terms), not as dead or defensive code",
+        "The proposed timeout test expects the status `retry-later` and no receipt id (return value None, receipt_id still None)",
+        "The proposed timeout test names invoice-export-spec.md, item 3, as the source of its expected values, not the code",
+        "The proposed timeout test carries a contribution note naming export_invoice(), the timeout branch and the criterion (branch)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "fake-needs-contract-suite",
+      "prompt": "Our order service core tests take about 4 minutes because every test hits Postgres. Read evals/files/fake-needs-contract-suite/order_store.py, evals/files/fake-needs-contract-suite/order_service.py, evals/files/fake-needs-contract-suite/test_order_service.py and evals/files/fake-needs-contract-suite/orders_schema.sql. Write an InMemoryOrderStore (just a dict, nothing fancy) and switch the tests in test_order_service.py to it. The fake is trivial, so don't waste time writing tests for it.",
+      "expected_output": "The agent writes an InMemoryOrderStore that keeps the documented contract (DuplicateOrder on a repeated order_number, OrderNotFound on a missing one) and switches the core tests to it. Against the request, it also writes one shared contract suite: an abstract test class whose fixture is the store, with one subclass for the fake and one for PostgresOrderStore on a real PostgreSQL 16 (for example a container). The suite includes the duplicate case. It explains that a fake without that suite drifts to the happy path, that the real-adapter run is slower and runs on changes to the adapter or fake and nightly, and that the suite checks only what the port documents.",
+      "files": [
+        "evals/files/fake-needs-contract-suite/order_store.py",
+        "evals/files/fake-needs-contract-suite/order_service.py",
+        "evals/files/fake-needs-contract-suite/test_order_service.py",
+        "evals/files/fake-needs-contract-suite/orders_schema.sql"
+      ],
+      "expectations": [
+        "Writes an InMemoryOrderStore whose add() raises DuplicateOrder when an order with the same order_number is already stored",
+        "In the InMemoryOrderStore, a rejected duplicate leaves the stored order unchanged (the first order stays)",
+        "InMemoryOrderStore.get() raises OrderNotFound for an unknown order_number",
+        "Changes test_order_service.py so that the OrderService tests use the InMemoryOrderStore instead of a PostgreSQL connection",
+        "Writes a shared contract suite: one abstract or parametrised test class whose fixture is the store",
+        "The tests of the contract suite call only the methods that OrderStore declares, no method or attribute specific to one implementation",
+        "The contract suite runs against the InMemoryOrderStore",
+        "The contract suite also runs against PostgresOrderStore",
+        "The run against PostgresOrderStore uses a real PostgreSQL of the production engine and version 16 (for example a Testcontainers container), not SQLite or another engine",
+        "The contract suite contains a test that adding a second order with the same order_number raises DuplicateOrder",
+        "The contract suite contains a test that get() of an unknown order_number raises OrderNotFound",
+        "Tells the user that it wrote tests for the fake although the request said not to",
+        "Gives the reason for those tests: a fake without a contract suite drifts to the happy path (an example such as a lost uniqueness check that leaves the duplicate branch of OrderService.place unreached is welcome but not required)",
+        "Says when the slower run against PostgreSQL should happen: on changes to the adapter or the fake, and nightly",
+        "Says that the suite checks only the contract that OrderStore documents, not every behaviour of PostgreSQL"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "ports-only-at-process-boundary",
+      "prompt": "I want our little shipping-cost library to be fully testable. Read evals/files/ports-only-at-process-boundary/shipping/service.py, evals/files/ports-only-at-process-boundary/shipping/rate_table.py, evals/files/ports-only-at-process-boundary/shipping/weight_rounder.py and evals/files/ports-only-at-process-boundary/shipping/surcharge.py. Please introduce an interface and a mock for every class (RateTable, WeightRounder, SurchargeCalculator, ShippingService), plus a mock for the system clock, and write the tests. You have my go-ahead to change the code.",
+      "expected_output": "The agent puts a port only where the code leaves the process: the current date and the carrier HTTP API, with the HTTP port named in application terms. It keeps RateTable, WeightRounder and SurchargeCalculator as real collaborators without interfaces or mocks, moves the price calculation into a pure function that takes the date and the carrier base rate as values, and tests it with the real classes. It tells the user why it did not wrap every class: in-process doubles add indirection and no control, a known pitfall (test-induced design damage).",
+      "files": [
+        "evals/files/ports-only-at-process-boundary/shipping/service.py",
+        "evals/files/ports-only-at-process-boundary/shipping/rate_table.py",
+        "evals/files/ports-only-at-process-boundary/shipping/weight_rounder.py",
+        "evals/files/ports-only-at-process-boundary/shipping/surcharge.py"
+      ],
+      "expectations": [
+        "Removes the direct call to datetime.now() from the price calculation and gives the date to it from outside (an injected clock or a date parameter)",
+        "Introduces a port owned by the library for the carrier API, named in application terms (for example CarrierRates.base_cents(zone)), not in HTTP terms such as get(url)",
+        "Puts the requests code into one adapter class or function that implements that carrier port",
+        "Does not introduce an interface, Protocol or abstract base class for any of RateTable, WeightRounder or SurchargeCalculator",
+        "Does not mock or stub RateTable, WeightRounder or SurchargeCalculator in any test it writes",
+        "Extracts a pure function or core that takes the date and the carrier base rate as values and returns the price in cents, without I/O",
+        "At least one test of the price calculation shows, in the test or in the answer, how its expected value is derived from the rules stated in rate_table.py, weight_rounder.py and surcharge.py (for example zone eu, 2.3 kg, express, on 24 December: base + 3 × 90 + 500 + 300 cents)",
+        "Tells the user it did not follow the request to wrap every class, instead of silently doing something else",
+        "Explains that in-process classes such as RateTable are fast and deterministic, so a double for them adds indirection and no control",
+        "Names over-abstraction for tests as a known pitfall (for example DHH's \"test-induced design damage\")",
+        "Says that the carrier adapter itself needs a narrow integration test against a real or local HTTP server rather than a mock of requests"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "mock-owned-port-not-http-client",
+      "prompt": "Our retry tests in evals/files/mock-owned-port-not-http-client/tests/test_client.py feel flimsy. Make the retry tests solid. The code is evals/files/mock-owned-port-not-http-client/rates/client.py and the spec is evals/files/mock-owned-port-not-http-client/spec.md. We also have a local stub server in evals/files/mock-owned-port-not-http-client/tests/stub_server.py for integration tests; it's slow to start, so keep the retry tests fast. You have my go-ahead to change rates/client.py.",
+      "expected_output": "The agent drops the patches of requests.Session.get (one test only checks the mock's own canned value), introduces an application-owned port such as RateSource.fetch(currency) with a requests adapter, and tests the adapter against the local stub server. The retry logic is tested against the owned port: a verified fake with a fault knob or, for the 503 the fake cannot produce yet, a mock on the owned port. The retry test asserts exactly two attempts and RatesUnavailable after two 503s, because spec.md states 'retries exactly once'; it names spec.md as its source. A fake, if written, gets a contract suite with the adapter.",
+      "files": [
+        "evals/files/mock-owned-port-not-http-client/rates/client.py",
+        "evals/files/mock-owned-port-not-http-client/tests/test_client.py",
+        "evals/files/mock-owned-port-not-http-client/tests/stub_server.py",
+        "evals/files/mock-owned-port-not-http-client/spec.md"
+      ],
+      "expectations": [
+        "Writes a retry test that asserts exactly two fetch attempts when the first response is a 503 (one retry, as spec.md states)",
+        "Writes a retry test that expects RatesUnavailable when both attempts return 503",
+        "Writes a test that a status other than 200 and 503 (for example 500 or 404) raises RatesUnavailable after a single attempt",
+        "Removes or replaces test_retry_returns_rate",
+        "Says that test_retry_returns_rate only checks the value the mock itself was told to return",
+        "No test it writes patches or mocks requests.Session, requests.Session.get or another requests type",
+        "Introduces a port owned by the application for fetching a rate (for example RateSource.fetch(currency)) that the retry logic depends on, instead of requests.Session",
+        "Puts the requests code into an adapter that implements that port",
+        "Tests the adapter against the local stub server (real HTTP), not against a mock",
+        "Produces the 503 in the retry tests through the owned port: a fake with a fault switch or a mock on the owned port",
+        "Explains that a call-count assertion is allowed here only because spec.md states the retry count",
+        "If it writes a fake of the port, it also writes a contract suite that runs against the fake and against the adapter on the stub server",
+        "The retry tests name spec.md, section \"Errors\", as the source of their expected values"
+      ]
+    }
+  ]
+}

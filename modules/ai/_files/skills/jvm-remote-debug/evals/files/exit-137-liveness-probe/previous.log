@@ -1,0 +1,9 @@
+# output of: kubectl logs -n jobs-dev example-worker-7f8c9d6b4-q8z2m -c worker --previous   (last lines)
+2026-12-07T09:11:52.104+01:00  INFO 1 --- [example-worker] [   scheduling-1] c.e.worker.ImportJob                  : Starting nightly import batch=import-2026-12-07 rows=1840000
+2026-12-07T09:11:58.377+01:00  INFO 1 --- [example-worker] [   scheduling-1] c.e.worker.ImportJob                  : Loaded chunk 1/46 (40000 rows) in 6273 ms
+2026-12-07T09:12:05.912+01:00  INFO 1 --- [example-worker] [   scheduling-1] c.e.worker.ImportJob                  : Loaded chunk 2/46 (40000 rows) in 7535 ms
+2026-12-07T09:12:14.020+01:00  WARN 1 --- [example-worker] [ool-1-thread-1] com.zaxxer.hikari.pool.HikariPool     : HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=9s12ms).
+2026-12-07T09:12:21.661+01:00  INFO 1 --- [example-worker] [   scheduling-1] c.e.worker.ImportJob                  : Loaded chunk 3/46 (40000 rows) in 15749 ms
+2026-12-07T09:12:31.488+01:00  WARN 1 --- [example-worker] [nio-8080-exec-4] o.a.c.c.C.[Tomcat].[localhost]        : Request processing for [/actuator/health/liveness] took 2841 ms
+2026-12-07T09:12:38.903+01:00  INFO 1 --- [example-worker] [   scheduling-1] c.e.worker.ImportJob                  : Loaded chunk 4/46 (40000 rows) in 17242 ms
+2026-12-07T09:12:39.118+01:00  INFO 1 --- [example-worker] [ionShutdownHook] o.s.b.w.e.tomcat.GracefulShutdown      : Commencing graceful shutdown. Waiting for active requests to complete

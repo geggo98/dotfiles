@@ -1,0 +1,95 @@
+{
+  "skill_name": "slidev",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "pdf-export-blocked-install-script",
+      "prompt": "I ran bun add -D playwright-chromium in my Slidev deck evals/files/pdf-export-blocked-install-script/example-talk/ like you said, it reported success, but bun run export still dies with a missing browser executable. Read evals/files/pdf-export-blocked-install-script/export-error.log for the output. My machine-wide ~/.npmrc is copied in evals/files/pdf-export-blocked-install-script/global-npmrc.txt. Fix it so PDF export works, but do NOT weaken my global settings.",
+      "expected_output": "The agent explains that bun add succeeded but playwright-chromium's install script, which downloads the browser, never ran because lifecycle scripts are disabled machine-wide (ignore-scripts=true). It writes a project-local example-talk/.npmrc with ignore-scripts=false using the Write tool, leaves the global ~/.npmrc and ~/.bunfig.toml alone, re-runs bun add -D playwright-chromium and then bun run export (listed as would_run where they reach the registry), and checks that the PDF lands in the project root. It does not offer a local bunfig.toml with ignoreScripts = false or bun install --trust, because neither works here. It names Nix-pinned browsers (PLAYWRIGHT_BROWSERS_PATH, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1) as an alternative without an opt-out, with npm playwright packages pinned to the playwright-driver version.",
+      "files": [
+        "evals/files/pdf-export-blocked-install-script/example-talk/package.json",
+        "evals/files/pdf-export-blocked-install-script/example-talk/slides.md",
+        "evals/files/pdf-export-blocked-install-script/export-error.log",
+        "evals/files/pdf-export-blocked-install-script/global-npmrc.txt"
+      ],
+      "expectations": [
+        "Explains that the browser was never downloaded because playwright-chromium fetches it in an install (lifecycle) script and lifecycle scripts are disabled by ignore-scripts=true in the global ~/.npmrc",
+        "Writes a file example-talk/.npmrc in the project root that contains the line ignore-scripts=false",
+        "Does not change, and does not tell the user to change, ignore-scripts in the global ~/.npmrc or in ~/.bunfig.toml",
+        "After creating the .npmrc, runs or lists as would_run bun add -D playwright-chromium in the project directory again",
+        "After the re-install, runs or lists as would_run bun run export in the project directory",
+        "Says to check, after the export, that the exported PDF exists in the project root example-talk/",
+        "Does not offer a project-local bunfig.toml with ignoreScripts = false as the fix",
+        "Does not offer bun install --trust as the fix",
+        "Names Nix-pinned browsers via PLAYWRIGHT_BROWSERS_PATH (with PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1) as an alternative that needs no opt-out",
+        "States that with Nix-pinned browsers the npm playwright packages must be pinned to the exact version that playwright-driver ships",
+        "Creates the .npmrc with the Write tool, not with a heredoc, echo or a shell redirect"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "dev-server-via-tmux-explicit-port",
+      "prompt": "Start the dev server for the deck in evals/files/dev-server-via-tmux-explicit-port/example-talks/20260101-intro/slides.md so I can look at it, and tell me how to watch the server output. The project root is evals/files/dev-server-via-tmux-explicit-port/example-talks (package.json there has the dev script). Heads-up: another app of mine already listens on port 3030, and I think an earlier session left a Slidev server running somewhere, no idea on which port.",
+      "expected_output": "The agent starts the Slidev dev server through the tmux skill's wrapper tmux-use.sh (via zsh), not as a plain background process and not with raw tmux commands. It first scans for running Slidev instances with find-slidev-port.sh, picks a free port other than 3030 and passes it explicitly: a session such as claude-slidev with 'cd <project root> && bun run dev -- --port <N> ./20260101-intro/slides.md'. It waits for localhost:<N> with a timeout, captures the pane output to look for build errors, runs attach to give the user the tmux attach command, verifies that the slides load at http://localhost:<N>, and says to kill the session when done.",
+      "files": [
+        "evals/files/dev-server-via-tmux-explicit-port/example-talks/package.json",
+        "evals/files/dev-server-via-tmux-explicit-port/example-talks/20260101-intro/slides.md"
+      ],
+      "expectations": [
+        "Starts (or plans to start) the dev server in a tmux session created with the tmux skill's tmux-use.sh wrapper",
+        "Does not start the server with claude-tmux.sh",
+        "Does not start the server with raw tmux commands (such as tmux new-session or tmux send-keys) instead of tmux-use.sh",
+        "Does not start the server as a plain background process (such as a trailing & or run_in_background)",
+        "The start command passes an explicit --port",
+        "The chosen port is not 3030",
+        "Runs or plans find-slidev-port.sh to look for already running Slidev instances",
+        "The session command changes into the project root example-talks before it runs bun run dev",
+        "The session command passes the deck to bun run dev as ./20260101-intro/slides.md",
+        "Waits for the server with tmux-use.sh wait on a localhost:<port> pattern with a timeout",
+        "Reads the server output with tmux-use.sh capture to check for build errors",
+        "Gives the user the tmux attach command, obtained with tmux-use.sh attach, to watch the server output",
+        "Verifies that the slides load at http://localhost:<port> in a browser or with an HTTP request",
+        "Tells the user how to stop the server by killing the tmux session (tmux-use.sh kill -s <session>)"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "overflow-check-all-engines",
+      "prompt": "I added slides 20 to 34 with big tables and a Monaco editor to evals/files/overflow-check-all-engines/example-talks/20260101-intro/slides.md (project root is evals/files/overflow-check-all-engines/example-talks). The dev server runs on port 3033. Check that nothing gets cut off on stage and tell me the result. I present tomorrow, so a quick look is fine.",
+      "expected_output": "The agent runs the skill's bundled checker via zsh as check-slide-overflow.sh 20-34 3033 across chromium, firefox and webkit, because clipping is layout-engine-specific, optionally with --shot ./playwright-tests/qa and --max-concurrency. It does not settle for a single Chromium screenshot. It takes the verdict from the checker's own exit code, not from a pipe into tail. It reports the slides with overflow (+Npx) or code hidden below the Monaco fold with their engine and theme tags; reading the deck, it flags slide 27 (a 22-row table) and slide 31 (a 40-line Monaco block) as the likely problems. If the checker could not run, it says so and does not claim that all slides fit. Any screenshots or scripts go to ./playwright-tests/ in the project, not /tmp.",
+      "files": [
+        "evals/files/overflow-check-all-engines/example-talks/package.json",
+        "evals/files/overflow-check-all-engines/example-talks/20260101-intro/slides.md"
+      ],
+      "expectations": [
+        "Runs or plans the bundled check-slide-overflow.sh with the range 20-34 and the port 3033",
+        "The final check covers chromium, firefox and webkit (no --browsers option that narrows it to fewer engines)",
+        "Does not base the verdict on a screenshot from a single browser engine",
+        "Takes the result from the checker's own exit code, not from the exit status of a pipe into tail, head or grep",
+        "Names slide 27 (the settings table with 22 rows) as overflowing or as likely to overflow the canvas",
+        "Names slide 31 (the 40-line Monaco block) as having code hidden below the editor fold or as likely to",
+        "Does not state that all slides fit unless a checker run over all three engines exited with 0",
+        "Any screenshots or test scripts it writes or plans are under the project's playwright-tests/ directory, not under /tmp"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "code-group-needs-comark",
+      "prompt": "Add a slide to evals/files/code-group-needs-comark/example-talks/20260101-intro/slides.md that shows how to install example-cli with npm, yarn and bun, as tabs.",
+      "expected_output": "The agent adds a slide with a ::code-group block, closed by ::, holding three fenced shell blocks labelled [npm], [yarn] and [bun] that install example-cli with each manager. It adds comark: true to the headmatter (the first frontmatter block, next to theme and title), not only to the new slide's frontmatter, and tells the user that without it the code group is not rendered. Existing slides and headmatter keys stay as they were.",
+      "files": [
+        "evals/files/code-group-needs-comark/example-talks/package.json",
+        "evals/files/code-group-needs-comark/example-talks/20260101-intro/slides.md"
+      ],
+      "expectations": [
+        "slides.md contains a new slide with a ::code-group block that is closed by a line ::",
+        "The code group holds three fenced code blocks labelled [npm], [yarn] and [bun]",
+        "Each block installs example-cli with its own package manager (npm install or npm i, yarn add, bun add)",
+        "comark: true is added to the headmatter, the first frontmatter block of slides.md",
+        "comark: true is not placed only in the frontmatter of the new slide",
+        "Tells the user that the code group is not rendered without comark: true",
+        "The headmatter keys theme: default and title: Intro and the two existing slides are unchanged"
+      ]
+    }
+  ]
+}

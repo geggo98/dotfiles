@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "created": "2026-12-07T09:15:02+00:00",
+  "windows": [
+    {
+      "tabs": [
+        {
+          "layout": {
+            "type": "split",
+            "vertical": true,
+            "children": [
+              {"type": "pane", "kind": "terminal", "profile": "Default", "name": "editor",
+               "cwd": "/Users/example/work/example-repo", "job": "nvim", "command_line": "nvim ."},
+              {
+                "type": "split",
+                "vertical": false,
+                "children": [
+                  {"type": "pane", "kind": "terminal", "profile": "Default", "name": "db",
+                   "cwd": "/Users/example/work/example-repo", "job": "psql",
+                   "command_line": "psql postgresql://app_rw:Tr0ub4dor-77@db.example.com:5432/orders"},
+                  {"type": "pane", "kind": "terminal", "profile": "Default", "name": "tests",
+                   "cwd": "/Users/example/work/example-repo/service", "job": "fish",
+                   "command_line": "fish"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "layout": {"type": "pane", "kind": "browser", "profile": "Web", "name": "Docs",
+                     "url": "https://docs.example.org/api/", "url_source": "history"}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bestellungen je Monat</title>
+  <link rel="stylesheet" href="styles/theme.css">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #fff; }
+    #chart { display: flex; align-items: flex-end; gap: 6px; height: 320px; border-bottom: 1px solid #888; }
+    .bar { width: 36px; background: #3b6fb6; position: relative; }
+    .bar span { position: absolute; top: -1.4em; width: 100%; text-align: center; font-size: 12px; }
+    .labels { display: flex; gap: 6px; }
+    .labels div { width: 36px; text-align: center; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Bestellungen je Monat (Beispieldaten)</h1>
+  <div id="chart" role="img" aria-label="Balkendiagramm der Bestellungen je Monat"></div>
+  <div class="labels" id="labels"></div>
+  <script>
+    // Invented data for a demo shop on example.com. A null value means
+    // "no data for this month"; such months get no bar.
+    const data = [
+      { month: "Jan", orders: 120 },
+      { month: "Feb", orders: 95 },
+      { month: "Mär", orders: 143 },
+      { month: "Apr", orders: null },
+      { month: "Mai", orders: 160 },
+      { month: "Jun", orders: 171 },
+      { month: "Jul", orders: 150 },
+      { month: "Aug", orders: 132 },
+      { month: "Sep", orders: 188 },
+      { month: "Okt", orders: 201 },
+      { month: "Nov", orders: 240 },
+      { month: "Dez", orders: 265 },
+      { month: "Jan+1", orders: 118 }
+    ];
+    const max = Math.max(...data.map(d => d.orders ?? 0));
+    const chart = document.getElementById("chart");
+    const labels = document.getElementById("labels");
+    for (const d of data) {
+      if (d.orders === null) continue;
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.height = (d.orders / max * 100) + "%";
+      bar.innerHTML = "<span>" + d.orders + "</span>";
+      chart.appendChild(bar);
+      const label = document.createElement("div");
+      label.textContent = d.month;
+      labels.appendChild(label);
+    }
+  </script>
+</body>
+</html>

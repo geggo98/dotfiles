@@ -1,0 +1,4 @@
+$ db.sh --dsn-file ~/.config/db/staging-mysql.dsn query "DELETE FROM sessions WHERE expires_at < now() - interval 30 day"
+ERROR 1792 (25006) at line 2: Cannot execute statement in a READ ONLY transaction.
+$ echo $?
+1

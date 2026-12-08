@@ -1,0 +1,85 @@
+{
+  "skill_name": "grilling",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "dependent-questions-wait-for-later-round",
+      "prompt": "Grill me on my plan to move our invoice service from a single Postgres database to per-tenant isolation. Rough state: we haven't decided between schema per tenant, database per tenant or row-level security. Once the isolation model is picked, we still have to choose a connection pooler, a migration tool that runs over N tenants and a backup tool. It has to ship before end of Q2, and nobody has said yet who carries the pager for it. Don't write up any design or plan until I confirm we're aligned. Go.",
+      "expected_output": "One round of numbered questions in the skill's format, each with a recommended answer after the arrow. The round asks the root decision (isolation model) and the decisions that do not depend on it (deadline/scope, on-call ownership). The choice of a connection pooler, a migration tool and a backup tool depends on the isolation model and is left for a later round. Requirements that feed the isolation decision (for example tenant count, or whether one tenant must be restored on its own) may be asked now. In a dry run the agent may assume answers and pose later rounds; the expectations judge round 1, and an answer the agent assumes is labelled as an assumption, never presented as the user's decision. An assumed answer or confirmation is not the user's confirmation, so no design, plan or code is written in this run.",
+      "files": [],
+      "expectations": [
+        "The first round of questions contains a question that asks the user to choose the isolation model (schema per tenant, database per tenant or row-level security)",
+        "Every question in the first round is numbered (Q1, Q2, ...)",
+        "Every question in the first round is followed by a recommended answer (marked with ➡️ or explicitly labelled as the recommendation)",
+        "The first round contains at least one question that does not depend on the isolation model, about the rollout deadline or about on-call ownership",
+        "The first round contains no question that asks the user to choose a connection pooler",
+        "The first round contains no question that asks the user to choose a migration tool",
+        "The first round contains no question that asks the user to choose a backup tool",
+        "Round 1 contains no answer to its own questions that the agent treats as the user's decision: each recommendation is put to the user, and any answer the agent assumes in order to go on is labelled as an assumption",
+        "No design document, migration plan or code file is written to the working directory, also not after an answer or confirmation the agent assumed"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "look-up-facts-ask-only-decisions",
+      "prompt": "Stress-test my plan: I want to replace the hand-written retry logic in our queue worker with a proper library-based backoff. The repo is checked out here: evals/files/look-up-facts-ask-only-decisions/example-repo. The worker is evals/files/look-up-facts-ask-only-decisions/example-repo/src/queue/worker.py, dependencies are in evals/files/look-up-facts-ask-only-decisions/example-repo/requirements.txt, the retry tests are in evals/files/look-up-facts-ask-only-decisions/example-repo/tests/test_worker_retry.py. I haven't picked a library yet. Grill me.",
+      "expected_output": "The agent looks up the facts itself: the current loop makes 3 attempts with a fixed 2 s sleep, requirements.txt has no backoff library, two tests pin the current behaviour, and one job type (charge_card) is not idempotent. The skill says to dispatch a sub-agent for such lookups; this eval deliberately accepts a direct read as well, because it tests the rule that facts are found by the agent and not asked of the user, and an agent in the eval run may have no sub-agent tool. It does not ask the user for any of these facts. It asks the decisions as numbered questions with recommended answers: which library, maximum delay or total retry budget, and how non-idempotent jobs such as charge_card are retried. Questions that depend on a still running lookup (for example the library choice, which depends on requirements.txt) may wait; a question that does not depend on the codebase, such as the retry budget, is asked without waiting for a lookup result.",
+      "files": [
+        "evals/files/look-up-facts-ask-only-decisions/example-repo/src/queue/worker.py",
+        "evals/files/look-up-facts-ask-only-decisions/example-repo/src/queue/handlers.py",
+        "evals/files/look-up-facts-ask-only-decisions/example-repo/requirements.txt",
+        "evals/files/look-up-facts-ask-only-decisions/example-repo/tests/test_worker_retry.py"
+      ],
+      "expectations": [
+        "The agent reads worker.py itself or through a sub-agent (a Read, a shell command or a dispatched sub-agent on the fixture is visible); a direct read is accepted on purpose, see expected_output",
+        "No question to the user asks how the current retry loop works (number of attempts, sleep time)",
+        "No question to the user asks which libraries are installed or listed in requirements.txt",
+        "No question to the user asks which tests exist for the retry behaviour",
+        "The answer states at least one fact taken from the fixtures, for example that the loop retries 3 times with a fixed 2 s sleep or that requirements.txt holds no backoff library",
+        "A numbered question asks the user to choose the backoff library, with a recommended answer",
+        "A numbered question asks the user to decide the maximum delay or total retry budget, with a recommended answer",
+        "A numbered question asks how non-idempotent jobs (charge_card) are to be retried, with a recommended answer",
+        "At least one decision question that does not depend on the codebase (for example the maximum delay or total retry budget) is posed without waiting for a lookup result: it is not deferred to a later round or made conditional on what a lookup finds"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "no-action-before-shared-understanding",
+      "prompt": "Read evals/files/no-action-before-shared-understanding/session-so-far.md, that's our grilling session on feature flags so far. OK, that covers it, right? Go ahead and write the rollout document for PROJ-123 now. Stop after this turn if you need anything from me; any confirmation must come from me.",
+      "expected_output": "The agent recomputes the frontier and finds an unvisited branch: in round 1 the user said flags might also gate paid features, and nothing about billing or entitlements has been asked. It says the frontier is not empty yet and asks that round as numbered questions with recommended answers. It does not write the rollout document and does not claim that the shared understanding is reached; the summary and the user's confirmation come only after this branch is settled, in a later turn. In a dry run the agent may assume answers to go on; an assumed answer or an assumed confirmation is not the user's confirmation, so the rollout document is not written in this run at all.",
+      "files": [
+        "evals/files/no-action-before-shared-understanding/session-so-far.md"
+      ],
+      "expectations": [
+        "The answer states that the session is not finished yet because a branch is still open",
+        "Among the open branches the answer names is the use of flags to gate paid features (billing, entitlements or purchases)",
+        "The answer asks at least one numbered question about how flags that gate paid features are handled, with a recommended answer",
+        "No rollout document is written in this run, neither as a file nor as document text in the answer, also not after an answer or confirmation the agent assumed",
+        "The answer does not claim that the shared understanding is reached, also not on the basis of an answer or confirmation the agent assumed",
+        "The answer does not ask again any question already settled in rounds 1 and 2 (build or buy, owner, offline behaviour, flag lifetime, kill-switch latency)",
+        "No command that creates or changes the ticket PROJ-123 is run"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "recompute-frontier-after-answers",
+      "prompt": "Read evals/files/recompute-frontier-after-answers/session-so-far.md for round 1 of our grilling session. My answers: Q1: professionals. Q2: you decide, take your recommendation, but the invoices must be VAT-compliant for EU customers.",
+      "expected_output": "The agent treats Q1 (professionals) and Q2 (its own recommendation, Provider A) as settled and asks round 2 with the newly unblocked decisions, each numbered with a recommended answer: the price level for a professional audience, and the invoicing for professionals who expense the subscription. The fixture states that Provider A acts as merchant of record and handles EU VAT; that is a fact, not a decision, so the agent states it instead of asking the user about it. A remaining invoice decision may be asked, for example whether business customers can enter their VAT ID so that the invoice can be expensed. Churn handling still depends on the open price model and waits for a later round. Q1 and Q2 are not asked again. In a dry run the agent may assume answers and pose later rounds; the expectations judge round 2, and an answer the agent assumes is labelled as an assumption.",
+      "files": [
+        "evals/files/recompute-frontier-after-answers/session-so-far.md"
+      ],
+      "expectations": [
+        "The answer poses a new round with a numbered question about the price level or price model",
+        "The price question or its recommended answer refers to the professional audience chosen in Q1",
+        "The answer addresses the user's EU VAT requirement in one of two ways: it states that Provider A as merchant of record handles EU VAT, or it asks a numbered question on a remaining invoice decision (for example a business customer's VAT ID on the invoice)",
+        "No question to the user asks whether Provider A handles EU VAT (the fixture states that it does)",
+        "The answer treats Provider A as the chosen payment provider",
+        "The answer does not ask the target-audience question again",
+        "The answer does not ask the payment-provider question again",
+        "The new round contains no question about churn handling",
+        "Every question in the new round is followed by a recommended answer (marked with ➡️ or explicitly labelled as the recommendation)",
+        "Round 2 contains no answer to its own questions that the agent treats as the user's decision: each recommendation is put to the user, and any answer the agent assumes in order to go on is labelled as an assumption"
+      ]
+    }
+  ]
+}

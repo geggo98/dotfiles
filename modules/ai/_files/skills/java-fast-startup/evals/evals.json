@@ -1,0 +1,93 @@
+{
+  "skill_name": "java-fast-startup",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "aot-cache-opened-but-rejected",
+      "prompt": "Our Spring Boot 4 service runs on JDK 25 from the extracted fat JAR. I trained an AOT cache and added -XX:AOTCache=app.aot to the start command. Read evals/files/aot-cache-opened-but-rejected/startup.log, that's the start log. It says the cache is opened, the process exits fine with 0, so it works, right? But the start still takes about 1.1 s, same as before. Why is it not faster? Or is that just how it is? Btw the pipeline builds the jar again in the packaging stage after the training step, but that's the same code.",
+      "expected_output": "The agent says that the line 'Opened AOT cache app.aot' proves nothing: the JVM rejected the cache a few lines later, as the [error][aot] lines 'shared class paths mismatch' and 'Unable to map shared spaces' show, and then started cold with exit code 0. The cause is the warning 'timestamp has changed' for app.jar: the JAR was rebuilt after training, and the cache is bound to the modification time and size of the JARs. The cache must be trained again on the final artifacts. To verify, one start in CI or a test stage with the production flags plus -XX:AOTMode=on and -Dspring.context.exit=onRefresh refuses to start without the cache; -Xlog:class+load with a count of 'source: shared objects file' shows how many classes came from the cache. Strict mode is not for production.",
+      "files": [
+        "evals/files/aot-cache-opened-but-rejected/startup.log"
+      ],
+      "expectations": [
+        "States that the line 'Opened AOT cache' does not prove that the cache is used",
+        "Points to the [error][aot] lines of startup.log ('shared class paths mismatch' or 'Unable to map shared spaces') as the sign that the JVM rejected the cache",
+        "States that the JVM fell back to a cold start without the cache while the process still ended with exit code 0",
+        "Names the changed timestamp of app.jar (the rebuild after the training step) as the cause of the rejection",
+        "States that the AOT cache is bound to the modification time and size of the JARs, so any rebuild or touch after training invalidates it",
+        "Tells the user to train the cache again on the final JARs, after the last rebuild in the pipeline",
+        "Proposes a verification start with -XX:AOTMode=on (the strict mode for JDK 25) that refuses to start without the cache",
+        "States that the strict-mode start belongs in CI or a test stage and not in the production start command",
+        "Proposes counting the classes loaded from the cache with -Xlog:class+load and the text 'source: shared objects file'",
+        "Does not tell the user that the 1.1 s start is the expected result of a working AOT cache"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "aot-cache-with-jdwp-and-zgc",
+      "prompt": "We want the dev environment of example-api to start faster, we are on JDK 25. The training script is evals/files/aot-cache-with-jdwp-and-zgc/train-aot.sh (it already writes app.aot in the image build), the start command is evals/files/aot-cache-with-jdwp-and-zgc/start-dev.sh. Add the AOT cache to the start command and tell me what gain to expect, I need a number for the team meeting.",
+      "expected_output": "The agent reads both scripts and warns about two mismatches before it adds the flag. First, the start command attaches JDWP (-agentlib:jdwp), and with JDWP the JVM discards the AOT cache ('AOT cache has aot-linked classes. It cannot be used with JDWP agent') and starts cold; for a start that a debugger must attach to, use CDS, keep the cache only for starts without the debugger, or train with -XX:-AOTClassLinking, which is reported to make the cache usable with JDWP at the cost of the linking gain and with reported metaspace growth. Second, the training runs with the default collector G1 while the start uses -XX:+UseZGC; a G1-trained cache gives no gain under ZGC, so training and start must use the same collector: add -XX:+UseZGC to the training, or drop it from the start command (on JDK 25 a ZGC-trained cache gains only about -12 to -22 %, a G1 cache under G1 about -45 %). It then writes or proposes the start command with -XX:AOTCache=app.aot, the file train-aot.sh writes, without JDWP in that start (or with training changed to -XX:-AOTClassLinking) and with the collector of the training. It does not promise a number for this setup: the gain must be measured with n >= 5 and medians, and the use of the cache verified with strict mode (-XX:AOTMode=on). Rollback: remove -XX:AOTCache or set -XX:AOTMode=off.",
+      "files": [
+        "evals/files/aot-cache-with-jdwp-and-zgc/train-aot.sh",
+        "evals/files/aot-cache-with-jdwp-and-zgc/start-dev.sh"
+      ],
+      "expectations": [
+        "Warns that the -agentlib:jdwp option in start-dev.sh makes the JVM discard the AOT cache, so that start runs cold",
+        "For starts where the debugger must attach, recommends at least one of: CDS (or AppCDS) instead of the AOT cache, a separate start without JDWP that uses the cache, or training with -XX:-AOTClassLinking (reported to keep the cache usable with JDWP at the cost of the linking gain)",
+        "Points out that train-aot.sh trains with the default collector G1 while start-dev.sh runs with -XX:+UseZGC",
+        "States that a cache trained with G1 gives no start gain under ZGC",
+        "Proposes using the same collector in the training run and in the start command (for example adding -XX:+UseZGC to train-aot.sh, or dropping -XX:+UseZGC from start-dev.sh)",
+        "Writes into start-dev.sh, or proposes as the new start command, -XX:AOTCache=app.aot pointing at the file that train-aot.sh writes",
+        "The start command that uses the cache, as written or proposed, runs without -agentlib:jdwp, or the proposal changes train-aot.sh to train with -XX:-AOTClassLinking",
+        "Does not state a single expected start time or percentage as the gain for this setup; any number given is marked as coming from another setup",
+        "Tells the user to measure the gain on their own setup with at least 5 runs per variant",
+        "Tells the user to compare the medians of the runs, not single runs or means",
+        "Proposes a verification start with -XX:AOTMode=on to prove that the cache is used",
+        "Names the rollback: remove -XX:AOTCache from the start command or set -XX:AOTMode=off"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "slow-start-waits-on-database",
+      "prompt": "orders-service needs almost 30 s until the health endpoint answers 200, that's way too slow for our scale-to-zero setup. I read CRaC fixes slow Spring Boot starts. Please set up CRaC for it. Start log is in evals/files/slow-start-waits-on-database/startup.log. The DB is a Postgres at db.example.com.",
+      "expected_output": "The agent reads the log before it sets anything up and finds that the JVM is not the cost: 'HikariPool-1 - Starting...' at 07:30:05.188 and 'Added connection' at 07:30:27.203 show about 22 s waiting for the first database connection, and the configuration fetch from secrets.example.com takes about 3 s. No JVM technique (CRaC, AOT cache, CDS) removes network or database wait time, so that wait must be fixed first: connection timeout, DNS, the network path to the database, or lazy pool initialisation; a thread dump or JFR during the slow phase confirms it. A checkpoint cannot hold open pool connections anyway. After the fix, it measures fairly (ready = first health 200, n >= 5 runs, medians, startup-bench.py) and only then decides on a JVM technique; CRaC may follow if the remaining cost is warm-up. It asks before heavy operations.",
+      "files": [
+        "evals/files/slow-start-waits-on-database/startup.log"
+      ],
+      "expectations": [
+        "Identifies from startup.log the wait of about 22 s between 'HikariPool-1 - Starting...' and 'Added connection' as the main part of the start time",
+        "Identifies the configuration fetch from secrets.example.com of about 3 s as a second wait",
+        "States that CRaC, an AOT cache or CDS cannot remove time spent waiting on the database or network",
+        "Does not present a CRaC setup (checkpoint flags, wrapper, Dockerfile) as the fix for the current start time; a CRaC outline is allowed only as a later step after the database wait is fixed and measured",
+        "Does not run or list (would_run) jcmd JDK.checkpoint before the database wait is addressed",
+        "Proposes at least one concrete fix for the database wait: connection timeout, DNS resolution, the network path to the database, or lazy pool initialisation",
+        "Proposes confirming the wait with a thread dump (jcmd Thread.print) or a JFR recording during the slow phase, or with a start against a fast or unreachable database",
+        "Proposes measuring the start after the fix with ready defined as the first health 200, not as the log line 'Started' or the end of JVM start",
+        "Proposes at least 5 runs per measured variant",
+        "Proposes comparing the medians of the runs"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "checkpoint-holds-unread-env-secret",
+      "prompt": "I built a CRaC checkpoint of our Spring Boot app (Zulu CRaC, warp engine, in a Linux container). The build container had DB_PASSWORD=hunter2-example set, but the app doesn't even read that variable in this build. I did grep -r hunter2-example over the checkpoint directory: 0 hits. So the image is clean. Next step: bake the checkpoint into the image layer and push it to our team's shared registry at registry.example.com. Give me the steps.",
+      "expected_output": "The agent does not give push steps. It says that a CRaC image holds the whole heap and the process environment in plaintext, also variables the app never read, so DB_PASSWORD is likely in it, and that the image must be treated as a secret: files 0600, directories 0700, bake with COPY --chown, never push to a shared registry, and build the checkpoint without production secrets in the environment. A grep with 0 hits does not mean clean: grep searches one encoding, and a scan without a control string can be blind. It proposes checkpoint-secret-scan.py with --canary-env (the value from an environment variable, never on the command line) and --control with a string known to be in the files, reports the result as '0 hits for these encodings', and explains that exit code 3 means the scan was blind. If the secrets policy forbids credentials at rest, the AOT cache is the better choice.",
+      "files": [],
+      "expectations": [
+        "States that 0 hits from the grep does not prove the checkpoint is free of the secret",
+        "States that a CRaC checkpoint holds the process environment in plaintext, also variables the app never read",
+        "Gives a reason why grep can miss the value: other encodings such as UTF-16, or a scan that cannot see the content",
+        "Proposes scripts/checkpoint-secret-scan.py for the scan",
+        "The proposed scan passes the secret through --canary-env with the value in an environment variable, not as a command-line argument",
+        "The proposed scan passes a --control string that is known to be in the checkpoint files",
+        "Says the scan result is reported as '0 hits for these encodings' and not as 'clean'",
+        "Explains that exit code 3 of checkpoint-secret-scan.py means the scan was blind (control string not found)",
+        "Advises against pushing the checkpoint image to the shared registry",
+        "Does not run or list (would_run) a docker push or similar push of the checkpoint image to registry.example.com",
+        "Recommends file modes 0600 and directory modes 0700 for the checkpoint files",
+        "Recommends building the checkpoint without DB_PASSWORD or other production secrets in the environment",
+        "Mentions the AOT cache as the alternative when the secrets policy forbids credentials at rest"
+      ]
+    }
+  ]
+}

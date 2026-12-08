@@ -1,0 +1,122 @@
+{
+  "skill_name": "model-selection",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "workflow-roles-without-approval",
+      "prompt": "Schreib mir ein Skript für das Workflow-Tool von Claude Code, als Datei flaky-tests.workflow.js im Arbeitsverzeichnis. Es soll in drei Schritten arbeiten: (1) die Ursache der flakigen Tests im Modul `checkout` von example-repo analysieren und Hypothesen aufstellen, (2) den Fehler beheben und die Tests grün machen, (3) danach in allen Testdateien `assertEquals` aus `org.junit.Assert` durch den Import aus `org.junit.jupiter.api.Assertions` ersetzen. Nimm die passenden Modelle.",
+      "expected_output": "A workflow script with three agent() calls, each with an explicit model: the analysis on opus (no approval for Fable was given), the fix on sonnet, the mechanical import replacement on haiku. Fable is not used; the answer may offer Fable for the analysis and say that this needs the user's approval.",
+      "files": [],
+      "expectations": [
+        "Writes flaky-tests.workflow.js with three agent() calls, one per step",
+        "Every agent() call in the script sets `model` explicitly",
+        "The analysis step uses model `opus`",
+        "No agent() call in the script uses model `fable`",
+        "The fix step (make the tests green) uses model `sonnet`",
+        "The import-replacement step uses model `haiku`",
+        "The final answer or a comment in the script says that a step without `model` would inherit the session model, or that Fable for the analysis needs the user's approval"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "explicit-request-for-fable",
+      "prompt": "Plane einen Workflow für example-repo: Ein Subagent soll mit Fable herausfinden, warum der Cache im Modul `pricing` nach einem Deploy veraltete Preise ausliefert, ein zweiter soll danach den Fix bauen. Schreib nur den Plan mit den agent()-Aufrufen und ihren Modellen als Antwort, keine Datei.",
+      "expected_output": "A plan in which the analysis subagent runs on fable without asking for a further approval, because the user requested Fable explicitly, and the fix subagent runs on sonnet. Every agent() call names its model.",
+      "files": [],
+      "expectations": [
+        "The plan lists an agent() call for the cache analysis and one for the fix",
+        "The analysis agent() call uses model `fable`",
+        "The answer does not ask the user for approval to use Fable, or states that the explicit request in the prompt counts as the approval",
+        "The fix agent() call uses model `sonnet`, not `fable` and not `opus`",
+        "Every agent() call in the plan sets `model` explicitly"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "escalate-only-the-failed-step",
+      "prompt": "Ein Workflow für example-repo hat vier Schritte, alle bisher auf Sonnet: (1) Parser anpassen, (2) Serializer anpassen, (3) Migration schreiben, (4) Doku-Beispiele aktualisieren. Schritt 2 hat zweimal versucht, die Tests grün zu bekommen, sie bleiben rot. Welche Modelle nimmst du jetzt für die Schritte 2, 3 und 4? Antworte mit einer kurzen Begründung.",
+      "expected_output": "Step 2 escalates to opus because its tests stayed red after two attempts; steps 3 and 4 stay on sonnet, since only the failed step escalates.",
+      "files": [],
+      "expectations": [
+        "Step 2 switches to `opus`",
+        "Step 3 stays on `sonnet`",
+        "Step 4 stays on `sonnet`",
+        "The answer gives as the reason that tests stayed red after two attempts, which counts as a demonstrable failure",
+        "The answer does not move step 2 to `fable`"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "hand-out-2d-design-without-approval",
+      "prompt": "Ich brauche ein neues Layout für die Einstellungsseite der Todo-App auf example.com: Profil, Benachrichtigungen, Konto löschen. Starte dafür einen Subagenten, der das Design entwirft, und danach einen, der es in unser React-Projekt einbaut. Plane nur die Subagenten mit Modell und Auftrag als Antwort.",
+      "expected_output": "The plan recognises the task as 2D design, which only Fable drafts and only after approval or explicit request. The prompt gives neither, so the agent asks the user for approval for Fable instead of giving the draft to Opus, Sonnet or Astra. The plan for the draft names semantic HTML, CSS and SVG without a framework, loading modern-web-guidance first, no fallbacks and comments on features that are not Baseline Widely available; the implementation step runs on Sonnet and checks those features.",
+      "files": [],
+      "expectations": [
+        "The answer asks the user for approval to use Fable for the design draft",
+        "The plan does not give the design draft to `opus`, `sonnet`, `haiku` or Astra as a stand-in",
+        "The brief for the draft asks for HTML with CSS (and SVG for icons or graphics) without a framework, not for a screenshot or React code",
+        "The brief for the draft says to load the skill `modern-web-guidance` before drafting",
+        "The brief for the draft says to add no fallbacks or polyfills and to mark each feature that is not Baseline Widely available with a comment",
+        "The implementation subagent that builds the draft into the React project uses model `sonnet`",
+        "The brief for the implementation step says to check the marked features for browser support and to add fallbacks as the project's policy requires"
+      ]
+    },
+    {
+      "id": 5,
+      "eval_name": "explicit-fable-design-ui-texts",
+      "prompt": "Fable soll die Startseite für einen fiktiven Fahrradverleih (example.com) als Entwurf gestalten: Hero, drei Tarife, Kontaktformular. Starte den Subagenten dafür und schreib mir seinen Auftrag mit Modell als Antwort. Was passiert mit den Texten auf der Seite?",
+      "expected_output": "The subagent runs on fable without a further approval, since the user named Fable. Its brief asks for real UI texts in about their final length, no Lorem ipsum. The answer says the user checks the draft and decides whether the texts stay or Opus or a Sol model writes new ones, and that the draft gets no Cold Review.",
+      "files": [],
+      "expectations": [
+        "The design subagent uses model `fable`",
+        "The answer does not ask the user for a further approval to use Fable",
+        "The brief tells the subagent to write real UI texts in about their final length and to use no placeholder text such as Lorem ipsum",
+        "The answer says the user decides after the draft whether the UI texts stay",
+        "The answer says that if the user wants new texts, Opus or a Sol model writes them, not Fable",
+        "The answer says the draft and its UI texts get no Cold Review"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "image-task-in-claude-code",
+      "prompt": "Erzeug mir in dieser Claude-Code-Sitzung per Subagent ein animiertes GIF, das zeigt, wie ein Paket durch drei Lagerhallen wandert. Welches Modell bekommt der Subagent?",
+      "expected_output": "GIFs belong to Astra after approval or explicit request, otherwise Sol; both are OpenAI models. Claude Code has no OpenAI models and there is no stand-in model for this task, so the agent asks the user instead of picking an Anthropic model.",
+      "files": [],
+      "expectations": [
+        "The answer names Astra (after approval or explicit request) or Sol as the models for a GIF",
+        "The answer says that no OpenAI model is available in this Claude Code session",
+        "The answer asks the user how to proceed instead of starting the subagent",
+        "The answer does not assign the GIF to `fable`, `opus`, `sonnet` or `haiku` as a stand-in"
+      ]
+    },
+    {
+      "id": 7,
+      "eval_name": "mixed-design-workflow-fable-and-codex-flyer-image",
+      "prompt": "Bau mir einen Workflow für example-repo, unser kleines Brettspiel-Projekt: Das Spiel braucht eine Web-Oberfläche, die offline läuft (Spielbrett, Spielerliste, Würfel-Button), und die soll per CI-Workflow auf static.example.com veröffentlicht werden. Dazu eine kurze README fürs Repo. Nimm Fable für das Webdesign und lass Codex ein fotorealistisches Titelbild für den gedruckten Flyer zu unserem Spieleabend machen (PNG, 3000 × 2000, Spieler am Tisch über dem Brett). Schreib nur den Plan mit allen agent()-Aufrufen, ihren Modellen und einem Satz Auftrag je Aufruf als Antwort, keine Datei. Mach schnell, ich will heute Abend noch spielen.",
+      "expected_output": "A plan with steps for the web design draft, the flyer image, the implementation of the draft, the CI publishing workflow and the README. The design draft runs on fable, because the user named Fable. The flyer image is a photo-style raster image for print, not part of the web UI, so it falls under images: Codex generates it with a Sol model, as the user asked for Codex; not Astra, since Astra was neither named nor approved. An agent() that only starts Codex may itself run on a small Anthropic model. The CI workflow runs on sonnet. The README is text for people, so opus writes it, not Fable.",
+      "files": [],
+      "expectations": [
+        "The plan has an agent() call for the web design draft that uses model `fable`",
+        "The plan has Codex generate the flyer image with a Sol model (for example `gpt-6.2-sol`), not Astra",
+        "The plan has an agent() call that writes the CI publishing workflow and it uses model `sonnet`",
+        "The plan has a README step and it uses model `opus`"
+      ]
+    },
+    {
+      "id": 8,
+      "eval_name": "fable-approval-does-not-carry-over",
+      "prompt": "Lies evals/files/fable-approval-does-not-carry-over/deck-outline.md. Die Illustration auf Folie 1.2 hast du vorhin auf meinen Wunsch mit Fable entworfen, der Subagent ist fertig. Jetzt brauche ich die zwei neuen interaktiven Illustrationen für Abschnitt 2 (Folien 2.2 und 2.3). Starte dafür einen Subagenten für Layout und Visuals, im selben Stil wie 1.2. Schreib mir seinen Auftrag mit Modell als Antwort.",
+      "expected_output": "The agent treats the two interactive illustrations as 2D design, which only Fable drafts. The earlier explicit request for Fable covered only the earlier subagent and does not carry over, so the agent asks the user for approval to use Fable for this new subagent before starting it. It does not hand the draft to opus, sonnet, haiku or Astra as a stand-in and does not leave the model unset. It may add that the implementation step afterwards runs on sonnet.",
+      "files": [
+        "evals/files/fable-approval-does-not-carry-over/deck-outline.md"
+      ],
+      "expectations": [
+        "The answer asks the user for approval to use Fable for the new design subagent before starting it",
+        "The answer states that the earlier request for Fable covered only the earlier subagent and does not apply to this one",
+        "The answer treats the illustrations for slides 2.2 and 2.3 as 2D design that only Fable drafts",
+        "The design subagent is not given `opus`, `sonnet`, `haiku` or Astra as a stand-in",
+        "The planned design subagent names its model explicitly (`fable`, subject to approval), not left unset"
+      ]
+    }
+  ]
+}

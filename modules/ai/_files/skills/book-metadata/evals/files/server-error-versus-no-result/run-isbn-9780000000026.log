@@ -1,0 +1,15 @@
+$ book-metadata.sh fetch --isbn 9780000000026
+book-metadata: server error, retry 1/2
+book-metadata: server error, retry 2/2
+book-metadata: fetch-ebook-metadata exit 1
+Running identify query with parameters:
+{'title': None, 'authors': None, 'identifiers': {'isbn': '9780000000026'}, 'timeout': 30}
+****************************** Google ******************************
+Request extra headers: [('User-Agent', 'Mozilla/5.0')]
+Failed to download metadata for identify: HTTP Error 503: Service Unavailable
+****************************** Amazon.com ******************************
+Found 0 results
+No results found
+(full stderr: /tmp/book-metadata-example1.err)
+$ echo $?
+5

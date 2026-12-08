@@ -1,0 +1,11 @@
+$ electron-ui.sh snapshot -i
+- banner "ExampleChat — #team-billing" [ref=e1]
+  - button "Minimize" [ref=e2]
+  - button "Close" [ref=e3]
+- navigation "Sidebar" [ref=e4]
+  - link "# general" [ref=e5]
+  - link "# team-billing" [ref=e6]
+  - link "Direct messages" [ref=e7]
+  - button "New message" [ref=e8]
+- main "Conversation" [ref=e9]
+  - textbox "Message #team-billing" [ref=e10]

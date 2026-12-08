@@ -1,0 +1,17 @@
+# Alice, Tuesday afternoon, while debugging the example-gateway cache path
+
+$ +devdocs search 'shared.DICT' --doc nginx_lua_module
+'nginx_lua_module' is a known DevDocs slug but not installed here.
+Installed docs: bash, browser_support_tables, bun, clojure~1.11, commons-beanutils, commons-cli, ...
+Add it to my.devdocs.docs and run `just devdocs-lock`, or use --online.
+$ echo $?
+5
+
+$ +devdocs search SETGETX --doc valkey-commands
+no entry matches 'SETGETX' across 1 doc(s) (560 entries searched)
+$ echo $?
+1
+
+# Note from Alice: the offline docs have nothing on the Lua module and nothing on
+# SETGETX either. I'll go with what the chatbot told me: SETGETX is the atomic
+# "set and return old value" command, and SET ... GET just returns OK.

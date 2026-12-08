@@ -1,0 +1,61 @@
+# Draft from a colleague: "debug setup for example-api on dev, just apply it"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: example-api
+  namespace: shop-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: example-api
+  template:
+    metadata:
+      labels:
+        app: example-api
+    spec:
+      initContainers:
+        - name: copy-jolokia
+          image: registry.example.com/tools/jolokia-agent:2.1.1
+          command: ["cp", "/jolokia/jolokia-agent-jvm.jar", "/agents/jolokia.jar"]
+          volumeMounts:
+            - name: agents
+              mountPath: /agents
+      containers:
+        - name: app
+          image: registry.example.com/shop/example-api:1.42.0
+          ports:
+            - containerPort: 8080
+            - containerPort: 5005
+            - containerPort: 8778
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+                -javaagent:/agents/jolokia.jar=host=0.0.0.0,port=8778,user=dev,password=changeme-123
+          volumeMounts:
+            - name: agents
+              mountPath: /agents
+      volumes:
+        - name: agents
+          emptyDir: {}
+---
+# "It is only reachable inside the cluster anyway, the NodePort is just so I can reach it from my Mac"
+apiVersion: v1
+kind: Service
+metadata:
+  name: example-api-debug
+  namespace: shop-dev
+spec:
+  type: NodePort
+  selector:
+    app: example-api
+  ports:
+    - name: jdwp
+      port: 5005
+      targetPort: 5005
+      nodePort: 30505
+    - name: jolokia
+      port: 8778
+      targetPort: 8778
+      nodePort: 30778

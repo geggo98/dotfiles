@@ -1,0 +1,6 @@
+- document "Example Corp - Slack" [ref=e1]
+  - tab "DMs" [ref=e13] [selected]
+  - switch "Unreads" [ref=e15] [checked]
+  - list "Direct messages" [ref=e30]
+    - listitem "Alice, 2 unread messages: Hast du kurz Zeit für den Alarm?" [ref=e31]
+    - listitem "Bob, 1 unread message: Danke für die Freigabe" [ref=e32]

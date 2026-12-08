@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Mute Toggle",
+  "UUID": "com.example.mute",
+  "Version": "0.2.0.0",
+  "Author": "Example",
+  "Description": "Toggles a mute flag from a key.",
+  "Icon": "imgs/plugin-icon",
+  "Category": "Mute Toggle",
+  "CategoryIcon": "imgs/category-icon",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "20"
+  },
+  "Software": {
+    "MinimumVersion": "6.9"
+  },
+  "OS": [
+    { "Platform": "mac", "MinimumVersion": "13" },
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Actions": [
+    {
+      // TODO: give this a proper name later
+      "UUID": "com.example.mute.toggle",
+      "Icon": "imgs/actions/toggle/icon",
+      "Tooltip": "Toggle mute on or off.",
+      "States": [
+        { "Image": "imgs/actions/toggle/key" },
+      ]
+    },
+  ],
+  "SDKVersion": 2
+}

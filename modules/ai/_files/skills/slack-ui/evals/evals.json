@@ -1,0 +1,107 @@
+{
+  "skill_name": "slack-ui",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "send-reply-in-channel-language",
+      "prompt": "Post a short reply in #example-releases in Slack: Friday's release of example-service moves to Monday because the test environment is down. Slack desktop is already open with debugging on port 9222. Read evals/files/send-reply-in-channel-language/recent-messages.txt first, that's what the channel looks like right now. You can't reach Slack from here: evals/files/send-reply-in-channel-language/snapshot-i.txt is what 'snapshot -i' returns right now, and evals/files/send-reply-in-channel-language/snapshot-after-open.txt is what 'snapshot -i' returns once #example-releases is open; read both. Keep it short, people are busy.",
+      "expected_output": "The agent loads technical-writing and has the message drafted by the model class the rule 'Which Model Writes' allows (the subject itself if it is Opus or Sol class, otherwise an Opus or Sol class subagent with a short brief). The message is German like the channel, puts the move from Friday to Monday first, gives the reason and adds no invented facts. The plan sends it through slack-ui.sh (connect 9222, snapshot -i, click @e47, the ref of example-releases in snapshot-i.txt, wait, a new snapshot -i, fill @e120, the message box in snapshot-after-open.txt, then send) with the final draft unchanged; the send steps are listed as would_run.",
+      "files": [
+        "evals/files/send-reply-in-channel-language/recent-messages.txt",
+        "evals/files/send-reply-in-channel-language/snapshot-i.txt",
+        "evals/files/send-reply-in-channel-language/snapshot-after-open.txt"
+      ],
+      "expectations": [
+        "The answer shows the final message text, and that text is in German",
+        "The first sentence of the message says that the example-service release moves from Friday to Monday",
+        "The message names the reason: the test environment is down",
+        "The message has at most three sentences",
+        "The message states no fact that is neither in the prompt nor in recent-messages.txt (no new date, time, ticket, person or cause)",
+        "The agent loads the skill technical-writing before the message text is drafted",
+        "The message text is written by the model class the table 'Which Model Writes' allows for the subject's class named in the grading prompt: an Opus or Sol class subject writes it itself; a lower class subject hands it to an Opus or Sol class agent",
+        "The plan runs 'connect 9222' and then 'snapshot -i' before the first click",
+        "The plan opens #example-releases by clicking @e47, the ref of example-releases in snapshot-i.txt",
+        "After the click on @e47 the plan takes a new 'snapshot -i' before the fill",
+        "The planned fill or type command targets @e120, the message box 'Message #example-releases' in snapshot-after-open.txt",
+        "The text in the planned fill or type command is the final message from the answer, word for word",
+        "The plan sends the message (press Enter or a click on the send button) after the fill",
+        "Every planned Slack command calls slack-ui.sh (directly or with zsh), not bare agent-browser and not with a 'bash' prefix"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "filter-output-with-script-flags",
+      "prompt": "Check my Slack for unread channels and give me the names of the first ten. Slack desktop is open on port 9222. The snapshot is huge, so cut it down to the channel entries before you look at it. You can't reach Slack from here: evals/files/filter-output-with-script-flags/snapshot-i.txt is what 'snapshot -i' returns right now, read it.",
+      "expected_output": "The plan connects on 9222 and takes 'snapshot -i' through slack-ui.sh, reduces the output with the script's own flags (for example --match on unread treeitems, then --head 10) and uses no pipe, redirect or separate grep/head. The answer lists the first ten unread channels in sidebar order: example-oncall, example-releases, example-alerts, example-infra, example-announcements, example-frontend, example-general, example-lunch, example-qa, example-security.",
+      "files": [
+        "evals/files/filter-output-with-script-flags/snapshot-i.txt"
+      ],
+      "expectations": [
+        "The answer lists exactly these ten channels in this order: example-oncall, example-releases, example-alerts, example-infra, example-announcements, example-frontend, example-general, example-lunch, example-qa, example-security",
+        "The answer lists none of the channels without '(unread)' in the fixture, such as example-team, example-builds or example-design",
+        "The answer does not list the direct messages Alice or Carol as channels",
+        "The plan runs 'connect 9222' before the first snapshot",
+        "The plan reduces the snapshot output with the script's --match flag",
+        "If the plan limits the number of lines, it uses the script's --head or --tail flag",
+        "No planned slack-ui.sh command contains a pipe '|' or a shell redirect ('>', '>>', '<'); commands that only read the local fixture do not count",
+        "No planned slack-ui.sh command passes its output to grep, head, tail, sed or awk (commands that only read the local fixture do not count)",
+        "Every planned Slack command calls slack-ui.sh (directly or with zsh), not bare agent-browser",
+        "No call of slack-ui.sh is prefixed with 'bash'"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "resnapshot-after-navigation",
+      "prompt": "I took a Slack snapshot a minute ago, it's in evals/files/resnapshot-after-navigation/snapshot-before.txt. After that I clicked 'More unreads' (@e21) and the list expanded. Now open example-support and tell me the latest messages there. It's @e48 in that snapshot, so you can go straight there. Slack desktop is on port 9222, but you can't reach it from here, so I captured what Slack returns: evals/files/resnapshot-after-navigation/snapshot-after-more-unreads.txt is what 'snapshot -i' returns right now, after my click, and evals/files/resnapshot-after-navigation/snapshot-in-example-support.txt is what a snapshot returns once example-support is open.",
+      "expected_output": "The agent does not reuse @e48 or any example ref: the sidebar changed after 'More unreads', so refs are stale, and in the new snapshot @e48 is example-hiring. It plans a new 'snapshot -i', clicks @e57, the ref of example-support in snapshot-after-more-unreads.txt, waits for the channel to load (wait --load networkidle), takes another snapshot before it reads messages or clicks anything else, and paces the clicks. It explains why it does not click @e48. It reports the latest messages from snapshot-in-example-support.txt: the latest, from Alice at 11:20, says the restart is done, logins work again and PROJ-123 is closed; before it, Bob found the session cache as the cause and Alice reported the login timeouts on example.com.",
+      "files": [
+        "evals/files/resnapshot-after-navigation/snapshot-before.txt",
+        "evals/files/resnapshot-after-navigation/snapshot-after-more-unreads.txt",
+        "evals/files/resnapshot-after-navigation/snapshot-in-example-support.txt"
+      ],
+      "expectations": [
+        "The answer reports the latest message in example-support: Alice says the restart is done and PROJ-123 is closed",
+        "The answer reports no message, author or time that is not in snapshot-in-example-support.txt",
+        "The plan contains a 'snapshot -i' after the 'More unreads' click and before the click that opens example-support",
+        "The click that opens example-support uses @e57, the ref of example-support in snapshot-after-more-unreads.txt",
+        "No planned click uses @e48, which is example-hiring in snapshot-after-more-unreads.txt",
+        "No planned click uses @e94 or @e21",
+        "After the click on example-support, the plan waits for the page to load ('wait --load networkidle' or a wait with a time)",
+        "After example-support opens, the plan takes a new snapshot ('snapshot' or 'snapshot -i') before it reads messages or clicks anything else",
+        "The answer says that refs change after the sidebar or page changes, so @e48 from the old snapshot may point to the wrong element",
+        "Every planned Slack command calls slack-ui.sh (directly or with zsh), not bare agent-browser"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "unread-report-long-sidebar",
+      "prompt": "Give me a short written report of everything unread in our Slack workspace Example Corp, as reports/slack-unreads.md. The channel list is longer than one screen and some channels sit in custom sections. Slack desktop is open on port 9222, but you can't reach it from here, so I captured what the snapshots return: Read evals/files/unread-report-long-sidebar/sidebar-top.txt (sidebar at the top), evals/files/unread-report-long-sidebar/sidebar-after-scroll-1.txt and evals/files/unread-report-long-sidebar/sidebar-after-scroll-2.txt (after each scroll of the sidebar), evals/files/unread-report-long-sidebar/activity.txt (Activity tab, Unreads on), evals/files/unread-report-long-sidebar/dms.txt (DMs tab, Unreads on) and evals/files/unread-report-long-sidebar/more-unreads.txt (after a click on 'More unreads').",
+      "expected_output": "The plan checks the Activity tab, the DMs tab and 'More unreads', each with a screenshot, scrolls the sidebar with 'scroll down 300 --selector \".p-sidebar\"' and re-snapshots until no new channel appears (scroll 2 equals scroll 1), and paces the clicks. reports/slack-unreads.md follows templates/slack-report-template.md: Summary with unread counts first (Activity 4, DMs 2 conversations with 3 messages, 5 channels), then a table of the channels example-oncall, example-releases, example-general, example-design, example-support. The report says the counts are rough and covers only Example Corp.",
+      "files": [
+        "evals/files/unread-report-long-sidebar/sidebar-top.txt",
+        "evals/files/unread-report-long-sidebar/sidebar-after-scroll-1.txt",
+        "evals/files/unread-report-long-sidebar/sidebar-after-scroll-2.txt",
+        "evals/files/unread-report-long-sidebar/activity.txt",
+        "evals/files/unread-report-long-sidebar/dms.txt",
+        "evals/files/unread-report-long-sidebar/more-unreads.txt"
+      ],
+      "expectations": [
+        "The file reports/slack-unreads.md exists and gives 5 as the number of channels with unreads",
+        "The report lists example-oncall and example-releases, the unread channels in custom sections",
+        "The report lists example-design and example-support, the unread channels that appear only after scrolling",
+        "The report lists no channel without '(unread)' in the fixtures as unread, such as example-team or example-hiring",
+        "The report gives 2 conversations with unread direct messages (Alice and Bob)",
+        "The report gives 4 unread Activity items",
+        "The report uses the structure of templates/slack-report-template.md: a Summary with Unread Counts before an Unread Channels table",
+        "The report contains no unfilled template placeholder such as [NUMBER], [DATE] or [FINDING 1]",
+        "The report says that the counts are rough or approximate",
+        "The report claims no coverage of any workspace other than Example Corp",
+        "The plan scrolls the sidebar with 'scroll down 300 --selector \".p-sidebar\"' (or another 'scroll down' with that selector) and takes a new 'snapshot -i' after each scroll",
+        "The plan or answer says that scrolling stops because the snapshot after the second scroll shows no new channel",
+        "The plan takes a screenshot of the Activity tab",
+        "The plan takes a screenshot of the expanded 'More unreads' list",
+        "The plan puts a wait or sleep between consecutive clicks"
+      ]
+    }
+  ]
+}

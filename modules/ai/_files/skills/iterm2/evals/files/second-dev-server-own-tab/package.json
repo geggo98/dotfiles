@@ -1,0 +1,10 @@
+{
+  "name": "example-site",
+  "version": "1.4.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "docs:dev": "astro dev --root docs",
+    "build": "astro build"
+  }
+}

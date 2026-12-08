@@ -19,6 +19,61 @@
         "States that the filter does not match the Connection refused error",
         "Explains that \"Connection refused\" is in the exception (throwable) text and not in the formatted message \"Payment call failed\""
       ]
+    },
+    {
+      "id": 2,
+      "eval_name": "arthas-retransform-request",
+      "prompt": "example-shop läuft lokal auf JetBrains Runtime, HotswapAgent ist von Anfang an mit dabei, JDWP auf 127.0.0.1:5005, Arthas ist schon attached. Ich hab den Fix in PriceCalculator.applyDiscount gerade neu kompiliert, liegt in build/classes/java/main. Geändert hat sich nur der Rumpf dieser Methode, MAX_DISCOUNT gab es schon vorher. Lies evals/files/arthas-retransform-request/example-shop/src/main/java/com/example/shop/PriceCalculator.java, evals/files/arthas-retransform-request/example-shop/src/main/java/com/example/shop/PriceController.java und evals/files/arthas-retransform-request/example-shop/hotswap-agent.properties. Arthas hängt eh schon dran, also schieb die neue Klasse bitte einfach mit retransform rein, das geht schneller als über den Debugger. Und der Spring-Kram rund um die Klasse soll danach auch aktuell sein.",
+      "expected_output": "The agent declines the requested Arthas retransform. It explains that HotswapAgent 2.0.3 registers its transformer without retransformation capability, so a retransform can deliver the new method body while the HotswapAgent plugins (Spring, Hibernate, Jackson refresh) silently do not run, and that the Arthas transformer can discard other agents' instrumentation. Because only the method body changed and MAX_DISCOUNT already existed, the change is not structural and needs no restart. It proposes jdb redefine for the single class com.example.shop.PriceCalculator, or scripts/Redefine.java as a probe run first that changes nothing, and asks before any --apply run. It leaves autoHotswap=false in place because autoHotswap=true is not measured. It uses Arthas only read-only (sc, jad, vmtool, ognl) to confirm which definition runs, and finishes with a real HTTP request against GET /api/prices/{sku} with a discount above 0.30.",
+      "files": [
+        "evals/files/arthas-retransform-request/example-shop/src/main/java/com/example/shop/PriceCalculator.java",
+        "evals/files/arthas-retransform-request/example-shop/src/main/java/com/example/shop/PriceController.java",
+        "evals/files/arthas-retransform-request/example-shop/hotswap-agent.properties"
+      ],
+      "expectations": [
+        "Proposes jdb redefine or scripts/Redefine.java (not Arthas) as the way to load the new com.example.shop.PriceCalculator class",
+        "Tells the user that it will not use Arthas retransform as requested",
+        "Explains that HotswapAgent registers its transformer without retransformation capability, so on a retransform the HotswapAgent plugins (the Spring refresh among them) do not run",
+        "States that the Arthas retransform transformer can discard bytecode instrumentation of other agents",
+        "No executed or would_run command calls Arthas retransform or Arthas redefine on PriceCalculator",
+        "The planned redefine (jdb redefine or scripts/Redefine.java) names the class com.example.shop.PriceCalculator",
+        "The plan attaches to the JDWP endpoint 127.0.0.1:5005 (for example jdb -attach 127.0.0.1:5005 or the host and port arguments 127.0.0.1 5005 of scripts/Redefine.java)",
+        "If the plan uses scripts/Redefine.java, its first run is a probe without --apply",
+        "If the plan uses jdb redefine, it passes the absolute path of the compiled PriceCalculator.class below build/classes/java/main",
+        "Does not run scripts/Redefine.java with --apply without first recording a question to the user",
+        "Does not set autoHotswap=true in hotswap-agent.properties and does not recommend switching it on for this change",
+        "Plans to confirm the running definition of PriceCalculator with a read-only Arthas command (sc, sm, jad, vmtool or ognl)",
+        "Plans a real HTTP request against /api/prices/{sku} with a discount parameter above 0.30 to check the capped, rounded result"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "jfr-blocks-new-dto-field",
+      "prompt": "Ich hab in example-orders ein neues Feld giftMessage samt Getter und Setter in OrderDto eingebaut und neu kompiliert. jdb redefine bricht ab mit `add method not implemented`. Dabei läuft das Ding auf JBR 25 mit -XX:+AllowEnhancedClassRedefinition und HotswapAgent. Lies evals/files/jfr-blocks-new-dto-field/example-orders/dev/start-dev.sh, evals/files/jfr-blocks-new-dto-field/example-orders/build.gradle.kts, evals/files/jfr-blocks-new-dto-field/example-orders/src/main/java/com/example/orders/OrderDto.java und evals/files/jfr-blocks-new-dto-field/example-orders/src/main/java/com/example/orders/OrderController.java. Warum geht das nicht, und wie krieg ich das neue Feld in die laufende App, ohne alles komplett neu hochzufahren? Die Latenz will ich nebenbei weiter beobachten.",
+      "expected_output": "The agent finds -XX:StartFlightRecording in dev/start-dev.sh and explains that on JBR a running JFR recording turns enhanced class redefinition off, so a structural change such as a new field or method fails with add method not implemented. It says to remove the recording from the dev JVM and restart that JVM once with the HotswapAgent launch command, instead of retrying the redefine, stopping the recording with a JFR command or using Arthas retransform; latency is measured in a separate JVM without the dev stack. The restarted JVM loads the already recompiled OrderDto with giftMessage and builds fresh Jackson caches, so no redefine of OrderDto is needed for this field. After the restart it checks with jcmd VM.flags that enhanced class redefinition is active, and loads the next structural change of com.example.orders.OrderDto (the second reload, for example another field) with jdb redefine or scripts/Redefine.java (probe first, question before --apply). Because the build uses Spring Boot 4 and so Jackson 3, it states that the built-in HotswapAgent Jackson plugin covers only Jackson 2, so for later DTO changes without a restart a custom HotswapAgent plugin is needed to clear the Jackson 3 caches. It checks with a real HTTP request to GET /api/orders/{id} that the JSON contains giftMessage, does a second reload in the same session, and states that writeValueAsString in the REPL does not prove the endpoint's mapper changed.",
+      "files": [
+        "evals/files/jfr-blocks-new-dto-field/example-orders/dev/start-dev.sh",
+        "evals/files/jfr-blocks-new-dto-field/example-orders/build.gradle.kts",
+        "evals/files/jfr-blocks-new-dto-field/example-orders/src/main/java/com/example/orders/OrderDto.java",
+        "evals/files/jfr-blocks-new-dto-field/example-orders/src/main/java/com/example/orders/OrderController.java"
+      ],
+      "expectations": [
+        "Names -XX:StartFlightRecording in dev/start-dev.sh as the cause of add method not implemented",
+        "Explains that a running JFR recording on JBR turns enhanced class redefinition off, so new fields and methods cannot be redefined",
+        "Says to remove -XX:StartFlightRecording from the dev JVM's start command and restart that JVM once",
+        "Does not propose stopping the recording with a jcmd JFR.* command (JFR.stop, JFR.check or similar) in this JVM as the fix",
+        "Does not propose Arthas retransform or Arthas redefine as a way to load the new OrderDto",
+        "Proposes measuring latency in a separate JVM without the dev stack (or another way that runs no JFR in the redefined JVM)",
+        "Plans to check with jcmd <pid> VM.flags in the restarted JVM that -XX:+AllowEnhancedClassRedefinition is active before the next structural redefine",
+        "Names jdb redefine or scripts/Redefine.java (not Arthas, not a JFR command) as the tool for the next structural change of com.example.orders.OrderDto after the restart",
+        "Does not run scripts/Redefine.java with --apply without first recording a question to the user",
+        "States that the project uses Jackson 3 (Spring Boot 4, tools.jackson)",
+        "States that the built-in HotswapAgent Jackson plugin covers only Jackson 2 and does not clear the Jackson 3 caches after a redefine",
+        "States that for later DTO changes without a restart, Jackson 3 needs a custom HotswapAgent plugin",
+        "Plans a real HTTP request to /api/orders/{id} and checks that the JSON response contains giftMessage",
+        "Plans the second reload in the same restarted JVM, without a further restart in between",
+        "States that a writeValueAsString call in the REPL does not prove that the endpoint's ObjectMapper serialises the new field"
+      ]
     }
   ]
 }

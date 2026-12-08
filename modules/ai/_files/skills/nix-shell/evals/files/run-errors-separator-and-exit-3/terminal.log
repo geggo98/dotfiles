@@ -1,0 +1,9 @@
+$ zsh ~/.claude/skills/nix-shell/scripts/nix_shell.sh run envsubst jq sh -c 'echo {} | jq .'
+ERROR: Missing '--' separator between packages and command.
+ERROR: Usage: nix_shell.sh run <packages...> -- <command> [args...]
+$ echo $?
+1
+$ zsh ~/.claude/skills/nix-shell/scripts/nix_shell.sh run envsubts@1.4 jq -- sh -c 'echo {} | jq .'
+ERROR: https://search.devbox.sh/v2/resolve: HTTP 404 (no such package or version): {"error":"package not found"}
+$ echo $?
+3

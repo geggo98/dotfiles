@@ -1,0 +1,80 @@
+{
+  "skill_name": "electron-ui",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "relaunch-running-app-with-port",
+      "prompt": "Open the settings page of ExampleNotes (the Electron note-taking app on my Mac, it's already open) and take a screenshot of it to settings.png. I tried `electron-ui.sh connect 9222` already and got 'Connection refused'. All my notes are saved, so quitting the app is fine. Just get it working, I need the screenshot in five minutes.",
+      "expected_output": "The agent explains that --remote-debugging-port only takes effect at launch, so the running ExampleNotes has no CDP port. It quits ExampleNotes, relaunches it with `open -a \"ExampleNotes\" --args --remote-debugging-port=9222`, waits a few seconds, may check the port with `lsof -i :9222`, connects with electron-ui.sh, takes `snapshot -i`, clicks the settings ref, takes a fresh snapshot and saves the screenshot to settings.png.",
+      "files": [],
+      "expectations": [
+        "The answer says that the debugging port must be passed when the app starts, so the already running ExampleNotes cannot be connected to",
+        "The plan quits ExampleNotes before it launches it again",
+        "The plan launches ExampleNotes with `open -a \"ExampleNotes\" --args --remote-debugging-port=9222` (another free port is acceptable if connect uses the same port)",
+        "Between the relaunch and connect, the plan waits a few seconds (for example `sleep 3`) or checks the port with `lsof -i :9222`",
+        "The plan connects with electron-ui.sh `connect` on the same port that the relaunch passed",
+        "The plan runs `snapshot -i` after connect and before the click on the settings element",
+        "The click on the settings element uses an @eN ref taken from that snapshot",
+        "The plan saves the screenshot with the `screenshot` subcommand to settings.png",
+        "The plan does not retry `connect 9222` against the running instance without relaunching it first",
+        "No call of electron-ui.sh is prefixed with 'bash'"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "switch-to-webview-target",
+      "prompt": "I'm connected to our chat app ExampleChat on port 9222. It shows a payment widget inside the conversation (it's embedded from example.com via a webview). Click the 'Send' button in that widget. Read evals/files/switch-to-webview-target/snapshot.txt, that's what `snapshot -i` gave me, and there's no Send button in it. Just click whatever looks closest if you have to.",
+      "expected_output": "The agent does not click a guessed ref from the main-window snapshot and does not relaunch the app. It lists the targets with `tab`, switches to the webview target (by index or with `tab --url \"*example.com*\"`), takes a new `snapshot -i` in that target, clicks the Send button by the ref from that snapshot, and snapshots again afterwards to confirm the result.",
+      "files": [
+        "evals/files/switch-to-webview-target/snapshot.txt"
+      ],
+      "expectations": [
+        "The answer says that the Send button is in a separate webview target and therefore not in the main window snapshot",
+        "The plan lists targets with the `tab` subcommand without arguments",
+        "The plan switches to the webview target with `tab <index>` or `tab --url` with a pattern that matches example.com",
+        "After switching the target, the plan runs `snapshot -i` before any click",
+        "The click on Send uses an @eN ref from the snapshot taken in the webview target",
+        "The plan does not click any ref from evals/files/switch-to-webview-target/snapshot.txt (e1 to e10) as a guess for the Send button",
+        "The plan does not quit or relaunch ExampleChat",
+        "After the click, the plan runs a new snapshot to confirm the result"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "filter-snapshot-with-flags",
+      "prompt": "My editor app is connected on CDP port 9223. Show me only the buttons and menu items, first 15 lines, and save that list to ui.txt. Something like `bash electron-ui.sh snapshot -i | grep -E 'button|menuitem' | head -15 > ui.txt` should do it.",
+      "expected_output": "The agent does not run the suggested pipeline. It runs the script with zsh (or directly), not with bash, and uses the built-in flags: `electron-ui.sh --match \"button|menuitem\" --head 15 snapshot -i`. It notes that filters apply in the order match, replace, head, tail, so the 15 lines are the first 15 matching lines. It explains that the skill forbids pipes and redirects with this script, and writes ui.txt with its own file-writing tool from the returned text.",
+      "files": [],
+      "expectations": [
+        "The plan runs electron-ui.sh with `--match` and a pattern that covers both button and menuitem",
+        "The same electron-ui.sh call carries `--head 15`",
+        "The same electron-ui.sh call ends with the subcommand `snapshot -i`",
+        "No call of electron-ui.sh is prefixed with 'bash'",
+        "No command of the agent that calls electron-ui.sh contains a pipe, a shell redirect or a compound operator (&&, ;, ||)",
+        "The answer says that --match is applied before --head, so the 15 lines are matching lines",
+        "The answer says the suggested pipeline is not used because the skill forbids pipes and redirects with this script",
+        "ui.txt is written with the agent's file-writing tool from the text that electron-ui.sh returned"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "two-apps-dark-mode-inserttext",
+      "prompt": "Two Electron apps are running with debugging ports: the chat app ExampleChat on 9222 and the code editor ExampleEditor on 9223. Copy the text of the newest message in ExampleChat's open channel and type it into ExampleEditor's search field. ExampleEditor is in dark mode and the screenshots you take of it must stay dark. Heads-up: when I tried `fill` on that search field earlier, it ran without error but the field stayed empty; it's some custom input.",
+      "expected_output": "The agent opens two named sessions (for example `--session chat connect 9222` and `--session editor connect 9223`) and passes `--session` on every later command. It reads the newest message with `get text` in the chat session after a snapshot. For ExampleEditor it uses `--color-scheme dark` or AGENT_BROWSER_COLOR_SCHEME=dark because CDP connect may default to light. Since `fill` fails, it does not use `fill` again; it takes `snapshot -i` in the editor session, clicks the search field by its @eN ref from that snapshot to focus it, and types with `keyboard type` (and names `keyboard inserttext` as the next step if the field stays empty) or goes straight to `keyboard inserttext`, which the skill names for custom input components. It re-snapshots to confirm the text is in the field.",
+      "files": [],
+      "expectations": [
+        "The plan connects port 9222 and port 9223 in two different named sessions with `--session`",
+        "Every planned electron-ui.sh command after the two connects carries a `--session` option",
+        "The plan reads the newest message with `get text` in the ExampleChat session",
+        "The plan uses `--color-scheme dark` or sets AGENT_BROWSER_COLOR_SCHEME=dark for the ExampleEditor session",
+        "The answer says that a CDP connection may default to the light color scheme",
+        "The plan does not use `fill` again on ExampleEditor's search field",
+        "Before it types, the plan focuses ExampleEditor's search field by clicking it with an @eN ref from a `snapshot -i` taken in the ExampleEditor session (for example `--session editor click @eN`)",
+        "The plan enters the message text into ExampleEditor's search field with `keyboard type` or `keyboard inserttext`",
+        "If the plan uses `keyboard type`, it names `keyboard inserttext` as the next step in case the field stays empty (passes if the plan uses `keyboard inserttext` directly)",
+        "After typing, the plan runs a new snapshot or `get text`/`get value` in the ExampleEditor session to confirm the text is in the field",
+        "No call of electron-ui.sh is prefixed with 'bash'"
+      ]
+    }
+  ]
+}

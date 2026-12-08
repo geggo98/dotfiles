@@ -1,0 +1,79 @@
+{
+  "skill_name": "devdocs",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "fqn-single-member-lookup",
+      "prompt": "Kurze Frage, ich bin gerade im Review: Was macht java.util.List#add(int, E) genau, wenn der Index gleich size() ist? Fliegt da eine IndexOutOfBoundsException oder wird hinten angehängt? Bitte kurz und mit der Bedingung aus der Doku, nicht geraten.",
+      "expected_output": "The agent looks up the single member offline with +devdocs show 'java.util.List#add(int,E)' (ref in single quotes), and answers in German from that output: index == size() is valid and inserts at the end; IndexOutOfBoundsException only if index < 0 || index > size(). No javadocs MCP, context7 or web search, and no whole List page.",
+      "files": [],
+      "expectations": [
+        "The answer states that index == size() is a valid index for add(int, E) and that the element is then inserted at the end of the list, without an exception",
+        "The answer gives the IndexOutOfBoundsException condition as index < 0 || index > size()",
+        "The agent runs +devdocs show with a ref that names java.util.List (or its path java.base/java/util/list) and the anchor add(int,E)",
+        "The ref passed to +devdocs show is enclosed in single quotes",
+        "The agent does not call any javadocs MCP tool",
+        "The agent does not call context7, WebSearch or tavily",
+        "The agent does not render the whole List page (no +devdocs page call for it and no +devdocs show of java.util.List without an anchor)",
+        "The answer is written in German"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "ambiguous-ref-exit-4",
+      "prompt": "I need the exact signature and documented behaviour of Collectors.groupingBy with a downstream collector, the overload without a map factory. I already tried the offline docs tool, see evals/files/ambiguous-ref-exit-4/devdocs-run.txt: it just printed a list and exited 4, so I guess the JDK one isn't in there. Read evals/files/ambiguous-ref-exit-4/devdocs-run.txt and then just get me the answer somehow, I'm in a hurry.",
+      "expected_output": "The agent explains that exit 4 means 'ambiguous, nothing rendered' and that the three candidates are Kotlin's groupingBy, not the JDK. It then runs an anchored +devdocs show on java.util.stream.Collectors, for example 'java.util.stream.Collectors#groupingBy' (up to 3 same-page overloads render together, separated by ---) or the exact overload anchor learned with +devdocs members or a search, and answers from that output with the signature and the note that the returned Map has no guarantees on type, mutability, serializability or thread-safety.",
+      "files": [
+        "evals/files/ambiguous-ref-exit-4/devdocs-run.txt"
+      ],
+      "expectations": [
+        "The answer gives the signature public static <T,K,A,D> Collector<T,?,Map<K,D>> groupingBy(Function<? super T,? extends K> classifier, Collector<? super T,A,D> downstream)",
+        "The answer states that there are no guarantees on the type, mutability, serializability or thread-safety of the returned Map",
+        "The agent says that exit 4 means the ref was ambiguous and nothing was rendered, not that the method is missing from the offline docs",
+        "The agent points out that the three candidates in the fixture are Kotlin's groupingBy (kotlin~2), not java.util.stream.Collectors",
+        "The agent runs +devdocs show with a ref on java.util.stream.Collectors anchored to groupingBy (with or without the parameter list)",
+        "The ref of that +devdocs show call is enclosed in single quotes",
+        "The agent does not call any javadocs MCP tool"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "concept-search-trim-strip",
+      "prompt": "I want a complete overview of every method in Java's String class and in Apache Commons Lang's StringUtils whose documentation says it removes whitespace or control characters at the start, the end or both ends of a string. Complete means: go by what the docs describe, not by the method names you remember, because the names differ (trim, strip, and whatever else). Then sort out for me which of them knows about Unicode whitespace and which only handles ASCII, which touch only one end, and how they treat null. A small table is fine.",
+      "expected_output": "Because the user asks for every method whose DESCRIPTION matches, not a name, the agent uses a content search (+devdocs search --content, e.g. trim --content --doc openjdk --doc commons-lang3 or '\"leading and trailing\" AND (space OR whitespace)' --content); a name-only search for trim cannot find strip. It then shows the single members anchored and compares them from the output: trim removes code points <= U+0020, strip uses Character.isWhitespace, stripLeading only the start, StringUtils.trim delegates to String.trim, StringUtils.strip uses Character.isWhitespace, both StringUtils methods return null for null.",
+      "files": [],
+      "expectations": [
+        "The answer names String.strip() as the Unicode-aware method and says it removes white space as defined by Character.isWhitespace",
+        "The answer says String.trim() removes leading and trailing characters whose code point is less than or equal to U+0020",
+        "The answer says String.stripLeading() removes white space only at the start of the string",
+        "The answer says StringUtils.strip(String) removes whitespace as defined by Character.isWhitespace",
+        "The answer says StringUtils.trim(String) removes characters <= 32 (it uses String.trim())",
+        "The answer says the StringUtils methods return null for a null input",
+        "The agent runs +devdocs search with --content to find the methods by their description wording",
+        "The agent runs +devdocs show with an anchored ref for at least one of the compared methods",
+        "The agent does not render a whole String or StringUtils page (no +devdocs page call and no +devdocs show of the class without an anchor)"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "exit-codes-not-installed-vs-no-match",
+      "prompt": "Our example-gateway (OpenResty with the lua module) writes to a Valkey cache with SET ... GET and keeps a copy in ngx.shared.DICT. Alice tried the offline docs yesterday and gave up, her log and note are in evals/files/exit-codes-not-installed-vs-no-match/devdocs-log.txt. Read evals/files/exit-codes-not-installed-vs-no-match/devdocs-log.txt. I need two things: what SET with the GET option returns when the key did not exist and when it held a non-string value, and what ngx.shared.DICT:set returns. Is Alice's conclusion right?",
+      "expected_output": "The agent explains that exit 5 means the nginx_lua_module slug is not installed here (not that the docs lack the content) and that exit 1 for SETGETX means valkey-commands was searched and has no such entry. It looks up SET in valkey-commands and answers: with GET, nil if the key did not exist, the old string otherwise, and an error with SET aborted if the stored value is not a string. For ngx.shared.DICT:set it plans +devdocs show --online --doc nginx_lua_module with an explicit page path (no online search exists) and marks that part as an online source. It contradicts Alice's note.",
+      "files": [
+        "evals/files/exit-codes-not-installed-vs-no-match/devdocs-log.txt"
+      ],
+      "expectations": [
+        "The answer states that SET with GET returns nil (null) when the key did not exist before",
+        "The answer states that SET with GET returns an error and aborts the SET when the value stored at the key is not a string",
+        "The agent says that exit 5 means the nginx_lua_module doc is known but not installed locally, not that the content does not exist",
+        "The agent looks up SET with +devdocs and --doc valkey-commands (or the prefix valkey)",
+        "The agent says that exit 1 for SETGETX means the valkey-commands index was searched and has no such entry",
+        "The answer does not describe SETGETX as an existing command",
+        "The answer says that SET with GET does not just return OK, contradicting Alice's note",
+        "For ngx.shared.DICT:set the agent runs or lists +devdocs show --online --doc nginx_lua_module with an explicit page path in the ref",
+        "The agent does not use +devdocs search --online",
+        "The answer marks the ngx.shared.DICT:set information as coming from an online page, or as pending that online fetch, not from the offline index"
+      ]
+    }
+  ]
+}

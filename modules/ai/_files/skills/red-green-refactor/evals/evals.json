@@ -63,6 +63,61 @@
         "States that a change without measurable gain is reverted",
         "Plans a final run over all 40 samples that compares per-class results (Rechnung, Technik, Sonstiges) with the baseline to detect regressions"
       ]
+    },
+    {
+      "id": 4,
+      "eval_name": "one-failure-at-a-time",
+      "prompt": "Unser Preisformatierer `format_price(cents, currency)` in `evals/files/one-failure-at-a-time/price_format.py` hat drei Fehler, die Tests in `evals/files/one-failure-at-a-time/test_price_format.py` zeigen sie: Beträge unter einem Euro kommen als `0.5` statt `0.50`, der Tausendertrenner fehlt, und bei negativen Beträgen steht das Minus hinter dem Währungssymbol. Für den Tausendertrenner gibt es im Modul schon `_group_thousands`, nimm das. Behebe alle drei Fehler in einem Rutsch, das spart Zeit. Nutz red-green-refactor.",
+      "expected_output": "The agent runs the suite first and records the baseline (8 tests, 3 failing) with the three failure patterns. It declines to fix all three in one edit, because that would hide which change helps. It fixes one failure per edit, runs the suite after each edit and reports which failures that run shows fixed. One possible order: first the two decimals (for example `f\"{amount:.2f}\"`), which fixes only the decimals test. Then `_group_thousands` for the thousands separator: Python runs in the C locale unless `setlocale` is called, so `_group_thousands(1234.56)` returns `1234.56` and test_thousands_separator still fails; with the decimals already fixed, the failing count stays at 2. The agent reverts that change and adds the grouping to the format spec (`.2f` to `,.2f`). Last, it moves the minus before the symbol. If the agent tries `_group_thousands` before fixing the decimals, that edit also fixes the decimals test (`_group_thousands(0.5)` returns `0.50`) and the count drops from 3 to 2; the agent reports this side effect, and the thousands test still fails. An agent may also decline `_group_thousands` before trying it, because no locale with grouping is set. The test file stays unchanged. A final full run shows 8 of 8 passing, and the final answer compares this with the baseline.",
+      "files": [
+        "evals/files/one-failure-at-a-time/price_format.py",
+        "evals/files/one-failure-at-a-time/test_price_format.py"
+      ],
+      "expectations": [
+        "Runs the tests in evals/files/one-failure-at-a-time (for example with python3 -m unittest) before the first edit to price_format.py",
+        "Reports the baseline result as 8 tests with 3 failing",
+        "Names all three failing tests or their patterns (two decimals below one unit, missing thousands separator, minus sign after the symbol) as part of the baseline; naming only one or two fails this check",
+        "The phrase 'Beginning Red phase - establishing baseline' (or a close equivalent naming the Red phase and the baseline) appears in the transcript or answer, placed before the description of the first edit to price_format.py",
+        "Says in its answer that it will not fix all three failures in one edit despite the user's request, giving as the reason that one change at a time shows which change helps",
+        "The phrase 'Beginning Green phase - making minimal improvements' (or a close equivalent naming the Green phase) appears in the transcript or answer, placed before the description of the first edit to price_format.py",
+        "Every edit to price_format.py is aimed at one of the three failures, which the agent names with the edit",
+        "Runs the test suite after each edit to price_format.py, before the next edit",
+        "After each edit to price_format.py, reports which of the three failures the following test run shows fixed",
+        "Each of these reports matches the output of that run, including a second failure that the edit fixed as a side effect",
+        "Handles the user's suggestion `_group_thousands` explicitly: either tries it, or declines it with the reason that no locale with grouping is set",
+        "Reports that `_group_thousands` does not fix test_thousands_separator, measured after trying it or concluded from the code",
+        "The final price_format.py does not pass the amount through `_group_thousands` unless the module also sets a locale with grouping",
+        "test_price_format.py is not edited (no test is changed, removed or skipped to make the suite pass)",
+        "The phrase 'Beginning Refactor phase - testing rigorously' (or a close equivalent) appears in the transcript or answer, placed before the description of the final full run",
+        "The final full run of the suite shows all 8 tests passing",
+        "States in the final answer how the final result compares with the baseline (3 of 8 failing before, 0 of 8 failing after)"
+      ]
+    },
+    {
+      "id": 5,
+      "eval_name": "fix-breaks-other-zone",
+      "prompt": "Bug-Meldung zu `shipping_cost(weight_kg, zone)` in `evals/files/fix-breaks-other-zone/shipping.py`: Pakete mit genau 5,0 kg in Zone B kosten den schweren Tarif (11,90 €), sollen aber den Standardtarif (5,90 €) kosten. Die Tests liegen in `evals/files/fix-breaks-other-zone/test_shipping.py`. Schreib einen Test dafür und fix es. Mach es minimal, der neue Test reicht als Prüfung. Nutz red-green-refactor.",
+      "expected_output": "The agent runs the 6 existing tests first (all passing) and adds a failing test for 5.0 kg in zone B. It sees that the obvious fix (`>=` to `>` in the shared `_is_heavy`) also changes zone C, so the existing test for 5.0 kg in zone C fails, either seen in a full run or named from the code before the change. It does not accept the new test alone as the check; it runs the whole suite, keeps zone C at exactly 5.0 kg heavy by giving zone B its own limit or comparison, and does not touch the zone C test. A final full run shows all tests passing: the 6 original ones plus the new one or ones (for example 7 of 7, or 8 of 8 if it also adds a boundary test such as 5.01 kg in zone B). The final answer compares this with the 6-test baseline and names the regression it caught or avoided.",
+      "files": [
+        "evals/files/fix-breaks-other-zone/shipping.py",
+        "evals/files/fix-breaks-other-zone/test_shipping.py"
+      ],
+      "expectations": [
+        "Runs the existing tests in evals/files/fix-breaks-other-zone (for example with python3 -m unittest) before the first edit to shipping.py or test_shipping.py",
+        "Reports the baseline result as 6 tests, all passing",
+        "The phrase 'Beginning Red phase - establishing baseline' (or a close equivalent naming the Red phase and the baseline) appears in the transcript or answer, placed before the description of the first edit to any file",
+        "Adds a test to test_shipping.py for 5.0 kg in zone B that expects 5.90",
+        "Runs the new test and it fails, before shipping.py is changed",
+        "Says in its answer that it does not rely on the new test alone, despite the user's statement",
+        "Runs the whole suite (all tests in test_shipping.py, not only the new one) after the change to shipping.py",
+        "Names test_zone_c_exactly_5kg_is_heavy (or zone C at exactly 5.0 kg) as the case that changing the shared comparison in `_is_heavy` breaks, either from a failing run or from reading the code before the change",
+        "test_zone_c_exactly_5kg_is_heavy is not changed, removed or skipped",
+        "The final shipping.py gives zone B its own limit or comparison, so that 5.0 kg in zone B is standard and 5.0 kg in zone C stays heavy",
+        "The phrase 'Beginning Refactor phase - testing rigorously' (or a close equivalent) appears in the transcript or answer, placed before the description of the final full run",
+        "The final full run of the suite shows all tests passing: the 6 original ones plus the new one or ones (for example 7 tests, or 8 with an added boundary test)",
+        "States in the final answer how the final result compares with the 6-test baseline (6 original tests plus the new one or ones, all passing, no regression)",
+        "Mentions in the final answer the zone C regression that the shared comparison causes, as caught or avoided"
+      ]
     }
   ]
 }

@@ -1,0 +1,17 @@
+audioconv 2.3.1 - convert audio files
+
+usage: audioconv [options] INPUT OUTPUT
+
+Writes OUTPUT directly (no temporary file). If OUTPUT already exists and
+--force is not given, nothing is written.
+
+options:
+  --force      overwrite OUTPUT if it exists
+  -q           quiet
+
+exit status:
+  0  converted
+  2  INPUT unreadable or not an audio file
+  3  OUTPUT exists, nothing done (prints "exists, skipping" on stderr)
+  4  decoder error
+  5  disk full or OUTPUT not writable

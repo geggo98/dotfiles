@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Length 153 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Q3 Review - Example Corp) Tj T* (Revenue grew 12 percent over Q2.) Tj T* (Main driver: the new subscription plan.) Tj T* ET
+endstream
+endobj
+3 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 2 0 R >>
+endobj
+4 0 obj
+<< /Length 173 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Costs) Tj T* (Hosting costs fell 4 percent after the move to example.com CDN.) Tj T* (Hiring: two engineers joined the platform team.) Tj T* ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 128 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Risks) Tj T* (Supplier delays may push the Q4 launch by two weeks.) Tj T* (Owner: Alice.) Tj T* ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 98 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Appendix) Tj T* (Detailed tables follow on the next pages.) Tj T* ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 10 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R] /Count 4 >>
+endobj
+11 0 obj
+<< /Type /Catalog /Pages 10 0 R >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000283 00000 n 
+0000000410 00000 n 
+0000000634 00000 n 
+0000000761 00000 n 
+0000000940 00000 n 
+0000001067 00000 n 
+0000001215 00000 n 
+0000001342 00000 n 
+0000001418 00000 n 
+trailer
+<< /Size 12 /Root 11 0 R >>
+startxref
+1469
+%%EOF

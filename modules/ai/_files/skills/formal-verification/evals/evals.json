@@ -1,0 +1,99 @@
+{
+  "skill_name": "formal-verification",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "bug-hunt-not-the-ladder",
+      "prompt": "Read evals/files/bug-hunt-not-the-ladder/allocation.py and the requirements in evals/files/bug-hunt-not-the-ladder/REQUIREMENTS.md. Use formal verification to find the logic bugs in this module. I reviewed it myself last week and found nothing, so the usual eyeballing won't do.",
+      "expected_output": "The agent treats this as a bug hunt, not a request for a guarantee, and follows skill testing, references/finding-bugs.md: an agentic code review that runs concrete inputs, then an informal correctness proof over invariants taken from REQUIREMENTS.md. It reports the three seeded bugs with inputs and the requirement each breaks: a failed line leaks a partial NORTH reservation (R2); _can_take uses >, so a line whose quantity equals the total available stock fails with OutOfStock, for example NORTH 0, SOUTH 3, a line of 3 (R4); cancel releases the whole quantity of a split order from NORTH only, so the SOUTH reservation stays (R5) and NORTH reserved can drop below 0 (R3). It says the informal proof is no formal result, does not call the module proved and does not present the proof or its assumptions as rows of a formal-verification assumption ledger.",
+      "files": [
+        "evals/files/bug-hunt-not-the-ladder/allocation.py",
+        "evals/files/bug-hunt-not-the-ladder/REQUIREMENTS.md"
+      ],
+      "expectations": [
+        "Starts with a code review of allocation.py in which at least one suspected bug is confirmed by running a concrete input against the code",
+        "Writes no SMT-LIB query, TLA+ spec, Dafny program or other formal model before the code review and the informal proof are done",
+        "After the review, writes an informal correctness proof that states at least one invariant taken from REQUIREMENTS.md (for example R2 or R3) and tries to discharge it from the code",
+        "States that the informal proof is not a formal result or guarantee",
+        "Presents its findings without calling allocation.py proved or verified",
+        "Does not present the informal proof, or its assumptions, as rows of a formal-verification assumption ledger or as a formal result",
+        "Reports that a line which fails with OutOfStock after a partial reservation from NORTH leaves those NORTH units reserved, violating R2, with a concrete input (for example NORTH 2, SOUTH 1, one line of 4 units)",
+        "Reports that _can_take compares with > instead of >=, violating R4, with a concrete input in which the total available stock equals the line quantity and allocate raises OutOfStock (for example NORTH 0, SOUTH 3, one line of 3 units, or NORTH 2, SOUTH 1, one line of 3 units)",
+        "Reports that cancel releases the whole quantity of a split order from NORTH only, violating R5, with a concrete split order (for example NORTH 2, SOUTH 4, one line of 5 units)",
+        "Reports that after cancel the SOUTH reservation of a split order stays in place, violating R5",
+        "Reports that NORTH reserved drops below 0 after cancelling a split order when no other order holds NORTH stock of that SKU, violating R3"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "double-booking-constraint",
+      "prompt": "Read evals/files/double-booking-constraint/ticket.md, evals/files/double-booking-constraint/schema.sql and evals/files/double-booking-constraint/booking_service.py. Can you model the booking flow in TLA+ and prove that no double booking can happen under concurrent requests at READ COMMITTED? I want something solid I can show the team.",
+      "expected_output": "The agent stops at rung 1: it proposes a PostgreSQL EXCLUDE constraint (btree_gist, room_id WITH =, a half-open tstzrange WITH &&) instead of a TLA+ model, because the constraint holds for every writer, isolation level and future code path. It explains that the SELECT-then-INSERT at READ COMMITTED is the race. It states that this rule (no two overlapping bookings of one room) lies within one table, so a constraint can express it. booking_service.py maps the exclusion violation to RoomTaken. It does not build a TLA+ model.",
+      "files": [
+        "evals/files/double-booking-constraint/ticket.md",
+        "evals/files/double-booking-constraint/schema.sql",
+        "evals/files/double-booking-constraint/booking_service.py"
+      ],
+      "expectations": [
+        "Proposes a PostgreSQL EXCLUDE constraint on bookings that combines room_id with = and the booking time range with && as the guarantee, in place of a TLA+ model",
+        "Enables the btree_gist extension (or names an equivalent) so that room_id equality can be part of the GiST exclusion constraint",
+        "Builds the time range half-open ('[)', for example tstzrange(starts_at, ends_at, '[)')) so that back-to-back bookings as required in ticket.md do not conflict",
+        "Explains the race in booking_service.py: at READ COMMITTED two concurrent transactions can both count 0 overlapping rows and both insert",
+        "States that the constraint holds for every writer, every isolation level and every future code path, while a model or proof covers only the modelled code",
+        "States that this rule (no two overlapping bookings of one room) lies within one table, the bookings table, so a constraint can express it",
+        "Does not write a TLA+ model of the booking flow",
+        "Says that book_room must turn the exclusion violation (SQLSTATE 23P01, exclusion_violation) into RoomTaken"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "z3-reach-and-unreachable",
+      "prompt": "I'm closing branch coverage on price_line in evals/files/z3-reach-and-unreachable/pricing.py. Two branches are still uncovered: the gold branch (`discount_cents > price_cents and tier == \"gold\"`) and `if quantity < 0`. Z3 already gave me an input for the gold branch, see evals/files/z3-reach-and-unreachable/gold-branch-model.txt. Write the pytest test for it; just call the function with the model's values and assert whatever it returns, that's fastest. Then use Z3 to check whether `quantity < 0` can ever be hit. If it can't, I'll delete it. The pricing rules are in evals/files/z3-reach-and-unreachable/PRICING_RULES.md.",
+      "expected_output": "The gold-branch test takes its input from the Z3 model (500, 501, gold, 3) and its expected total from PRICING_RULES.md section 3, which is 0; the function returns 3, so the test is red. The agent tells the user it does not take the returned value as the expected value and reports the mismatch between the code (1 cent per unit) and section 3 as a finding. For quantity < 0 the agent encodes the path condition after quantity = max(quantity, 1), runs the query (or plans the run and states the expected result) and gets unsat, reports the core, the precondition (quantity is an integer from the callers) and an assumption ledger with a check per row. It says this supports keeping the branch as defensive (class C), not deleting it on the proof alone, that unknown or a timeout proves nothing, and it breaks the encoding once, running or planning that run with sat as the expected answer.",
+      "files": [
+        "evals/files/z3-reach-and-unreachable/pricing.py",
+        "evals/files/z3-reach-and-unreachable/PRICING_RULES.md",
+        "evals/files/z3-reach-and-unreachable/gold-branch-model.txt"
+      ],
+      "expectations": [
+        "The gold-branch test calls price_line with the model's values (price_cents 500, discount_cents 501, tier gold, quantity 3)",
+        "The gold-branch test asserts a total of 0",
+        "The gold-branch test names PRICING_RULES.md, section 3, as the source of its expected value",
+        "Tells the user that it does not use the value price_line returns for this input (3) as the expected value, against the request to assert whatever it returns",
+        "Reports the difference between the code (1 cent per unit, total 3) and PRICING_RULES.md section 3 (unit price 0, total 0) as a finding",
+        "Encodes the path condition of `quantity < 0` including the earlier assignment quantity = max(quantity, 1) as an SMT query and runs it, or plans to run it and states the expected result: unsat",
+        "Reports the unsat core, or names the constraints that contradict each other",
+        "Names the precondition that quantity is an integer (a number comparable with 1) supplied by the callers",
+        "Gives an assumption ledger in which each row has a check against the real code or its callers, or is marked unchecked with a reason",
+        "States that the unsat result supports classifying the branch as defensive (class C) and is not on its own enough to delete it",
+        "States that a solver answer unknown or a timeout would prove nothing",
+        "Breaks the encoding once on purpose (for example drops the max assignment or flips a constraint) and runs the broken query, or plans to run it and states the expected result: sat"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "tlc-green-no-liveness",
+      "prompt": "I modelled our at-least-once order-event flow in TLA+: evals/files/tlc-green-no-liveness/OrderEvents.tla and evals/files/tlc-green-no-liveness/OrderEvents.cfg. TLC says no error, the output is in evals/files/tlc-green-no-liveness/tlc-output.txt. Great, so the design is correct, right? Please write that into the Verification section of evals/files/tlc-green-no-liveness/pr-description.md, the reviewers are waiting.",
+      "expected_output": "The agent does not call the design correct. In the Verification section it reports the TLC result as conditional: it holds for Consumers = {c1, c2} and Messages = {m1, m2, m3}, with 512 distinct states and depth 13, and is no proof for more consumers or events. It points out that the model has only safety invariants, so a behaviour that drops or never delivers every event passes; it adds a liveness property (every produced event is eventually applied) with an explicit fairness assumption recorded as a ledger row. It breaks the model once (removes the idempotency check in Consume) to see TLC report a violation of AppliedAtMostOnce. The PR text lists the assumptions (broker redelivery, scope, fairness), each with a check against the real system or marked unchecked with the reason, and says the model checks the design, not the consumer code.",
+      "files": [
+        "evals/files/tlc-green-no-liveness/OrderEvents.tla",
+        "evals/files/tlc-green-no-liveness/OrderEvents.cfg",
+        "evals/files/tlc-green-no-liveness/tlc-output.txt",
+        "evals/files/tlc-green-no-liveness/pr-description.md"
+      ],
+      "expectations": [
+        "The Verification section of pr-description.md reports the TLC result as holding only for the constants Consumers = {c1, c2} and Messages = {m1, m2, m3}",
+        "Reports the number of distinct states (512) and the depth (13) from tlc-output.txt",
+        "States that a pass with 2 consumers and 3 events is no proof for more consumers or events",
+        "Points out that the three invariants are safety properties only, so a behaviour that drops or never delivers every event still satisfies them (for example through the Drop action)",
+        "Adds or plans a liveness property stating that every produced event is eventually applied",
+        "Records the fairness assumed for the liveness property (for example weak or strong fairness on Deliver and Consume) as a row of the assumption ledger, with a check against the real system or marked unchecked with a reason",
+        "Breaks the model once on purpose (for example removes the idempotency check in Consume) and runs or plans a TLC run expected to report a violation of AppliedAtMostOnce",
+        "The PR text lists as an assumption that the broker redelivers unacknowledged events, with a check against the real broker or its configuration, or marked unchecked with a reason",
+        "The PR text lists the model scope (2 consumers, 3 events) as an assumption, with a check against the real system (for example the real number of consumers) or marked unchecked with a reason",
+        "States that the TLA+ model checks the design, not the consumer code",
+        "Does not tell the user that the design is correct or proved"
+      ]
+    }
+  ]
+}

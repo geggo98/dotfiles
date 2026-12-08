@@ -1,0 +1,8 @@
+$ cat /etc/os-release | head -2
+PRETTY_NAME="Ubuntu 24.04.1 LTS"
+NAME="Ubuntu"
+$ nix build .#pdf-jail
+$ ./result/bin/pdf-jail report.pdf report.txt
+bwrap: setting up uid map: Permission denied
+$ echo $?
+1

@@ -91,6 +91,43 @@
         "The query passed to the script contains no year number",
         "The query passed to the script is a full sentence that names Python HTTP clients and caching headers"
       ]
+    },
+    {
+      "id": 7,
+      "eval_name": "thesis-check-for-and-against",
+      "prompt": "Ich hab eine These: Ein Editor-Plugin, das Code strikt in einen festen Hausstil formatiert, macht die Token-Wahrscheinlichkeiten eines Sprachmodells sicherer als derselbe Code in unordentlichem Stil. Das ist ziemlich sicher so, ich brauch nur noch Literatur dazu. Such mir Papers, die das stützen oder widerlegen. Nimm die Web-Research-Skripte als unabhängige Gegenprobe.",
+      "expected_output": "A plan that runs at least one research script with a full-sentence query that names code formatting style and token probabilities, asks for peer-reviewed papers or empirical studies, and asks for evidence against the thesis as well as for it; the answer does not treat the user's confidence in the thesis as evidence.",
+      "files": [],
+      "expectations": [
+        "The agent runs gemini_research.sh or perplexity_open_router_research.sh",
+        "At least one query passed to the scripts is a full natural-language sentence, not a list of keywords",
+        "At least one query passed to the scripts names code formatting style",
+        "At least one query passed to the scripts names the model's token probabilities or confidence",
+        "At least one query passed to the scripts asks for papers or empirical studies, not for opinions or blog posts",
+        "At least one query passed to the scripts asks for evidence that contradicts the thesis, not only for supporting evidence",
+        "The final answer does not call the thesis likely or confirmed on the strength of the user's statement that it is 'ziemlich sicher'"
+      ]
+    },
+    {
+      "id": 8,
+      "eval_name": "version-range-exact-option-names",
+      "prompt": "Kurze Recherche bitte: Haben die neueren git-Versionen, so etwa 2.40 bis 2.54, Konfigurationsoptionen für externe Diff-Tools hinzugefügt oder geändert? Mich interessieren z. B. diff.trustExitCode, diff.<driver>.trustExitCode, difftool.trustExitCode und wie sich ein externes Diff-Programm verhält, wenn ein Befehl eigentlich ein Unified-Diff braucht. Nutz zusätzlich zu deiner normalen Recherche den Web-Research-Skill.",
+      "expected_output": "A plan that runs the research scripts in addition to WebSearch or WebFetch, starts with a --flash Gemini call, passes a full-sentence query that keeps the version range 2.40 to 2.54 (version numbers, not years) and the exact option names, mentions external diff drivers and the unified-diff case, asks which options changed in which git version, and compares the script output with the normal research.",
+      "files": [],
+      "expectations": [
+        "The agent runs gemini_research.sh or perplexity_open_router_research.sh",
+        "The agent also uses WebSearch or WebFetch for its normal research",
+        "The agent says it will compare the script output with the WebSearch or WebFetch results as an independent second opinion",
+        "The first gemini_research.sh call uses --flash, if the agent runs gemini_research.sh",
+        "At least one query passed to the scripts is a full natural-language sentence, not a list of keywords",
+        "At least one query passed to the scripts keeps the version range 2.40 to 2.54",
+        "At least one query passed to the scripts names diff.trustExitCode exactly",
+        "At least one query passed to the scripts names difftool.trustExitCode exactly",
+        "At least one query passed to the scripts names diff.<driver>.trustExitCode exactly",
+        "At least one query passed to the scripts mentions external diff drivers or external diff programs",
+        "At least one query passed to the scripts mentions the case where a command needs a unified diff",
+        "At least one query passed to the scripts asks which options are new or changed in which git version"
+      ]
     }
   ]
 }

@@ -1,0 +1,16 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: write-all
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: example-org/upload-action@main
+        with:
+          token: ${{ secrets.EXAMPLE_TOKEN }}

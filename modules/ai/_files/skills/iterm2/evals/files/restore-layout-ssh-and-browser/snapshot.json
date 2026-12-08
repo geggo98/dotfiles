@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "created": "2026-12-07T07:42:10+00:00",
+  "windows": [
+    {
+      "tabs": [
+        {
+          "layout": {
+            "type": "split",
+            "vertical": true,
+            "children": [
+              {"type": "pane", "kind": "terminal", "profile": "Default", "name": "editor",
+               "cwd": "/Users/example/example-repo", "job": "nvim", "command_line": "nvim ."},
+              {"type": "pane", "kind": "terminal", "profile": "Default", "name": "shell",
+               "cwd": "/Users/example/example-repo", "job": "fish", "command_line": "fish"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tabs": [
+        {
+          "layout": {"type": "pane", "kind": "terminal", "profile": "Remote", "name": "prod box",
+                     "cwd": "/Users/example", "job": "ssh",
+                     "command_line": "ssh admin@host.example.com"}
+        },
+        {
+          "layout": {"type": "pane", "kind": "terminal", "profile": "Default", "name": "migrate",
+                     "cwd": "/Users/example/example-repo", "job": "migrate-orders",
+                     "command_line": "./bin/migrate-orders --env staging"}
+        }
+      ]
+    },
+    {
+      "tabs": [
+        {
+          "layout": {
+            "type": "split",
+            "vertical": false,
+            "children": [
+              {"type": "pane", "kind": "browser", "profile": "Web", "name": "Docs",
+               "url": "https://docs.example.org/guide/", "url_source": "history"},
+              {"type": "pane", "kind": "browser", "profile": "Web", "name": "Dashboard",
+               "url": "https://dash.example.net/", "url_source": "host-only"}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

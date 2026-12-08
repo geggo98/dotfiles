@@ -1,0 +1,4 @@
+$ book-metadata.sh plugins search national
+DNB_Plus	v1.0.0	updated 2026-12-02 (5d)	Downloads metadata and covers from the German National Library catalogue (Deutsche Nationalbibli
+$ echo $?
+0

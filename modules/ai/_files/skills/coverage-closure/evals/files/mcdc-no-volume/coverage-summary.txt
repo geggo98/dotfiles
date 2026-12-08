@@ -1,0 +1,8 @@
++supercov runs run_a1b2c3 (excerpt)
+
+access/canEdit.ts
+  canEdit  decision `user.isActive() && (user.hasRole("admin") || user.ownsDocument(doc))`
+    branch: 2 of 2
+    MC/DC:  1 of 3 conditions shown independent
+      shown:   user.isActive()
+      missing: user.hasRole("admin"), user.ownsDocument(doc)

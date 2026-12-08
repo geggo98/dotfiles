@@ -1,0 +1,26 @@
+$ kubectl port-forward -n shop-dev pod/example-api-6d9f7c5b8-x2k4q 5000:5005 9010:9010 8778:8778
+Forwarding from 127.0.0.1:5000 -> 5005
+Forwarding from [::1]:5000 -> 5005
+Forwarding from 127.0.0.1:9010 -> 9010
+Forwarding from [::1]:9010 -> 9010
+Forwarding from 127.0.0.1:8778 -> 8778
+Forwarding from [::1]:8778 -> 8778
+Handling connection for 5000
+Handling connection for 9010
+Handling connection for 8778
+E1207 10:14:03.512345   48213 portforward.go:413] "Unhandled Error" err="an error occurred forwarding 8778 -> 8778: error forwarding port 8778 to pod 0a1b2c3d4e5f, uid : failed to execute portforward in network namespace \"/var/run/netns/cni-00000000-1111-2222-3333-444444444444\": failed to connect to localhost:8778 inside namespace \"0a1b2c3d4e5f\", IPv4: dial tcp4 127.0.0.1:8778: connect: connection refused IPv6 dial tcp6 [::1]:8778: connect: connection refused "
+error: lost connection to pod
+
+# --- second terminal, a minute later ---
+$ curl -s -u dev:****** http://127.0.0.1:8778/jolokia/version
+curl: (7) Failed to connect to 127.0.0.1 port 8778 after 0 ms: Connection refused
+
+$ jmxterm -l 127.0.0.1:9010
+#Connection to 127.0.0.1:9010 failed: java.rmi.ConnectException: Connection refused to host: 127.0.0.1
+
+# --- IDE: "Remote JVM Debug" on localhost:5000 ---
+# "Connecting to the target VM, address: 'localhost:5000', transport: 'socket'" ... still spinning after 3 minutes, no error
+
+$ kubectl get pod -n shop-dev example-api-6d9f7c5b8-x2k4q
+NAME                          READY   STATUS    RESTARTS   AGE
+example-api-6d9f7c5b8-x2k4q   1/1     Running   0          47m

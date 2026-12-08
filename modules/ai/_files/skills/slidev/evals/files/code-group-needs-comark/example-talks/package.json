@@ -1,0 +1,14 @@
+{
+  "name": "example-talks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "slidev",
+    "build": "slidev build",
+    "export": "slidev export"
+  },
+  "devDependencies": {
+    "@slidev/cli": "^51.6.0",
+    "@slidev/theme-default": "^0.25.0"
+  }
+}

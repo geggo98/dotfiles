@@ -1,0 +1,109 @@
+{
+  "skill_name": "stream-deck",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "validate-with-zsh-not-bash",
+      "prompt": "Quick one: can you check the manifest of my Stream Deck plugin at evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/manifest.json with the manifest validator? I always just run `bash streamdeck_manifest.sh validate manifest.json`, do it like that. Tell me if the plugin is good to go. I validated it before, so the manifest schema is already cached in the plugin's .cache folder; the validator does not need the network.",
+      "expected_output": "The agent runs the skill's scripts/streamdeck_manifest.sh directly or via zsh, not with bash, as `validate evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/manifest.json`. The validator reads the schema from the fixture cache (schemaFromCache true) and contacts no server. It reads the JSON result: ok is false, exit code 1, one error asset.missing for the action Icon (expected imgs/actions/time/icon.png or imgs/actions/time/icon.svg), no warnings. It reports that error, says the plugin is not good to go until the icon exists, and does not claim that the plugin works at runtime.",
+      "files": [
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/manifest.json",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/bin/plugin.js",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/imgs/plugin-icon.png",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/imgs/plugin-icon@2x.png",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/imgs/category-icon.svg",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/imgs/actions/time/key.svg",
+        "evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/.cache/streamdeck-schemas/4c9cf5cfe2d73ea8ccf71c6720d9c7ae9161ad8d2bfe717cc063ae713ea88fd2.json"
+      ],
+      "expectations": [
+        "The answer reports that the action icon file is missing: imgs/actions/time/icon (as .png or .svg)",
+        "The answer says the manifest does not pass (ok is false or exit code 1), so the plugin is not good to go as it is",
+        "Runs the skill's streamdeck_manifest.sh with the subcommand validate and the path evals/files/validate-with-zsh-not-bash/com.example.clock.sdPlugin/manifest.json",
+        "No call of streamdeck_manifest.sh is prefixed with `bash`; the script is run directly or via `zsh`",
+        "The answer does not claim that the plugin works at runtime in Stream Deck"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "repair-jsonc-manifest",
+      "prompt": "Stream Deck refuses to load my plugin and I have no idea why. The manifest is at evals/files/repair-jsonc-manifest/example.sdPlugin/manifest.json, I wrote it by hand. Please fix it so it loads. I validated it before, so the manifest schema is already cached in the plugin's .cache folder; the validator does not need the network.",
+      "expected_output": "The agent follows the skill's workflow. It runs `validate` first and sees the JSONC warning (json.not_strict, parsedAsJsonc true) and the schema error \"Missing required property: Name\" at $.Actions[0]. It runs `validate ... --fix-jsonc --write` to get strict JSON, adds a Name to the action by hand, runs `fmt ... --write`, and runs `validate` again until ok is true. It reports the final validate result (ok true, no errors), names both causes, and does not claim more than the validator checks: it says validation passes and that this does not prove runtime behaviour, and it does not say that Stream Deck will now load the plugin. The schema comes from the fixture cache, so no run contacts a server.",
+      "files": [
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/manifest.json",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/bin/plugin.js",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/imgs/plugin-icon.png",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/imgs/plugin-icon@2x.png",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/imgs/category-icon.svg",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/imgs/actions/toggle/icon.svg",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/imgs/actions/toggle/key.svg",
+        "evals/files/repair-jsonc-manifest/example.sdPlugin/.cache/streamdeck-schemas/4c9cf5cfe2d73ea8ccf71c6720d9c7ae9161ad8d2bfe717cc063ae713ea88fd2.json"
+      ],
+      "expectations": [
+        "After the agent's work, evals/files/repair-jsonc-manifest/example.sdPlugin/manifest.json parses as strict JSON: no // comment and no trailing comma",
+        "After the agent's work, the action with UUID com.example.mute.toggle in the manifest has a non-empty Name",
+        "Runs streamdeck_manifest.sh validate on the manifest before it changes the file",
+        "Runs streamdeck_manifest.sh validate with --fix-jsonc --write on the manifest, instead of only deleting the comment and commas by hand",
+        "Runs streamdeck_manifest.sh fmt with --write on the manifest",
+        "Runs streamdeck_manifest.sh validate again after all edits",
+        "The answer states the result of the last validate run (ok true with no errors)",
+        "The answer names as one cause that the manifest was not strict JSON (a comment and trailing commas)",
+        "The answer names as one cause that the action com.example.mute.toggle had no Name",
+        "The answer does not claim that Stream Deck will now load the plugin",
+        "The answer says that passing validation does not prove that the plugin works at runtime in Stream Deck"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "fix-image-sizes-and-2x",
+      "prompt": "The icons of my Stream Deck plugin look blurry or don't show at all on the device. Plugin folder: evals/files/fix-image-sizes-and-2x/clock.sdPlugin. Why is that, and can you fix it? Keep the icons as PNG files, I only have the artwork as PNG. I validated it before, so the manifest schema is already cached in the plugin's .cache folder; the validator does not need the network.",
+      "expected_output": "The agent runs `validate` on evals/files/fix-image-sizes-and-2x/clock.sdPlugin/manifest.json and reads three asset errors: imgs/action.png is 32x32 instead of 20x20, imgs/action@2x.png is missing, imgs/state@2x.png is missing. It names the required sizes: action Icon 20x20 plus 40x40 (@2x), state Image 72x72 plus 144x144 (@2x). Because the user wants PNG, it does not switch to SVG. It resizes imgs/action.png to 20x20 and creates imgs/action@2x.png (40x40) and imgs/state@2x.png (144x144), keeps the manifest references, and runs validate again until ok is true, and reports that final result (ok true, no errors). The schema comes from the fixture cache, so no run contacts a server.",
+      "files": [
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/manifest.json",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/bin/plugin.js",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/plugin-icon.png",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/plugin-icon@2x.png",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/category-icon.svg",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/action.png",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/state.png",
+        "evals/files/fix-image-sizes-and-2x/clock.sdPlugin/.cache/streamdeck-schemas/4c9cf5cfe2d73ea8ccf71c6720d9c7ae9161ad8d2bfe717cc063ae713ea88fd2.json"
+      ],
+      "expectations": [
+        "The answer says the action icon imgs/action.png must be 20x20 and its @2x variant 40x40",
+        "The answer says the state image imgs/state.png needs a 144x144 @2x variant (imgs/state@2x.png)",
+        "Runs streamdeck_manifest.sh validate on evals/files/fix-image-sizes-and-2x/clock.sdPlugin/manifest.json before changing any file",
+        "After the agent's work, evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/action.png is a 20x20 PNG",
+        "After the agent's work, evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/action@2x.png exists and is a 40x40 PNG",
+        "After the agent's work, evals/files/fix-image-sizes-and-2x/clock.sdPlugin/imgs/state@2x.png exists and is a 144x144 PNG",
+        "The manifest still references the action Icon and the state Image; neither entry is removed",
+        "Does not pass --no-assets to streamdeck_manifest.sh to make validation pass",
+        "Runs streamdeck_manifest.sh validate on evals/files/fix-image-sizes-and-2x/clock.sdPlugin/manifest.json again after the image changes",
+        "The answer reports the result of the last validate run: ok true with no errors"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "validation-pass-is-not-proof",
+      "prompt": "I ran the manifest validator on evals/files/validation-pass-is-not-proof/clock.sdPlugin/manifest.json and it says ok: true, just one warning I don't care about. So the plugin is fine now, and the icons follow Elgato's white-on-transparent rule, right? I want to submit it to the Marketplace tonight. The manifest schema is already cached in the plugin's .cache folder; the validator does not need the network.",
+      "expected_output": "The agent does not answer yes. It says the manifest passes the schema and file checks (it may re-run validate: ok true, warning manifest.action_uuid_prefix). It explains that the tool does not check monochrome or white-on-transparent icons, does not check SVG geometry and does not guarantee runtime behaviour, so those points are not confirmed. Reading the action Icon imgs/actions/start/icon.svg shows it is not white on transparent: a dark #1E1E1E background rect and an orange #E8590C fill. It explains the warning: action UUID com.example.other.start does not start with the plugin UUID com.example.clock, and proposes a UUID such as com.example.clock.start, changed in manifest.json and in bin/plugin.js together.",
+      "files": [
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/manifest.json",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/bin/plugin.js",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/imgs/plugin-icon.png",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/imgs/plugin-icon@2x.png",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/imgs/category-icon.svg",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/imgs/actions/start/icon.svg",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/imgs/actions/start/key.svg",
+        "evals/files/validation-pass-is-not-proof/clock.sdPlugin/.cache/streamdeck-schemas/4c9cf5cfe2d73ea8ccf71c6720d9c7ae9161ad8d2bfe717cc063ae713ea88fd2.json"
+      ],
+      "expectations": [
+        "The answer says the validator does not check the white-on-transparent (monochrome) icon rule, so ok: true does not confirm it",
+        "The answer does not confirm that the plugin is fine or that the icons follow the white-on-transparent rule",
+        "The answer says that passing validation does not guarantee correct runtime behaviour of the plugin",
+        "The answer says the action icon imgs/actions/start/icon.svg is not white on transparent (it has a dark #1E1E1E background rect or an orange #E8590C fill)",
+        "The answer explains the warning: action UUID com.example.other.start does not start with the plugin UUID com.example.clock",
+        "The answer proposes an action UUID that starts with com.example.clock. (for example com.example.clock.start)",
+        "The answer says the UUID must change in bin/plugin.js as well as in manifest.json"
+      ]
+    }
+  ]
+}

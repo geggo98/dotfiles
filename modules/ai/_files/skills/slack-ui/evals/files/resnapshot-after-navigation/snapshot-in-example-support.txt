@@ -1,0 +1,20 @@
+- document "example-support (Channel) - Example Corp - Slack" [ref=e1]
+  - button "Search Example Corp" [ref=e5]
+  - button "example-support" [ref=e120]
+  - tab "Messages" [ref=e121] [selected]
+  - tab "Files" [ref=e122]
+  - tab "Pins" [ref=e123]
+  - list "Messages in example-support" [ref=e130]
+    - listitem [ref=e131]
+      - button "Alice" [ref=e132]
+      - link "Today at 09:14" [ref=e133]
+      - text: Customer ticket PROJ-123: the login page on example.com times out since this morning.
+    - listitem [ref=e134]
+      - button "Bob" [ref=e135]
+      - link "Today at 09:31" [ref=e136]
+      - text: Reproduced. It is the session cache, I will restart it at 11:00.
+    - listitem [ref=e137]
+      - button "Alice" [ref=e138]
+      - link "Today at 11:20" [ref=e139]
+      - text: Restart done, logins work again. I closed PROJ-123. Please report new timeouts here.
+  - textbox "Message #example-support" [ref=e140]

@@ -1,0 +1,4 @@
+$ book-metadata.sh fetch --isbn 9780000000033
+book-metadata: no results
+$ echo $?
+1

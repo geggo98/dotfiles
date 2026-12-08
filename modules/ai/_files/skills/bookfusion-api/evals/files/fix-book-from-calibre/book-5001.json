@@ -1,0 +1,12 @@
+{
+  "id": 5001,
+  "title": "harbour_lights_final_v2",
+  "language": "en",
+  "publisher_name": "",
+  "published_at": "2024-11-30",
+  "authors": [{"name": "Alice Example"}],
+  "tags": ["novel", "to-read"],
+  "bookshelves": [{"id": 7001, "name": "Fiction"}],
+  "series": [],
+  "cover": null
+}

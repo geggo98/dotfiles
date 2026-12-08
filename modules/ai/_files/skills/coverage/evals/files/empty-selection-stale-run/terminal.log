@@ -1,0 +1,33 @@
+# Terminal output from the project root of example-pricing (copied by the user).
+# Run A was made yesterday with the full suite.
+
+$ +supercov runs
+run_4f1c9a2e  2026-12-06 17:42  PASSED   .venv/bin/python -m pytest -q
+
+$ +supercov runs latest
+run: run_4f1c9a2e
+command: .venv/bin/python -m pytest -q
+status: passed
+Coverage
+  Lines      91.20% (114/125)
+  Branches   84.00% (42/50)
+  MC/DC      61.54% (16/26)
+Tests Total 27, Passed 27, Failed 0
+
+# Today, discount tests only:
+
+$ +supercov -- .venv/bin/python -m pytest -q -k discount_tier_typo
+
+27 deselected in 0.31s
+$ echo $?
+5
+
+$ +supercov runs latest
+run: run_4f1c9a2e
+command: .venv/bin/python -m pytest -q
+status: passed
+Coverage
+  Lines      91.20% (114/125)
+  Branches   84.00% (42/50)
+  MC/DC      61.54% (16/26)
+Tests Total 27, Passed 27, Failed 0

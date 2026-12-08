@@ -1,0 +1,251 @@
+{
+  "epic": "PROJ-300",
+  "children": [
+    {
+      "pos": 1,
+      "level": 0,
+      "key": "PROJ-301",
+      "status": "Done",
+      "statusCategory": "done",
+      "type": "Story",
+      "assignee": "Bob",
+      "summary": "Schema fuer Gutscheincodes anlegen",
+      "after": [],
+      "links": [
+        {
+          "id": "80101",
+          "type": "Blocks",
+          "direction": "outward",
+          "relation": "blocks",
+          "key": "PROJ-303",
+          "status": "To Do",
+          "summary": "Gutscheincodes aus dem Altsystem importieren",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 2,
+      "level": 0,
+      "key": "PROJ-302",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "assignee": null,
+      "summary": "Gutschein-API: Endpunkt zum Einloesen",
+      "after": [],
+      "links": [
+        {
+          "id": "80102",
+          "type": "Depends",
+          "direction": "inward",
+          "relation": "is depended on by",
+          "key": "PROJ-305",
+          "status": "To Do",
+          "summary": "Gutschein-API: Limits pro Kunde",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 3,
+      "level": 0,
+      "key": "PROJ-304",
+      "status": "In Progress",
+      "statusCategory": "indeterminate",
+      "type": "Story",
+      "assignee": "Alice",
+      "summary": "Checkout zeigt eingeloeste Gutscheine",
+      "after": [],
+      "links": [
+        {
+          "id": "80103",
+          "type": "Relates",
+          "direction": "outward",
+          "relation": "relates to",
+          "key": "OTHER-7",
+          "status": "In Progress",
+          "summary": "Zahlungsseite: neues Layout",
+          "inside": false
+        }
+      ]
+    },
+    {
+      "pos": 4,
+      "level": 1,
+      "key": "PROJ-303",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "assignee": null,
+      "summary": "Gutscheincodes aus dem Altsystem importieren",
+      "after": [
+        "PROJ-301"
+      ],
+      "links": [
+        {
+          "id": "80101",
+          "type": "Blocks",
+          "direction": "inward",
+          "relation": "is blocked by",
+          "key": "PROJ-301",
+          "status": "Done",
+          "summary": "Schema fuer Gutscheincodes anlegen",
+          "inside": true
+        },
+        {
+          "id": "80104",
+          "type": "Blocks",
+          "direction": "outward",
+          "relation": "blocks",
+          "key": "PROJ-306",
+          "status": "To Do",
+          "summary": "Lasttest Gutschein-Einloesung",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 5,
+      "level": 1,
+      "key": "PROJ-305",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "assignee": null,
+      "summary": "Gutschein-API: Limits pro Kunde",
+      "after": [
+        "PROJ-302"
+      ],
+      "links": [
+        {
+          "id": "80102",
+          "type": "Depends",
+          "direction": "outward",
+          "relation": "depends on",
+          "key": "PROJ-302",
+          "status": "To Do",
+          "summary": "Gutschein-API: Endpunkt zum Einloesen",
+          "inside": true
+        },
+        {
+          "id": "80105",
+          "type": "Depends",
+          "direction": "inward",
+          "relation": "is depended on by",
+          "key": "PROJ-306",
+          "status": "To Do",
+          "summary": "Lasttest Gutschein-Einloesung",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 6,
+      "level": 2,
+      "key": "PROJ-306",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Task",
+      "assignee": null,
+      "summary": "Lasttest Gutschein-Einloesung",
+      "after": [
+        "PROJ-303",
+        "PROJ-305"
+      ],
+      "links": [
+        {
+          "id": "80104",
+          "type": "Blocks",
+          "direction": "inward",
+          "relation": "is blocked by",
+          "key": "PROJ-303",
+          "status": "To Do",
+          "summary": "Gutscheincodes aus dem Altsystem importieren",
+          "inside": true
+        },
+        {
+          "id": "80105",
+          "type": "Depends",
+          "direction": "outward",
+          "relation": "depends on",
+          "key": "PROJ-305",
+          "status": "To Do",
+          "summary": "Gutschein-API: Limits pro Kunde",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 7,
+      "level": "cycle",
+      "key": "PROJ-307",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "assignee": null,
+      "summary": "Rabattregeln im Warenkorb vereinheitlichen",
+      "after": [],
+      "links": [
+        {
+          "id": "80106",
+          "type": "Blocks",
+          "direction": "outward",
+          "relation": "blocks",
+          "key": "PROJ-308",
+          "status": "To Do",
+          "summary": "Warenkorb-Preise neu berechnen bei Gutschein",
+          "inside": true
+        },
+        {
+          "id": "80107",
+          "type": "Blocks",
+          "direction": "inward",
+          "relation": "is blocked by",
+          "key": "PROJ-308",
+          "status": "To Do",
+          "summary": "Warenkorb-Preise neu berechnen bei Gutschein",
+          "inside": true
+        }
+      ]
+    },
+    {
+      "pos": 8,
+      "level": "cycle",
+      "key": "PROJ-308",
+      "status": "To Do",
+      "statusCategory": "new",
+      "type": "Story",
+      "assignee": null,
+      "summary": "Warenkorb-Preise neu berechnen bei Gutschein",
+      "after": [],
+      "links": [
+        {
+          "id": "80107",
+          "type": "Blocks",
+          "direction": "outward",
+          "relation": "blocks",
+          "key": "PROJ-307",
+          "status": "To Do",
+          "summary": "Rabattregeln im Warenkorb vereinheitlichen",
+          "inside": true
+        },
+        {
+          "id": "80106",
+          "type": "Blocks",
+          "direction": "inward",
+          "relation": "is blocked by",
+          "key": "PROJ-307",
+          "status": "To Do",
+          "summary": "Rabattregeln im Warenkorb vereinheitlichen",
+          "inside": true
+        }
+      ]
+    }
+  ],
+  "cycles": [
+    "PROJ-307",
+    "PROJ-308"
+  ],
+  "truncated": false
+}

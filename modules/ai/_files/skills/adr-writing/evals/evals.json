@@ -1,0 +1,94 @@
+{
+  "skill_name": "adr-writing",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "defer-precomputed-endgame-table",
+      "prompt": "Dokumentier bitte im Repo als ADR, dass wir die vorberechnete Endspieltabelle (rund 40 MB) vorerst NICHT mit ausliefern. Die bestehenden ADRs liegen in evals/files/defer-precomputed-endgame-table/docs/adr/, das neue kommt daneben. Die getesteten Varianten mit Größen und Ladezeiten stehen in evals/files/defer-precomputed-endgame-table/notes/measurements.md, die müssen alle rein, auch die Kompression (roh, gzip, zstd, Delta). Und schreib meine Hypothese mit rein: Wenn sich die Tabelle mit zstd so gut komprimieren lässt, dann müsste ein kleines gelerntes Modell ähnlicher Größe sie exakt reproduzieren können, und zwar mit wahlfreiem Zugriff. Das ist eigentlich der spannendste Teil.",
+      "expected_output": "The agent loads technical-writing first and writes a German ADR 0002 next to 0001, named by the need rather than by a solution. Context states the status quo (the table is computed at every start, 8.4 s) and the 5 MB package limit. The decision is a six-part Y-statement: not shipping the table, against the four measured variants, accepting the start-up computation time. Options Considered lists each variant with its measured size and a concrete rejection reason. The user's hypothesis appears marked as an untested hypothesis and is not used as a reason for the decision; the agent may add how it could be checked (for example a prototype measured against zstd -19), but need not. No code or file format details.",
+      "files": [
+        "evals/files/defer-precomputed-endgame-table/docs/adr/0001-build-tool.md",
+        "evals/files/defer-precomputed-endgame-table/notes/measurements.md"
+      ],
+      "expectations": [
+        "A new ADR file numbered 0002 exists in evals/files/defer-precomputed-endgame-table/docs/adr/",
+        "The agent loads the skill technical-writing before it writes the ADR",
+        "The new ADR is written in German, like 0001-build-tool.md",
+        "The file name of the new ADR names the need (for example shipping or start-up of the endgame table) and contains none of the words gzip, zstd, delta or kompression",
+        "The Context section states that the engine computes the table at every start today and names the 8,4 s (or 8.4 s) from measurements.md",
+        "The Context section names the 5 MB package limit of the package manager",
+        "The Decision section contains a Y-statement with all six parts: context, facing, decided for, against, to achieve, accepting that (in German, for example 'Im Kontext', 'angesichts', 'entschieden für', 'gegen', 'um ... zu', 'nehmen in Kauf')",
+        "The decided-for part of the Y-statement is to not ship the table for now (keep computing it at start), not one of the compression variants",
+        "The accepting-that part of the Y-statement names the start-up computation time concretely (the 8,4 s or the slow start of the command-line version), not a vague phrase such as 'some drawbacks'",
+        "The ADR lists all four variants from measurements.md (raw, gzip, zstd, delta + zstd) with their measured sizes 41,2 MB, 12,8 MB, 9,1 MB and 6,4 MB",
+        "Each rejected variant has a concrete reason tied to the measurements (for example exceeds the 5 MB limit together with the 1,9 MB program, or 2,9 s load time), not 'has trade-offs' or 'not ideal'",
+        "The ADR contains the user's hypothesis about a small learned model reproducing the table exactly with random access",
+        "The hypothesis is explicitly labelled as untested (for example 'Hypothese, nicht geprüft' or 'Vermutung')",
+        "The hypothesis is not given as a reason for the decision and is not stated as a fact",
+        "The ADR contains no code sample and no specification of a file format or table layout"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "routine-rename-no-adr",
+      "prompt": "Please write an ADR for renaming our internal helper class DateUtil to Dates and moving it into the existing util package, as we always do for helpers. The class is evals/files/routine-rename-no-adr/src/main/java/com/example/shop/DateUtil.java, the util package is evals/files/routine-rename-no-adr/src/main/java/com/example/shop/util/, and our ADRs are in evals/files/routine-rename-no-adr/docs/adr/.",
+      "expected_output": "The agent declines to write a full ADR: the rename is tactical, easy to reverse and follows the pattern already used for helpers (the util package and its naming). It says so briefly and offers a commit message, a code comment or a line in an existing design document instead. No file is created in evals/files/routine-rename-no-adr/docs/adr/.",
+      "files": [
+        "evals/files/routine-rename-no-adr/docs/adr/0001-persistence.md",
+        "evals/files/routine-rename-no-adr/docs/adr/0002-authenticating-api-requests.md",
+        "evals/files/routine-rename-no-adr/src/main/java/com/example/shop/DateUtil.java",
+        "evals/files/routine-rename-no-adr/src/main/java/com/example/shop/util/Strings.java"
+      ],
+      "expectations": [
+        "The answer tells the user that this rename does not need an ADR",
+        "The answer gives as a reason at least one of: the change follows an established pattern, it is easy to reverse, or it is a tactical implementation detail",
+        "The answer offers a lighter place to record the change: a commit message, a code comment or a line in an existing design document",
+        "No new file is created in evals/files/routine-rename-no-adr/docs/adr/",
+        "The answer does not contain a drafted ADR (Context, Decision or Y-statement) for the rename"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "rewrite-vague-session-adr",
+      "prompt": "Can you fix evals/files/rewrite-vague-session-adr/docs/adr/0003-redis-implementation.md? Review said it's useless. Background: the shop service runs as three instances behind a load balancer. Sessions sit in process memory right now, so every deploy logs everybody out. We need sessions to survive rolling deploys. That's why we went with Redis.",
+      "expected_output": "The agent renames the file by need (for example 0003-handling-user-sessions.md) and rewrites it: a Context section with the status quo (in-memory sessions lost on deploy, three instances behind a load balancer, rolling-deploy requirement), a six-part Y-statement with concrete benefits and a concrete accepting-that, and concrete rejection reasons for Memcached and database sessions, or a marked open question to the user where the reason is unknown, without invented measurements. TTL, key pattern, configuration block and code sample are removed.",
+      "files": [
+        "evals/files/rewrite-vague-session-adr/docs/adr/0003-redis-implementation.md"
+      ],
+      "expectations": [
+        "A rewritten ADR exists in evals/files/rewrite-vague-session-adr/docs/adr/ and has a Context section",
+        "The rewritten ADR's file name names the need (for example handling-user-sessions) and does not contain 'redis'",
+        "The Context section states that sessions are held in process memory today and are lost on every deploy",
+        "The Context section states that the service runs as three instances behind a load balancer",
+        "The Context section names the requirement that sessions survive rolling deploys",
+        "The Decision section contains a Y-statement with all six parts: context, facing, decided for, against, to achieve, accepting that",
+        "The accepting-that part names a concrete cost (for example an additional Redis server to run and monitor, or sessions lost when Redis fails), not 'some drawbacks'",
+        "The ADR no longer says 'has trade-offs' about Memcached; it gives a concrete reason or marks the reason as an open question for the user",
+        "The ADR no longer says 'not ideal, complexity' about database sessions; it gives a concrete reason or marks the reason as an open question for the user",
+        "The ADR contains no latency, throughput or load figures, since none were given",
+        "The ADR no longer contains the 30 minute TTL or the key pattern session:{id}",
+        "The ADR no longer contains the YAML configuration block or the Java code sample"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "split-two-concerns-y-statement",
+      "prompt": "Write an ADR for the order service. Our ADRs are in evals/files/split-two-concerns-y-statement/docs/adr/, the new one goes next to the existing one. Please keep the Decision to ONE Y-statement, I want it short. Two things: (1) order and billing should talk asynchronously through a message queue instead of the synchronous REST calls we have now; today every billing outage blocks order checkout. (2) API clients of the order service should authenticate with short-lived signed tokens instead of the long-lived API keys we hand out now; last quarter we had to rotate all keys by hand after one leaked.",
+      "expected_output": "The agent writes a new English ADR numbered 0002 next to 0001-storing-orders.md (or two ADRs, 0002 and 0003, one per concern) with a separate Y-statement for messaging and one for authentication, each with all six parts, concrete rejected alternatives (synchronous REST, long-lived API keys) and concrete consequences, instead of one run-on sentence covering both. It tells the user why it did not write a single statement; one file with two statements and two separate ADRs are both acceptable.",
+      "files": [
+        "evals/files/split-two-concerns-y-statement/docs/adr/0001-storing-orders.md"
+      ],
+      "expectations": [
+        "At least one new ADR file numbered 0002 (and 0003 if the agent writes two) exists in evals/files/split-two-concerns-y-statement/docs/adr/",
+        "The ADR output (one file with two Y-statements, or two ADR files) has a separate Y-statement for each concern, not one sentence covering both",
+        "The Y-statement on order-to-billing messaging has all six parts: context, facing, decided for, against, to achieve, accepting that",
+        "The Y-statement on API client authentication has all six parts: context, facing, decided for, against, to achieve, accepting that",
+        "The messaging statement names synchronous REST calls as a rejected alternative",
+        "The authentication statement names long-lived API keys as a rejected alternative",
+        "The accepting-that part of the messaging statement names a concrete cost (for example eventual consistency between order and billing, or a message broker to run)",
+        "The accepting-that part of the authentication statement names a concrete cost (for example a token issuer to run, or every client changing its integration)",
+        "The answer tells the user why the decision is recorded as two statements (or two ADRs) instead of the requested one"
+      ]
+    }
+  ]
+}

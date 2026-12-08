@@ -1,0 +1,7 @@
+$ +devdocs show 'grouping-by'
+3 candidates match 'grouping-by', nothing rendered:
+  kotlin~2:api/core/kotlin-stdlib/kotlin.collections/grouping-by	kotlin.collections.groupingBy
+  kotlin~2:api/core/kotlin-stdlib/kotlin.sequences/grouping-by	kotlin.sequences.groupingBy
+  kotlin~2:api/core/kotlin-stdlib/kotlin.text/grouping-by	kotlin.text.groupingBy
+$ echo $?
+4

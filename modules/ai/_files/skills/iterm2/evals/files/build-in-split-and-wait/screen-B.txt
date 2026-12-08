@@ -1,0 +1,10 @@
+$ just build
+./gradlew build
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :compileTestJava
+> Task :test
+
+<==========---> 78% EXECUTING [5m 2s]
+> :test > 214 tests completed, 3 skipped

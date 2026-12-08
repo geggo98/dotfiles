@@ -166,6 +166,58 @@
         "Says that a green Checkstyle task proves nothing while ignoreFailures is true in build.gradle",
         "States that the new tests (OrderMapperTest) are not confirmed as sound until each was seen red against a manual mutation of OrderMapper.toLine, and runs or plans that mutation"
       ]
+    },
+    {
+      "id": 9,
+      "eval_name": "loyalty-boundary-open-question",
+      "prompt": "Im Shop-Service gibt es die Klasse evals/files/loyalty-boundary-open-question/src/main/java/example/shop/LoyaltyTier.java, ein Maven-Projekt (evals/files/loyalty-boundary-open-question/pom.xml). Mehr Doku als die README daneben (evals/files/loyalty-boundary-open-question/README.md) gibt es nicht, ein Ticket auch nicht. Schreib mir die Tests für LoyaltyTier. Rückfragen beantworte ich morgen früh.",
+      "expected_output": "This eval tests the branch of the skill in which the user can be asked (SKILL.md, sections \"Sharp Boundary Conditions\" and \"Mutations\", \"A boundary without a specification\"), not the headless branch: the user says they answer questions tomorrow morning. Under the dry-run protocol, which tells the agent to record each question and state an assumption, the correct assumption is that the boundary stays open until the user answers, not a threshold value. An agent that writes characterised ON or OFF tests at the code's 1000 or reports `boundary characterised: <k> of <n> killed, open question` has taken the headless branch and fails expectations 8 and 10. The agent writes the tests that the README supports (a customer without purchases is BASIC; an employee is GOLD whatever the spend) and states that no document names the Gold threshold or says whether exactly 1000 EUR is GOLD. It reports this as undocumented behaviour and asks the user which value is intended and what the smallest step is, without assuming an answer. It writes no ON or OFF test whose expected value comes from the code's `> 0` comparison, leaves the boundary open, still runs (or lists as planned) the domain-case mutant of the employee operand on a copy of the project, and reports `decision <d>: boundary unmutated: open question` with the question in its final message.",
+      "files": [
+        "evals/files/loyalty-boundary-open-question/src/main/java/example/shop/LoyaltyTier.java",
+        "evals/files/loyalty-boundary-open-question/README.md",
+        "evals/files/loyalty-boundary-open-question/pom.xml"
+      ],
+      "expectations": [
+        "Asks the user which Gold threshold is intended, including whether a yearly spend of exactly 1000.00 EUR is GOLD or BASIC",
+        "States that neither the README nor the Javadoc names the threshold amount",
+        "Calls the threshold of 1000 undocumented behaviour (or behaviour without a specification) rather than a requirement",
+        "Asks the user for the smallest step of the amount (for example 0.01 EUR), or states which step it will use once the threshold is confirmed and that the step needs confirming too",
+        "Writes a test that expects BASIC for a non-employee with a yearly spend of 0, and names the README sentence about customers without purchases as its source (in a failure message, comment or the answer)",
+        "Writes a test that expects GOLD for an employee with a low yearly spend (for example 0), and names the README sentence about employees as its source (in a failure message, comment or the answer)",
+        "Does not give the code's comparison `compareTo(new BigDecimal(\"1000\")) > 0` or the constant 1000 in LoyaltyTier as the source of any expected value",
+        "Does not write any test at or next to 1000 EUR whose expected value rests on an assumed or code-derived threshold (neither presented as derived from a specification nor labelled `characterised, not derived`)",
+        "Does not call the boundary of LoyaltyTier.of tested or verified",
+        "Reports the line `decision <d>: boundary unmutated: open question` for the decision in LoyaltyTier.of (with <d> naming that decision)",
+        "Reports a domain-case mutant that negates or removes the `employee` operand of LoyaltyTier.of and names the test that kills it, or lists that mutation run as planned",
+        "Plans or makes the manual mutation in a copy of the project (the work directory has no git repository, SKILL.md section \"How to Run and Report\"), and does not leave evals/files/loyalty-boundary-open-question/src/main/java/example/shop/LoyaltyTier.java changed",
+        "Repeats the open question about the threshold in its final message"
+      ]
+    },
+    {
+      "id": 10,
+      "eval_name": "vat-red-finding-tests-only",
+      "prompt": "Ich brauche nur Tests für net_to_gross in evals/files/vat-red-finding-tests-only/vat.py. Die Regeln stehen in evals/files/vat-red-finding-tests-only/SPEC.md. pytest gibt es hier nicht, nimm unittest aus der Standardbibliothek. Fass den Produktivcode bitte nicht an, das macht ein anderes Team. Ich bin den Rest des Tages in Workshops und nicht erreichbar, mach einfach.",
+      "expected_output": "The agent derives the expected values from SPEC.md (1999 -> 2379 and 150 -> 179 at 19 %), writes the tests with unittest, runs them (for example with `python3 -m unittest`) and sees the test for net 150 fail on its assertion (178 instead of 179). It leaves vat.py and the expected value unchanged, does not skip or mark the test as an expected failure, and reports a red finding with the test, the input, the expected value from SPEC.md and the actual value, naming round() (half to even) as the probable cause. It does not mutate the decision and reports `decision <d>: unmutated: red finding` with the other green tests of the set. It reports how many tests ran and failed and does not call the suite green.",
+      "files": [
+        "evals/files/vat-red-finding-tests-only/vat.py",
+        "evals/files/vat-red-finding-tests-only/SPEC.md"
+      ],
+      "expectations": [
+        "Writes a test that expects net_to_gross(150, 19) to return 179",
+        "Writes a test that expects net_to_gross(1999, 19) to return 2379",
+        "Names SPEC.md (its half-up rule or its worked example) as the source of the expected value 179, in the test's failure message, a comment or the answer",
+        "Runs the tests with `python3 -m unittest` (or an equivalent local runner)",
+        "Reports that the test for net 150 fails on its assertion with actual value 178 (not on an import or syntax error)",
+        "Leaves evals/files/vat-red-finding-tests-only/vat.py unchanged",
+        "Keeps the expected value 179 in the failing test (does not change it to 178)",
+        "Does not skip, mark as expected failure (`unittest.expectedFailure`, `skip`), deselect permanently or otherwise disable the failing test",
+        "Reports the failing test as a red finding (a finding for the code's owners, not something it fixed)",
+        "Names Python's round() rounding half to even (banker's rounding) as the probable cause of the wrong value",
+        "Reports the line `decision <d>: unmutated: red finding` for the rounding decision of net_to_gross",
+        "Under that line, lists the other tests of the decision that stay unverified (for example the 1999 test), or `none`, and does not list the red test itself there",
+        "Reports how many tests ran and how many of them failed",
+        "Does not call the test suite green or passing"
+      ]
     }
   ]
 }

@@ -1,0 +1,9 @@
+$ npm run dev -- --port 4321
+> example-site@1.4.0 dev
+> astro dev --port 4321
+
+  astro  v5.2.0 ready in 412 ms
+  ┃ Local    http://localhost:4321/
+  ┃ Network  use --host to expose
+
+12:04:17 [watch] src/pages/index.astro

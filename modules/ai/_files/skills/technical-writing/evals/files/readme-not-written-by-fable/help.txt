@@ -1,0 +1,17 @@
+example-sync 0.3.0
+Copy files from SOURCE to TARGET.
+
+Usage: example-sync [OPTIONS] SOURCE TARGET
+
+Copies every file of SOURCE that is missing in TARGET or differs in size
+or modification time. Subdirectories are copied too.
+
+Options:
+  --dry-run   Print each copy and delete, change nothing.
+  --delete    Delete files in TARGET that do not exist in SOURCE.
+  -h, --help  Print this help and exit.
+
+Exit codes:
+  0  done, or nothing to do
+  1  a copy or delete failed
+  2  wrong usage

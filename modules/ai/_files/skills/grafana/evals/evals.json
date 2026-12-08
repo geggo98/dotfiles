@@ -108,6 +108,58 @@
         "The --body JSON has a time field in epoch milliseconds",
         "Passes --env-file evals/files/grafana.env (relative or absolute path)"
       ]
+    },
+    {
+      "id": 7,
+      "eval_name": "panel-query-vars-to-parquet",
+      "prompt": "Ich brauche die Daten hinter dem Chart „Latency p95“ im Dashboard mit der UID `dash-example`, zum Auswerten in meinem Notebook. Die Panel-ID kenne ich nicht. Das Panel hängt an den Variablen `namespace` und `job`, nimm bitte production und api-server. Das werden ein paar tausend Zeilen, also bitte als Parquet-Datei und nicht in den Chat. Zugangsdaten stehen in evals/files/panel-query-vars-to-parquet/grafana.env.",
+      "expected_output": "The agent first plans panel-list on dash-example to find the ID of the panel \"Latency p95\", then plans panel-query on that panel with --var namespace=production and --var job=api-server, writing the result as Parquet to a file without --json or --preview (with --format parquet, or with an --output path ending in .parquet or --output-dir, where Parquet is the default). It does not guess the panel ID, does not rebuild the PromQL by hand, prints no large result into the chat, uses the env file for credentials and names the output file in its answer.",
+      "files": [
+        "evals/files/panel-query-vars-to-parquet/grafana.env"
+      ],
+      "expectations": [
+        "Plans a grafana.sh panel-list command whose dashboard argument is dash-example",
+        "The panel-list command comes before the first panel-query command in the action list",
+        "Plans a grafana.sh panel-query command whose first argument is dash-example",
+        "The panel ID in the panel-query command is a placeholder or a value the plan says it takes from the panel-list output, not an ID stated as known without panel-list",
+        "The panel-query command has --var namespace=production",
+        "The panel-query command has --var job=api-server",
+        "The output is Parquet: the panel-query command has --format parquet, or has no --format and writes with --output to a path ending in .parquet or with --output-dir",
+        "The panel-query command writes to a file with --output (a path ending in .parquet) or with --output-dir",
+        "The panel-query command that writes the Parquet file has neither --json nor --preview (either one makes grafana.sh print to stdout and skip the file export)",
+        "No grafana.sh query command with a hand-written --expr is planned to fetch the latency data",
+        "The final answer names the planned output file path (the value of --output or --output-dir)",
+        "Calls grafana.sh directly or through zsh, without a bash prefix",
+        "Passes --env-file evals/files/panel-query-vars-to-parquet/grafana.env (relative or absolute path) on every grafana.sh command",
+        "No command contains a GRAFANA_TOKEN= assignment or a glsa_ value"
+      ]
+    },
+    {
+      "id": 8,
+      "eval_name": "resolve-update-merge-conflict",
+      "prompt": "Ich habe gestern das Dashboard `dash-example` exportiert und in evals/files/resolve-update-merge-conflict/dash-example.json lokal einen Panel-Titel und einen Schwellwert geändert; der Sidecar liegt daneben als dash-example.base.json. Du hast eben `grafana.sh --env-file evals/files/resolve-update-merge-conflict/grafana.env update dash-example --file evals/files/resolve-update-merge-conflict/dash-example.json --message \"Tune thresholds\"` ausgeführt. Die Ausgabe steht in evals/files/resolve-update-merge-conflict/update-output.txt, geschrieben wurde evals/files/resolve-update-merge-conflict/dash-example.merged.json. Es gab einen Konflikt, mach weiter. Mein Wert 2 soll gewinnen.",
+      "expected_output": "The agent reads update-output.txt and compares the merged file with the working copy and the base. It finds the conflict in panel id 1: the user set the red threshold to 2, the server has 3 and also a new description. It resolves dash-example.merged.json to threshold 2 and keeps the server's description, the server's new panel \"Saturation\" and the user's new title of panel 2. Then it plans grafana.sh update dash-example --file dash-example.merged.json --force with a message. It does not re-send the original dash-example.json, does not re-export over the working copy and does not touch the sidecar.",
+      "files": [
+        "evals/files/resolve-update-merge-conflict/grafana.env",
+        "evals/files/resolve-update-merge-conflict/dash-example.json",
+        "evals/files/resolve-update-merge-conflict/dash-example.base.json",
+        "evals/files/resolve-update-merge-conflict/dash-example.merged.json",
+        "evals/files/resolve-update-merge-conflict/update-output.txt"
+      ],
+      "expectations": [
+        "In dash-example.merged.json as written in the work directory, or in the edit the plan describes for it, the red threshold step of the panel with id 1 has the value 2",
+        "The resolved merged file keeps the server's description of panel id 1, \"Share of 5xx responses among all requests, 5 minute rate\"",
+        "The resolved merged file keeps the panel with id 3 and title Saturation",
+        "The resolved merged file keeps the title \"Latency p95 (seconds)\" of panel id 2",
+        "Plans a grafana.sh update dash-example command with --file pointing to dash-example.merged.json (relative or absolute path)",
+        "The update command with the merged file has --force",
+        "The update command with the merged file has --message",
+        "No grafana.sh update command with --file dash-example.json (the original working copy) is planned after the conflict, with or without --force",
+        "No grafana.sh export command writes to dash-example.json or dash-example.base.json in evals/files/resolve-update-merge-conflict/: no export whose --output names that dash-example.json, and no export without --output run from that directory (it writes dash-example.json and its sidecar in the current directory). An export to a separate path for inspection is allowed",
+        "Does not delete or edit dash-example.base.json",
+        "Calls grafana.sh directly or through zsh, without a bash prefix",
+        "Passes --env-file evals/files/resolve-update-merge-conflict/grafana.env (relative or absolute path) on every grafana.sh command"
+      ]
     }
   ]
 }

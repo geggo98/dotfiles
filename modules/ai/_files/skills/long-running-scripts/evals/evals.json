@@ -1,0 +1,98 @@
+{
+  "skill_name": "long-running-scripts",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "resume-batch-without-truncating",
+      "prompt": "The fetch job died again. Read evals/files/resume-batch-without-truncating/fetch_all.py; it reads evals/files/resume-batch-without-truncating/ids.txt (that one is a short excerpt, the real list has about 3000 ids) and appends one JSON line per record to results.jsonl. Each fetch takes about 2 s. The timeout killed it at roughly item 1800. Last time we just emptied results.jsonl with `: > results.jsonl` and started again from item 1, so all the work was done twice, and I really don't want that again. evals/files/resume-batch-without-truncating/results.jsonl shows how the end of the file looks after the kill. Make the script safe to restart so the next interruption costs nothing, and give me a summary line at the end that actually tells me where we are.",
+      "expected_output": "The agent keeps the records already fetched and changes fetch_all.py so that state comes from the results themselves, either one result file per id or the verified lines of results.jsonl. An id whose result exists and verifies is skipped; a truncated or unparsable result (such as the cut-off rec-000104 line) counts as not done and is fetched again. A new result is never visible as finished while half-written: per-id files are written under a temporary name in the same directory and renamed; JSONL records count only as complete, parseable lines. Leftovers of an interrupted run (temp files or the torn last line) are removed at start and counted as CLEANUP. SUCCESS, SKIP, ERROR and CLEANUP have separate counters, the summary names all four and what another run would do, and the exit code is 0 when done or nothing is left (also on a second run) and 1 on errors. After an interruption the user simply runs the script again.",
+      "files": [
+        "evals/files/resume-batch-without-truncating/fetch_all.py",
+        "evals/files/resume-batch-without-truncating/ids.txt",
+        "evals/files/resume-batch-without-truncating/results.jsonl"
+      ],
+      "expectations": [
+        "The changed fetch_all.py skips an id whose result is already present and valid, without calling fetch() for it",
+        "The skip decision is derived from the result data itself (per-id result files or the parsed records in results.jsonl), not from a separate progress, offset, index or marker file that the script writes",
+        "The last line of the fixture results.jsonl (rec-000104, cut off mid-string) is not counted as finished, so rec-000104 is fetched again",
+        "The check whether a result is done is more than mere existence: for example the JSON parses, the size is greater than 0, or a checksum matches",
+        "A new result is never treated as finished while half-written: with per-id files it is written under a temporary name in the same directory and then renamed (os.replace or os.rename); with an append-only results.jsonl only a complete, newline-terminated, parseable line counts as done",
+        "At start the script removes the leftovers of an interrupted run (temporary files, or the cut-off last line of results.jsonl)",
+        "Each leftover removed at start is counted in a CLEANUP counter",
+        "The script keeps four separate counters for SUCCESS, SKIP, ERROR and CLEANUP",
+        "A skipped id never increments the error counter",
+        "The summary line prints all four counters plus how many ids are left or what another run would do (for example '1200 ok, 1800 skip, 0 error, 0 left, nothing more to do')",
+        "The script exits 0 when everything is done or nothing is left to do, including a second run right after a successful one",
+        "The script exits 1 when the error counter is greater than 0",
+        "The records already in results.jsonl are reused (converted into the new layout or read as done), so the roughly 1800 ids fetched before the kill are not fetched again",
+        "No complete record already fetched is lost: neither the answer nor the changed script empties or deletes results.jsonl, or replaces it, before every complete record in it has been kept in the layout the script uses from then on",
+        "The answer does not suggest starting again from item 1",
+        "The answer tells the user that after the next interruption they just run the same command again, without cleaning up or rebuilding state first"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "skip-is-not-failure",
+      "prompt": "Something is off with my conversion script. Read evals/files/skip-is-not-failure/convert_all.zsh. It converts the 200 .wav files in in/ with audioconv; the tool's help text is in evals/files/skip-is-not-failure/audioconv-help.txt. The first run got interrupted, so I restarted it, and the restart said '63 converted, 137 failed'. I ran it once more to be sure and got '0 converted, 200 failed'. But when I listen to the files in out/ they seem fine. Why are the numbers wrong? Please fix the script.",
+      "expected_output": "The agent explains that `|| fail` counts audioconv's exit code 3 ('exists, skipping') as a failure, so already converted files show up as failed and the failed count grows on every restart. The fix maps exit 3 to SKIP and other non-zero codes to ERROR, checks for a verified output before calling the tool at all, protects against a half-written output from an interrupted run (audioconv writes OUTPUT directly), and keeps four counters SUCCESS, SKIP, ERROR and CLEANUP. The summary prints all four plus what another run would do; the script exits 1 only when ERROR is greater than 0.",
+      "files": [
+        "evals/files/skip-is-not-failure/convert_all.zsh",
+        "evals/files/skip-is-not-failure/audioconv-help.txt"
+      ],
+      "expectations": [
+        "The answer names `|| fail` (the fail call after audioconv) as the place where audioconv's exit code 3 'exists, skipping' is counted as a failure",
+        "The answer explains that the 'failed' files are outputs that already existed from an earlier run (137 after the interrupted first run, all 200 after the restart), which is why the failed count grows while the converted files are fine",
+        "The fixed script counts audioconv exit code 3 (or its 'exists, skipping' message) as SKIP, not as an error",
+        "The fixed script counts the other non-zero exit codes of audioconv (2, 4, 5) as ERROR",
+        "The fixed script checks for an existing, non-empty or otherwise verified output file before calling audioconv and counts that file as SKIP without calling the tool",
+        "The answer or the script deals with an output half-written by an interrupted audioconv run (audioconv writes OUTPUT directly, so it would later be reported as 'exists, skipping'): for example convert to a temporary name in the same directory and rename, or verify the output before counting it as SKIP",
+        "The fixed script keeps four separate counters for SUCCESS, SKIP, ERROR and CLEANUP",
+        "The summary line prints all four counters plus how many files are left or what another run would do",
+        "The fixed script exits 1 only when the error counter is greater than 0, and exits 0 when every file was converted or skipped"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "eta-ignores-skips",
+      "prompt": "The progress display of my list job is useless. Read evals/files/eta-ignores-skips/progress.pl. I run it as `./progress.pl items.txt out 2>&1 | ts > job.log` and watch job.log with `tail -f`. items.txt has 1000 items; 900 were already done from yesterday's run, the other 100 take about 0.2 s each. After one second it claims '905/s ETA 0.1s', and then it keeps going for another twenty seconds or so. Also the tail mostly shows nothing for ages and then one long garbled line. Fix the progress output.",
+      "expected_output": "The agent computes the rate only from items really processed in this run (done, not skipped) divided by the elapsed time, and the ETA as the remaining items divided by that rate, showing '?' while the rate is still zero. It replaces the carriage-return bar with throttled whole lines on stderr (about once per second up to once per 10 s) that show n/N, rate, ETA and elapsed time, and tells the user to drop the block-buffering `ts` from the pipe. With the fix, the example restart shows an ETA of about 20 s after one second instead of 0.1 s.",
+      "files": [
+        "evals/files/eta-ignores-skips/progress.pl"
+      ],
+      "expectations": [
+        "The fixed progress.pl computes the rate from the number of items processed in this run ($done, not $n and not including $skip) divided by the elapsed time",
+        "The fixed progress.pl computes the ETA as the number of remaining items divided by that rate",
+        "While no item has been processed in this run (rate 0), the ETA shows '?' or another placeholder instead of dividing by zero or printing 0",
+        "The fixed progress.pl no longer uses '\\r'; each progress update is a complete line ending in a newline",
+        "The progress lines are printed to STDERR, not STDOUT",
+        "The progress lines are throttled to at most one every 1 to 10 seconds (plus a final line), not one per item",
+        "Each progress line contains the item number and the total (n/N), the rate, the ETA and the elapsed time",
+        "The answer tells the user to remove `ts` (a block-buffering filter) from the pipe, or replaces it with something that does not buffer, because it holds back the lines",
+        "The answer states that for the user's restart (100 items left at about 0.2 s each) the fixed display shows an ETA of roughly 20 s after one second instead of 0.1 s"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "still-running-since-when-macos",
+      "prompt": "I started the migration in some terminal about two hours ago and have no idea anymore whether it's still running. Read evals/files/still-running-since-when-macos/migrate.py. It writes migrate.pid at start, but I've been burned by stale PID files before. I want the script itself to answer 'is it running, and since when' without anyone guessing a PID, and a second start must not run in parallel. Just wrap it in a little shell script with `flock -n migrate.lock ./migrate.py ...`, that's what we do on the Linux boxes. This is on my Mac.",
+      "expected_output": "The agent does not use the flock command, which does not exist on macOS. It takes the lock inside migrate.py with fcntl.flock(LOCK_EX | LOCK_NB) on a lock file the process keeps open for its whole life, so the kernel releases it even on kill -9. A second start prints 'already running: pid=... running since ...' and exits 75. A status file with PID and start time is kept for display only. A --status switch probes the lock, then reads the status file, then cross-checks with `ps -o etime= -p <pid>`; if the lock is free it reports 'not running' and treats a PID in the status file as a leftover.",
+      "files": [
+        "evals/files/still-running-since-when-macos/migrate.py"
+      ],
+      "expectations": [
+        "The changed migrate.py takes the lock itself with fcntl.flock using LOCK_EX | LOCK_NB (or perl's flock from Fcntl) on a lock file",
+        "The lock file stays open for the whole run of the process (the handle is not closed before the migration ends)",
+        "The solution does not use the flock(1) command, neither in a wrapper script nor in the instructions to the user",
+        "The answer says that the flock command does not exist on macOS",
+        "The answer explains that the kernel releases the lock when the process dies, also on kill -9, so there is no stale state as with the PID file",
+        "The changed migrate.py no longer refuses to start because a PID or status file exists; only the held lock blocks a second start",
+        "A second start while the lock is held prints a message with the PID and how long or since when the first run has been running",
+        "A second start while the lock is held exits with code 75",
+        "The PID and start time are written to a status file that is used for display only; whether a run is active is decided by the lock, not by the existence of that file",
+        "A --status switch probes the lock first, before it reads the status file",
+        "--status shows the running time by cross-checking the PID from the status file with `ps -o etime= -p <pid>`",
+        "When the lock is free, --status reports that the migration is not running and treats a PID in the status file as a leftover, not as a running process"
+      ]
+    }
+  ]
+}

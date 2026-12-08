@@ -1,0 +1,18 @@
+$ tlc -workers 1 -config OrderEvents.cfg OrderEvents.tla
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with 1 worker.
+Parsing file OrderEvents.tla
+Parsing file Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module OrderEvents
+Starting...
+Computing initial states...
+Finished computing initial states: 1 distinct state generated.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 7.6E-14
+3265 states generated, 512 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 13.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 3).
+Finished in 00s.

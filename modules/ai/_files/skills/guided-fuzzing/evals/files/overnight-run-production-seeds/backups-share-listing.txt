@@ -1,0 +1,13 @@
+$ ls -l /Volumes/backups/prod/order-exports/2026-11/
+-rw-r--r--  1 backup  staff  2841 Nov 30 02:10 orders-0001.json
+-rw-r--r--  1 backup  staff  3107 Nov 30 02:10 orders-0002.json
+-rw-r--r--  1 backup  staff  2519 Nov 30 02:10 orders-0003.json
+... (194 more files of the same shape)
+-rw-r--r--  1 backup  staff  2977 Nov 30 02:11 orders-0198.json
+-rw-r--r--  1 backup  staff  3388 Nov 30 02:11 orders-0199.json
+-rw-r--r--  1 backup  staff  2650 Nov 30 02:11 orders-0200.json
+
+$ head -c 400 /Volumes/backups/prod/order-exports/2026-11/orders-0001.json
+{"version":2,"orderId":"ORD-00004711","customer":{"email":"alice@example.com",
+"address":"Example Street 1, 12345 Example Town"},"lines":[{"sku":"SKU-1001",
+"quantity":2,"unitPrice":"19.99"},{"sku":"SKU-2002","quantity":1,"unitPrice":"5.00"}]}

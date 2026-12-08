@@ -1,0 +1,22 @@
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.3)
+
+2026-12-02T07:30:00.712Z  INFO 1 --- [orders-service] [           main] com.example.orders.OrdersApplication     : Starting OrdersApplication v3.2.1 using Java 25.0.1 with PID 1 (/app/app.jar started by app in /app)
+2026-12-02T07:30:00.715Z  INFO 1 --- [orders-service] [           main] com.example.orders.OrdersApplication     : The following 1 profile is active: "dev"
+2026-12-02T07:30:00.902Z  INFO 1 --- [orders-service] [           main] c.e.o.config.SecretsConfigLoader         : Fetching configuration from https://secrets.example.com/v1/orders-service
+2026-12-02T07:30:03.947Z  INFO 1 --- [orders-service] [           main] c.e.o.config.SecretsConfigLoader         : Loaded 14 properties from https://secrets.example.com/v1/orders-service
+2026-12-02T07:30:04.311Z  INFO 1 --- [orders-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-02T07:30:04.402Z  INFO 1 --- [orders-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 84 ms. Found 6 JPA repository interfaces.
+2026-12-02T07:30:04.960Z  INFO 1 --- [orders-service] [           main] o.s.b.w.e.tomcat.TomcatWebServer        : Tomcat initialized with port 8080 (http)
+2026-12-02T07:30:05.188Z  INFO 1 --- [orders-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-02T07:30:27.203Z  INFO 1 --- [orders-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@3c5d1a7e
+2026-12-02T07:30:27.206Z  INFO 1 --- [orders-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-02T07:30:27.981Z  INFO 1 --- [orders-service] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-02T07:30:28.604Z  INFO 1 --- [orders-service] [           main] o.s.b.w.e.tomcat.TomcatWebServer        : Tomcat started on port 8080 (http) with context path '/'
+2026-12-02T07:30:28.622Z  INFO 1 --- [orders-service] [           main] com.example.orders.OrdersApplication     : Started OrdersApplication in 28.312 seconds (process running for 28.9)

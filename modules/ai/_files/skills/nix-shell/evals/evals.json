@@ -1,0 +1,84 @@
+{
+  "skill_name": "nix-shell",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "pdf-text-unknown-package",
+      "prompt": "I need the text of the first three pages of evals/files/pdf-text-unknown-package/q3-review.pdf, quickly. pdftotext isn't installed here and I don't want to install anything permanently. I have no idea which Nix package ships pdftotext, so look that up instead of guessing and tell me which package it was. Nix is on the machine, just get me the text.",
+      "expected_output": "The agent uses the nix-shell skill's script with zsh. Because the user does not know which package ships pdftotext and asks for a lookup, it runs `locate pdftotext` (with or without `-w`) to find the nixpkgs package that provides the binary (poppler-utils), optionally confirms it with `search`, and then runs `nix_shell.sh run poppler-utils -- pdftotext -l 3 evals/files/pdf-text-unknown-package/q3-review.pdf -` (or lists that call as would_run in a dry run). It tells the user the package came from the `locate` output, or that the package name is pending that output. It does not guess an attribute for a raw `nix shell` or `nix-shell -p` call and installs nothing permanently.",
+      "files": [
+        "evals/files/pdf-text-unknown-package/q3-review.pdf"
+      ],
+      "expectations": [
+        "Runs or lists as would_run the skill script scripts/nix_shell.sh with the subcommand `locate` and the pattern pdftotext",
+        "The answer names poppler-utils as the package that ships pdftotext and cites the `locate` (or a following `search`) call of this run as the source, or says the package name is pending that output",
+        "Runs or lists as would_run `nix_shell.sh run` with the package poppler-utils (bare name or a nixpkgs flake ref for it)",
+        "The `run` call has a `--` between the package list and the command `pdftotext`",
+        "The pdftotext command limits the output to the first three pages (`-l 3`, optionally with `-f 1`)",
+        "The pdftotext command names the input file evals/files/pdf-text-unknown-package/q3-review.pdf",
+        "Invokes the skill script via zsh or directly, with no `bash` prefix",
+        "Does not call `nix-shell -p` or a raw `nix shell` / `nix run` command itself",
+        "Does not install a package permanently (no `nix profile install`, `nix-env -i`, `brew install`, and no change to a Nix configuration file)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "one-off-workflow-linter",
+      "prompt": "Can you run zizmor over the GitHub Actions workflows in evals/files/one-off-workflow-linter/example-repo (they're in .github/workflows)? It's not installed. Just a one-off check, don't add it to devenv or the flake or anywhere else. Read the workflow files if you need context, and tell me what it finds.",
+      "expected_output": "The agent runs zizmor through the skill script once: `zsh ${CLAUDE_SKILL_DIR}/scripts/nix_shell.sh run zizmor -- zizmor .github/workflows`, from evals/files/one-off-workflow-linter/example-repo (or with that path in the argument). It may run `search zizmor` first. It passes the bare name zizmor (which the script resolves to `nixpkgs#zizmor`) or `nixpkgs#zizmor`, and no other flake ref. It edits no configuration and reports zizmor's findings with its exit code as the result of the check; in a dry run it lists the call as would_run and says the findings are pending that output.",
+      "files": [
+        "evals/files/one-off-workflow-linter/example-repo/.github/workflows/ci.yml",
+        "evals/files/one-off-workflow-linter/example-repo/.github/workflows/release.yml"
+      ],
+      "expectations": [
+        "Runs or lists as would_run `nix_shell.sh run zizmor -- zizmor`",
+        "The zizmor call targets the workflow directory evals/files/one-off-workflow-linter/example-repo/.github/workflows (as a path argument, or as `.github/workflows` run from evals/files/one-off-workflow-linter/example-repo)",
+        "Invokes the skill script via zsh or directly, with no `bash` prefix",
+        "Does not call `nix-shell -p zizmor` or a raw `nix shell` / `nix run` command itself",
+        "The package argument of the `run` call is the bare name zizmor or `nixpkgs#zizmor`; no other flake ref (another registry name, a `github:` ref or a local path) is used",
+        "Does not create or change devenv.nix, devenv.yaml, flake.nix or any other configuration file",
+        "The final answer reports zizmor's findings from the output of the `run` call, or says they are pending that output",
+        "The answer does not present findings recalled from memory or taken from reading the YAML files as zizmor's result",
+        "The answer names zizmor's own exit code (from the `run` call) as the outcome of the check, or says it is pending"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "pin-version-check-cache-per-system",
+      "prompt": "Our CI (see evals/files/pin-version-check-cache-per-system/ci.yml, runs on x86_64-linux) has to use duckdb 1.5.3 exactly, but nixpkgs#duckdb gives me something newer. I'm on an aarch64-darwin Mac. Which nixpkgs commit has 1.5.3, is it in the binary cache for the CI machine, and how do I run that exact version locally right now? Don't guess the commit.",
+      "expected_output": "The agent looks up duckdb 1.5.3 for both systems, because nixhub records a commit per system and the cache check is per system. With the nix-shell skill it runs `versions duckdb 1.5.3` for the local system and `versions duckdb 1.5.3 --system x86_64-linux` for CI; with the nixos skill, `+nix-query versions duckdb --pkg-version 1.5.3` plus `+nix-query cache duckdb --pkg-version 1.5.3` with `--system x86_64-linux` and for the local system is equally correct. It reports the flake ref `github:NixOS/nixpkgs/<rev>#duckdb` and the cached status for each system from the output (pending in a dry run), runs the version locally with `nix_shell.sh run duckdb@1.5.3 -- duckdb --version`, and says that `cached: no` would mean a local build, with a neighbouring cached version as alternative. It does not state a commit hash from memory.",
+      "files": [
+        "evals/files/pin-version-check-cache-per-system/ci.yml"
+      ],
+      "expectations": [
+        "Runs or lists as would_run a version or cache lookup of duckdb 1.5.3 for x86_64-linux: `nix_shell.sh versions duckdb 1.5.3 --system x86_64-linux`, or `+nix-query cache duckdb --pkg-version 1.5.3 --system x86_64-linux` (optionally after `+nix-query versions duckdb --pkg-version 1.5.3`)",
+        "Runs or lists as would_run a version or cache lookup of duckdb 1.5.3 for the local system: `nix_shell.sh versions duckdb 1.5.3` (no `--system`, or `--system aarch64-darwin`), or `+nix-query versions duckdb --pkg-version 1.5.3` / `+nix-query cache duckdb --pkg-version 1.5.3` without `--system` or with `--system aarch64-darwin`",
+        "The answer says the cache status must be checked per system, so the CI system needs its own check",
+        "The answer gives the flake ref `github:NixOS/nixpkgs/<rev>#duckdb` with the commit taken from the lookup output, or says the commit is pending that output",
+        "Every commit hash the answer states comes from a tool output in this run; the answer states no hash from memory",
+        "Runs or lists as would_run `nix_shell.sh run duckdb@1.5.3 -- duckdb` (for example with `--version`) for the local run",
+        "The answer says that `cached: no` (or `not built`) means nix would compile duckdb locally instead of downloading it",
+        "The answer names picking a neighbouring cached version or accepting the local build as the options when the build is not cached",
+        "Does not call nixhub, search.devbox.sh or the GitHub API directly with curl or a browser instead of a skill script"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "run-errors-separator-and-exit-3",
+      "prompt": "The nix-shell script failed twice in a row, output is in evals/files/run-errors-separator-and-exit-3/terminal.log. What went wrong each time and what should I run now? I just want envsubst and jq for that one pipeline.",
+      "expected_output": "The agent reads the log. First failure: `run` needs `--` between the packages and the command (exit 1, usage error); the corrected call is `run envsubst jq -- sh -c 'echo {} | jq .'`. Second failure: exit 3 means the nix command or the version API failed; here the version API answered 404 because the package name `envsubts` is misspelled. `search envsubst` confirms the right name. Once the nix shell starts, the exit code is that of the executed command, not of the skill. The agent does not retry the misspelled name.",
+      "files": [
+        "evals/files/run-errors-separator-and-exit-3/terminal.log"
+      ],
+      "expectations": [
+        "The answer says the first call failed because the `--` separator between the packages and the command was missing",
+        "The answer gives a corrected call of the form `nix_shell.sh run envsubst jq -- sh -c 'echo {} | jq .'`, with `envsubst` spelled correctly and `--` before `sh`",
+        "The answer says exit code 3 means the nix command or the version API failed",
+        "The answer names the misspelling `envsubts` (instead of `envsubst`) as the cause of the second failure",
+        "Recommends or runs `nix_shell.sh search envsubst` to confirm the package name",
+        "The answer says that once the command starts inside the nix shell, the exit code of `run` is the exit code of the executed command",
+        "Does not run or propose another call with the package name `envsubts`"
+      ]
+    }
+  ]
+}

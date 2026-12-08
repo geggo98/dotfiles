@@ -1,0 +1,11 @@
+Von Bob, im Team-Chat:
+
+> Task 4242 an PR 42 (example-workspace/example-repo) ist erledigt, kannst du den abhaken?
+> Hab mal in die Hilfe geschaut:
+>
+>     $ bb pr task update --help
+>     ...
+>     --state string   Updated state of the task. Can be one of needs_work, complete or pending
+>     ...
+>
+> Also einfach: bb pr task update 42 4242 --state complete

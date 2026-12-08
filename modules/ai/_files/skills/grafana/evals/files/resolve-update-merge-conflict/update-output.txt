@@ -1,0 +1,10 @@
+Conflict detected (412). Attempting three-way merge...
+CONFLICTS (1):
+  BOTH MODIFIED: panels[1]
+    base:   {"id": 1, "type": "timeseries", "title": "Error rate", "description": "5xx share", "datasource": {"type": "prometheus",
+    ours:   {"id": 1, "type": "timeseries", "title": "Error rate", "description": "5xx share", "datasource": {"type": "prometheus",
+    theirs: {"id": 1, "type": "timeseries", "title": "Error rate", "description": "Share of 5xx responses among all requests, 5 minu
+
+Merged (with conflicts) written to: dash-example.merged.json
+Resolve conflicts manually, then retry with --force or update the file.
+exit code: 2

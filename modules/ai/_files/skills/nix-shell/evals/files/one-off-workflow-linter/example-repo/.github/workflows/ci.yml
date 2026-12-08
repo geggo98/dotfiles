@@ -1,0 +1,17 @@
+name: ci
+
+on:
+  pull_request_target:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Greet
+        run: echo "Building ${{ github.event.pull_request.title }}"
+      - name: Test
+        run: make test

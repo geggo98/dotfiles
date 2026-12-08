@@ -1,0 +1,22 @@
+# Output of checks run in the checkout of example-dateparse on the build box
+# where the measurement has to happen (not the agent's own machine).
+
+$ command -v +supercov
+$ echo $?
+1
+
+$ .venv/bin/python -m pip list
+Package   Version
+--------- -------
+iniconfig 2.1.0
+packaging 25.0
+pip       25.3
+pluggy    1.6.0
+pytest    9.2.0
+
+$ .venv/bin/python -c "import coverage"
+ModuleNotFoundError: No module named 'coverage'
+
+$ grep -rn -i 'cov' pyproject.toml setup.cfg tox.ini .coveragerc 2>/dev/null
+$ echo $?
+1

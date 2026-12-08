@@ -1,0 +1,3 @@
+# copy of ~/.npmrc (machine-wide, managed by my system config; do not change)
+ignore-scripts=true
+min-release-age=14

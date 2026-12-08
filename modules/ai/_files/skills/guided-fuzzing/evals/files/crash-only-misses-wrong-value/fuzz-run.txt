@@ -1,0 +1,8 @@
+$ gtimeout 1300 cargo +nightly fuzz run decode -- -seed=7 -max_total_time=1200 -rss_limit_mb=2048
+INFO: Seed: 7
+INFO: Loaded 1 modules   (412 inline 8-bit counters)
+INFO: A corpus is not provided, starting from an empty corpus
+#2	INITED cov: 14 ft: 14 corp: 1/1b exec/s: 0 rss: 38Mb
+...
+#17104338	DONE   cov: 31 ft: 52 corp: 19/88b lim: 4096 exec/s: 14253 rss: 61Mb
+Done 17104338 runs in 1200 second(s)

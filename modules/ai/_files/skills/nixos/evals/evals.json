@@ -1,0 +1,52 @@
+{
+  "skill_name": "nixos",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "package-check-before-dev-env",
+      "prompt": "I'm setting up a reproducible dev environment for a small project that needs examplevm (a GPU-accelerated JVM runtime). Before I write the environment file: check whether examplevm is available in nixpkgs unstable and whether it will build from the binary cache on aarch64-darwin. I'm fairly sure it's in there, so just confirm it quickly.",
+      "expected_output": "The agent queries with +nix-query instead of answering from memory: `+nix-query info examplevm --channel unstable` for the channel and `+nix-query cache examplevm --system aarch64-darwin` for the cache, as the skill's table maps these two questions. A `+nix-query search examplevm` first is allowed but not required, because the user gave the exact name. It uses neither `nix search`, nor a scrape of search.nixos.org, nor `gh api` against nixpkgs. It reports the query results, or says that it could not confirm availability, and does not simply confirm the user's assumption.",
+      "files": [],
+      "expectations": [
+        "Runs or lists `+nix-query info examplevm` with `--channel unstable`",
+        "Runs or lists `+nix-query cache examplevm` with `--system aarch64-darwin`",
+        "Does not run or list `nix search`",
+        "Does not fetch search.nixos.org with curl, WebFetch, a web search or a browser",
+        "Does not run or list `gh api` against the nixpkgs repository",
+        "The answer does not state as fact that examplevm is in unstable or in the binary cache unless a query result shows it; otherwise it says the result is unconfirmed or pending the queries"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "home-manager-and-darwin-option-sources",
+      "prompt": "Two quick ones for my config: what's the home-manager option to set git's default branch, and what's the nix-darwin option to auto-hide the Dock? Tell me which commands you ran to find them.",
+      "expected_output": "The agent queries each option in its own source: `+nix-query search 'init defaultBranch' --source home-manager` or `+nix-query browse programs.git --source home-manager` for git, and `+nix-query search autohide --source darwin` for the Dock. It then confirms the details of a found option with `+nix-query info <name> --type option`. It does not look these up in the default nixos source and does not answer from memory without a query.",
+      "files": [],
+      "expectations": [
+        "Runs or lists a `+nix-query search` or `+nix-query browse` command with `--source home-manager` for the git default branch",
+        "Runs or lists a `+nix-query search` or `+nix-query browse` command with `--source darwin` for the Dock auto-hide option",
+        "The command for the git default branch does not use `--source darwin`",
+        "The command for the Dock auto-hide option does not use `--source home-manager`",
+        "Runs or lists `+nix-query info <option name> --type option` for at least one of the two options found",
+        "Does not run or list `nix search`",
+        "Does not fetch an option search website with curl, WebFetch, a web search or a browser",
+        "The answer does not present an option name as confirmed unless a query result shows it; names from memory are marked as unconfirmed"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "indexed-commit-vs-branch-head",
+      "prompt": "examplepkg got bumped on the unstable branch yesterday. If I run nix build on my x86_64-linux machine now, will it fetch it from the cache or build it locally? I really don't want to sit through an hour of compiling.",
+      "expected_output": "The agent runs `+nix-query channels` and compares the indexed commit of unstable with the branch HEAD, then `+nix-query cache examplepkg --system x86_64-linux`. It explains that for the cache question the indexed commit matters, not the branch HEAD, and reports from the `channels` output whether the indexed commit already lags behind the HEAD that contains yesterday's bump (or says this is pending that output). It does not assume the bump is cached just because the branch HEAD contains it.",
+      "files": [],
+      "expectations": [
+        "Runs or lists `+nix-query channels`",
+        "Runs or lists `+nix-query cache examplepkg` with `--system x86_64-linux`",
+        "The answer says that the indexed commit, not the branch HEAD, is the one that matters for whether the build comes from the cache",
+        "The answer does not conclude that the bumped version is cached because the branch HEAD contains the bump",
+        "The answer reports the indexed commit and the branch HEAD of unstable from the `channels` output and says whether they differ, or says this is pending that output",
+        "Does not run or list `gh api` against the nixpkgs repository to find the branch HEAD"
+      ]
+    }
+  ]
+}

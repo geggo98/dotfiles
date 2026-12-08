@@ -1,0 +1,30 @@
+{
+  "id": 42,
+  "title": "Add retry timeout to the export client",
+  "state": "OPEN",
+  "author": {
+    "display_name": "Alice",
+    "account_id": "557058:aaaaaaaa-0000-0000-0000-000000000000"
+  },
+  "source": {
+    "branch": { "name": "feature/retry-timeout" },
+    "commit": { "hash": "0123456789ab" }
+  },
+  "destination": {
+    "branch": { "name": "main" }
+  },
+  "reviewers": [
+    {
+      "display_name": "Bob",
+      "account_id": "557058:bbbbbbbb-0000-0000-0000-000000000000"
+    }
+  ],
+  "participants": null,
+  "comment_count": 0,
+  "task_count": 0,
+  "created_on": "2026-11-30T09:12:44.000000+00:00",
+  "updated_on": "2026-11-30T09:12:44.000000+00:00",
+  "links": {
+    "html": { "href": "https://bitbucket.org/example-workspace/example-repo/pull-requests/42" }
+  }
+}

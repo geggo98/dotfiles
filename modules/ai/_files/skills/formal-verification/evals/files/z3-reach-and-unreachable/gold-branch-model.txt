@@ -1,0 +1,7 @@
+query: reach `discount_cents > price_cents and tier == "gold"` in price_line
+result: sat
+model:
+  price_cents    = 500
+  discount_cents = 501
+  tier           = "gold"
+  quantity       = 3

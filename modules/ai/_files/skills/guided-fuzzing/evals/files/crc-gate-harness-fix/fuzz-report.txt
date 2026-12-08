@@ -1,0 +1,23 @@
+$ gtimeout 120 python3 fuzz_parse.py -seed=1 -max_total_time=60 -timeout=5 -rss_limit_mb=2048 -use_cmp=0 corpus/
+INFO: Using built-in libfuzzer
+INFO: Seed: 1
+INFO: A corpus is not provided, starting from an empty corpus
+#2	INITED cov: 9 ft: 9 corp: 1/1b exec/s: 0 rss: 41Mb
+#7	NEW    cov: 11 ft: 11 corp: 2/5b lim: 4 exec/s: 0 rss: 41Mb L: 4/4 MS: 5 ChangeBit-InsertByte-CopyPart-ChangeByte-CrossOver-
+#512	NEW    cov: 13 ft: 14 corp: 3/15b lim: 8 exec/s: 0 rss: 41Mb L: 10/10 MS: 3 InsertRepeatedBytes-ChangeByte-ShuffleBytes-
+#1311	NEW    cov: 15 ft: 16 corp: 4/29b lim: 14 exec/s: 0 rss: 41Mb L: 14/14 MS: 2 CMP-ChangeBinInt- DE: "EXFR"-
+#2000	NEW    cov: 16 ft: 18 corp: 5/43b lim: 14 exec/s: 0 rss: 41Mb L: 14/14 MS: 1 ChangeBinInt-
+#1048576	pulse  cov: 16 ft: 18 corp: 5/43b lim: 4096 exec/s: 524288 rss: 44Mb
+#16777216	pulse  cov: 16 ft: 18 corp: 5/43b lim: 4096 exec/s: 645277 rss: 44Mb
+#38651685	DONE   cov: 16 ft: 18 corp: 5/43b lim: 4096 exec/s: 644194 rss: 44Mb
+Done 38651685 runs in 60 second(s)
+
+$ python3 -m coverage run --branch replay.py corpus/ && python3 -m coverage report -m --include=parser.py
+Name        Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------
+parser.py      42     25     26      1    35%   39-63
+-------------------------------------------------------
+TOTAL          42     25     26      1    35%
+
+Note from the user: every missed line sits behind the check
+"if zlib.crc32(payload) != trailer: raise BadFrame".

@@ -1,0 +1,8 @@
+JaCoCo branch coverage, module shipping (excerpt)
+
+Class          Method              Branches   Missed
+Parcel         <init>(double)      4 of 4     0
+ShippingCalc   quote(Parcel)       -          -
+ShippingCalc   price(double)       1 of 2     1   (line: if (weightKg > 1000), true branch never taken)
+
+Total branches: 5 of 6 (83 %)

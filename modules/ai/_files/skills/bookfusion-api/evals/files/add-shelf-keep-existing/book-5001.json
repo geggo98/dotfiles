@@ -1,0 +1,14 @@
+{
+  "id": 5001,
+  "title": "Harbour Lights",
+  "language": "en",
+  "publisher_name": "Example Press",
+  "published_at": "2019-04-01",
+  "authors": [{"name": "Alice Example"}],
+  "tags": ["novel", "sea"],
+  "bookshelves": [
+    {"id": 7001, "name": "Fiction"},
+    {"id": 7003, "name": "Favourites"}
+  ],
+  "series": []
+}

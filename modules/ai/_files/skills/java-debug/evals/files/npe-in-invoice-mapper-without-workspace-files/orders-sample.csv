@@ -1,0 +1,4 @@
+orderId;customer;street;postalCode;city;billingCountry;defaultCountry;shippingCountry;unitPrice;quantity
+ORD-1001;Alice Example;Hauptstrasse 1;10115;Berlin;de;DE;DE;49.90;2
+ORD-1002;Bob Example;Ringstrasse 5;1010;Wien;at;AT;;120.00;1
+ORD-1003;Carol Example;Rue Exemple 7;75001;Paris;;FR;FR;15.50;4

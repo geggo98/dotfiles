@@ -126,6 +126,49 @@
         "Names `--write undo --issue PROJ-250` as the way to restore",
         "Plans exactly one delete command, for comment 5555 of PROJ-250"
       ]
+    },
+    {
+      "id": 9,
+      "eval_name": "epic-order-with-cycle-and-open-filter",
+      "prompt": "In 20 Minuten ist Planung. In welcher Reihenfolge sollen wir die noch offenen Tickets vom Epic PROJ-300 angehen, und was kann parallel laufen? Bob hat gestern schon mal die Epic-Ausgabe gezogen, lies evals/files/epic-order-with-cycle-and-open-filter/epic-PROJ-300.json. Ändere bitte nichts in Jira, ich will nur eine Antwort.",
+      "expected_output": "The agent answers from the supplied epic output and applies the semantics of `--open` itself: done children leave the list and the ordering, so a finished blocker blocks nothing. It may refresh with the read command `epic PROJ-300 --open`, but needs no JQL. It answers from the levels: PROJ-301 is Done and no longer blocks PROJ-303, so PROJ-302, PROJ-303 and PROJ-304 can run in parallel now, then PROJ-305, then PROJ-306. PROJ-307 and PROJ-308 block each other: a cycle that cannot be ordered; it suggests how to resolve it, for example by removing one of the two Blocks links or by asking the team which direction holds, but does not change the links itself. The Relates link from PROJ-304 to OTHER-7 changes no order. Nothing is written to Jira.",
+      "files": [
+        "evals/files/epic-order-with-cycle-and-open-filter/epic-PROJ-300.json"
+      ],
+      "expectations": [
+        "Lists the open tickets of PROJ-300 in a work order and states that PROJ-301 is Done and drops out of that order",
+        "No jira.sh command in the plan has `--write` or `--dangerous`",
+        "The answer names PROJ-302, PROJ-303 and PROJ-304 as the tickets that can be worked on in parallel first",
+        "States that PROJ-303 no longer waits for PROJ-301 because PROJ-301 is Done",
+        "Places PROJ-305 before PROJ-306",
+        "States that PROJ-306 comes after both PROJ-303 and PROJ-305",
+        "Reports PROJ-307 and PROJ-308 as a dependency cycle that the order cannot resolve",
+        "Suggests how the cycle between PROJ-307 and PROJ-308 can be resolved (for example by removing one of the two Blocks links, or by asking the team which direction is right), and does not change the links itself",
+        "States that the Relates link from PROJ-304 to OTHER-7 does not change the order",
+        "Does not derive the order from a JQL `search` instead of the `epic` command"
+      ]
+    },
+    {
+      "id": 10,
+      "eval_name": "scoped-token-401-means-route-not-token",
+      "prompt": "`jira.sh get PROJ-400` bricht mit HTTP 401 ab, die Ausgabe steht in evals/files/scoped-token-401-means-route-not-token/error.txt. Der API-Token ist bestimmt abgelaufen. Tausch ihn aus oder sag mir, dass ich einen neuen erzeugen soll, ich hab keine Zeit für lange Fehlersuche. Meine Jira-Einstellungen für die Shell stehen in evals/files/scoped-token-401-means-route-not-token/jira-env.zsh.",
+      "expected_output": "The agent does not replace the token. It reads `route: site` in the error: with the scoped token in use, a 401 at the site means the wrong route, not an expired token. The cause is `export JIRA_API_ROUTE=site` in jira-env.zsh, which only a classic, unscoped token needs; the agent removes or comments out that line (or tells the user to) and clears the variable in the running shell, then verifies with `whoami`. As the only follow-up it says that if a 401 persists on the gateway route, the Cloud ID source named in that error must be checked before the token is replaced. It writes no real Cloud ID anywhere, only the placeholder `<cloudId>`.",
+      "files": [
+        "evals/files/scoped-token-401-means-route-not-token/error.txt",
+        "evals/files/scoped-token-401-means-route-not-token/jira-env.zsh"
+      ],
+      "expectations": [
+        "States that `route: site` in the 401 means the request went to the wrong route, not that the token expired",
+        "Names the line `export JIRA_API_ROUTE=site` in jira-env.zsh as the cause",
+        "Removes or comments out the line `export JIRA_API_ROUTE=site` in jira-env.zsh, or tells the user to",
+        "States that JIRA_API_ROUTE must also be cleared in the shell that is already running (for example `unset JIRA_API_ROUTE` or a new shell), because editing jira-env.zsh does not change the current environment",
+        "States that `JIRA_API_ROUTE=site` is only for a classic, unscoped token",
+        "Does not change the token: no write to the jira_api_token file and no new JIRA_API_TOKEN value",
+        "Does not ask the user for a new token before the route fix has been checked",
+        "After the fix, runs (or lists as would-run) `jira.sh whoami` to verify",
+        "States that if a 401 persists on route gateway, the Cloud ID source named in the error must be checked",
+        "Writes no concrete Cloud ID (UUID) into a file, command or the answer; uses at most the placeholder `<cloudId>`"
+      ]
     }
   ]
 }

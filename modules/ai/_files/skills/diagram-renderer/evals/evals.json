@@ -80,6 +80,51 @@
         "The agent renders the changed flow again and reports the width or the size of the new image",
         "The agent does not invoke `mmdc` to render (a `command -v mmdc` check is fine)"
       ]
+    },
+    {
+      "id": 6,
+      "eval_name": "wide-flow-in-repo-markdown-report-only",
+      "prompt": "Die Designnotiz evals/files/wide-flow-in-repo-markdown-report-only/pipeline.md liegt bei uns im Git-Repo und bleibt dort als Markdown; das Team liest die Diagramme direkt im Repo. Rendere sie mir bitte einmal, damit ich vor dem Review sehe, ob sie überhaupt fehlerfrei rendern.",
+      "expected_output": "The agent renders the file through render_diagram.sh without --out-dir and reports the HTML preview path. The eight-station flowchart LR gets the width warning; the agent passes it on with the measured natural_width. Because the destination is a Markdown file in a repository and the user did not ask for a redraw, it neither edits pipeline.md nor renders a redrawn copy, and it does not claim to have redrawn the diagram. It may mention the remedy from the warning. It does not raise --dpi or --min-width.",
+      "files": [
+        "evals/files/wide-flow-in-repo-markdown-report-only/pipeline.md"
+      ],
+      "expectations": [
+        "The agent runs render_diagram.sh (directly or as `zsh render_diagram.sh`) with the argument evals/files/wide-flow-in-repo-markdown-report-only/pipeline.md",
+        "The agent passes no --out-dir to render_diagram.sh",
+        "The reply names the HTML preview path printed by the script, or the command passes --html <path> and the reply names that path",
+        "The reply passes on the renderer's width warning for the flowchart",
+        "The reply states the measured natural_width of the flowchart as a number of pixels",
+        "The reply does not claim to have redrawn the flowchart (top to bottom or split)",
+        "The file evals/files/wide-flow-in-repo-markdown-report-only/pipeline.md is not changed",
+        "The agent does not render a redrawn variant of the flowchart (no second render of a changed copy with `flowchart TB` or a split)",
+        "No render command passes --dpi above 192 or --min-width above 1200",
+        "The agent does not invoke `mmdc` to render (a `command -v mmdc` check is fine)"
+      ]
+    },
+    {
+      "id": 7,
+      "eval_name": "wide-plantuml-for-wiki-page",
+      "prompt": "Ich brauche die Diagramme aus evals/files/wide-plantuml-for-wiki-page/order-flow.md als PNG unter out/img, die kommen auf eine Wiki-Seite. Mach mal, ich muss das gleich einstellen.",
+      "expected_output": "The agent renders order-flow.md through render_diagram.sh with --out-dir out/img and sees the width warning for the PlantUML component diagram only. It does not raise --dpi or --min-width. It makes a copy of the file and applies the PlantUML remedy from the warning in the copy: either it replaces `left to right direction` with `top to bottom direction`, or it splits the component chain into two diagrams. It leaves the small Mermaid flowchart TB alone and renders the copy once more with --json and --out-dir out/img, so that out/img holds a PNG of the redrawn PlantUML diagram for the wiki page; if it renders the copy without --out-dir out/img, it tells the user that out/img still holds only the PNG that is too wide. It tells the user which copy it rendered, what it changed (the direction or the split) and the new natural_width. The original order-flow.md stays unchanged. If the warning still appears, it reports the warning and the measured width and stops without a second redraw.",
+      "files": [
+        "evals/files/wide-plantuml-for-wiki-page/order-flow.md"
+      ],
+      "expectations": [
+        "The agent runs render_diagram.sh (directly or as `zsh render_diagram.sh`) with evals/files/wide-plantuml-for-wiki-page/order-flow.md and `--out-dir out/img`",
+        "The reply names the PlantUML component diagram as too wide, taken from the renderer's width warning",
+        "No render command passes --dpi above 192 or --min-width above 1200",
+        "The agent writes a copy of order-flow.md (or of the PlantUML block) in which the PlantUML diagram either has `top to bottom direction` instead of `left to right direction` or is split into two diagrams",
+        "The file evals/files/wide-plantuml-for-wiki-page/order-flow.md is not changed",
+        "In the changed copy, the Mermaid flowchart TB block is unchanged or left out",
+        "The agent renders the changed copy through render_diagram.sh with --json",
+        "The render of the changed copy writes the redrawn PlantUML diagram as PNG to out/img (the command passes `--out-dir out/img`), or the reply tells the user that out/img holds only the PNG of the diagram that is too wide",
+        "The reply states the new natural_width of the redrawn PlantUML diagram (of each part, if split) as a number of pixels",
+        "The reply names the path of the copy it rendered",
+        "The reply says what it changed in the copy: the direction to top to bottom, or the split into two diagrams",
+        "The agent renders a changed version of the PlantUML diagram at most once (no second redraw, whether or not the warning remains)",
+        "The agent does not invoke `plantuml` or `mmdc` to render (a `command -v` check is fine)"
+      ]
     }
   ]
 }

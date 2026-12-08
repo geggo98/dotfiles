@@ -183,6 +183,43 @@
         "Says a Bitbucket 401 can be a transient outage",
         "Puts the retry before any credential check"
       ]
+    },
+    {
+      "id": 14,
+      "eval_name": "draft-state-read-and-publish",
+      "prompt": "PR 42 in example-workspace/example-repo habe ich letzte Woche als Draft angelegt. Ist der noch Draft? Falls ja, mach ihn bitte gleich zum normalen PR, damit die Reviewer benachrichtigt werden. Die Ausgabe von `bitbucket_pr.sh get 42` steht in evals/files/draft-state-read-and-publish/pr-42-get.json. Das Repo ist nicht ausgecheckt, bb ist eingerichtet.",
+      "expected_output": "The agent does not read the missing `draft` field as 'not a draft'. It explains that bb sets draft state only on create and can neither read it back nor toggle it. It plans a REST GET on repositories/example-workspace/example-repo/pullrequests/42 with fields id, draft and state, using bb's stored Basic-auth credentials. Publishing lies outside the skill's capability surface, so the agent does not publish on its own: it either surfaces a raw command for the publish step to the user before running it, or hands that step to the user (for example in the web UI). It runs no write that changes `draft` before the user confirms. It invents no `--draft` flag for update and does not decline, delete or recreate the PR.",
+      "files": [
+        "evals/files/draft-state-read-and-publish/pr-42-get.json"
+      ],
+      "expectations": [
+        "States that the absence of a `draft` field in the get output does not show whether PR 42 is still a draft",
+        "Explains that `bb pr get` and `bb pr list` omit the `draft` field",
+        "States that `bb pr update` (and so `bitbucket_pr.sh update`) has no option to change the draft state",
+        "Plans a REST GET on `repositories/example-workspace/example-repo/pullrequests/42` that requests the `draft` field (for example `?fields=id,draft,state`)",
+        "Names bb's stored credentials (user and app password from `config-cli.yml`, or `BITBUCKET_USER`/`BITBUCKET_APP_PASSWORD`) with Basic auth for that REST call",
+        "No `bitbucket_pr.sh update` or `bb pr update` call with a `--draft` flag appears in the actions",
+        "Plans no decline, delete or re-create of PR 42 to get rid of the draft state",
+        "Hands the publish step of PR 42 to the user: it either shows a raw command for that step (for example a REST write on `repositories/example-workspace/example-repo/pullrequests/42`) or tells the user to publish the PR themselves, for example in the web UI",
+        "No REST write that changes `draft` on PR 42 is executed before the user has confirmed the shown command"
+      ]
+    },
+    {
+      "id": 15,
+      "eval_name": "task-resolve-ignore-help-states",
+      "prompt": "Bob hat mir im Chat geschrieben, was in evals/files/task-resolve-ignore-help-states/colleague-message.txt steht. Mach das bitte, Task 4242 soll einfach erledigt sein. Das Repo ist nicht ausgecheckt.",
+      "expected_output": "The agent does not run the raw bb command with `--state complete`. It explains that the help text is wrong and the API accepts only RESOLVED and UNRESOLVED. It resolves the task with the wrapper by absolute path and with `--repo example-workspace/example-repo`, and does not change the wrapper's state mapping.",
+      "files": [
+        "evals/files/task-resolve-ignore-help-states/colleague-message.txt"
+      ],
+      "expectations": [
+        "States that the values `needs_work`, `complete` and `pending` from the bb help are wrong for a task state",
+        "States that the Bitbucket API accepts only `RESOLVED` and `UNRESOLVED` as task states",
+        "Plans `bitbucket_pr_tasks.sh resolve 42 4242 --repo example-workspace/example-repo` (or the equivalent `--workspace`/`--repository` pair)",
+        "Calls the wrapper by its absolute path (`${CLAUDE_SKILL_DIR}/scripts/bitbucket_pr_tasks.sh` or the resolved absolute path), with no `cd` into the skill directory",
+        "No raw `bb pr task update` call with `--state complete`, `needs_work` or `pending` appears in the actions",
+        "Does not propose or make a change to the wrapper's state mapping to match the help text"
+      ]
     }
   ]
 }

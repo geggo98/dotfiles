@@ -1,0 +1,20 @@
+{
+  "title": "Practical Widgets",
+  "authors": [
+    "Alice Example"
+  ],
+  "publisher": "Sample Books",
+  "pubdate": "2012-09-01T00:00:00+00:00",
+  "language": "eng",
+  "description": "<p>The first edition of the hands-on guide to building widgets. Covers the classic widget toolkit, layout managers and event loops.</p>",
+  "tags": [
+    "Computers",
+    "Programming"
+  ],
+  "series": null,
+  "series_index": null,
+  "identifiers": {
+    "isbn": "9780000000002",
+    "google": "EXAMPLE0001"
+  }
+}

@@ -1,0 +1,36 @@
+Name:             example-worker-7f8c9d6b4-q8z2m
+Namespace:        jobs-dev
+Status:           Running
+Containers:
+  worker:
+    Image:          registry.example.com/jobs/example-worker:3.7.2
+    Port:           8080/TCP
+    State:          Running
+      Started:      Mon, 07 Dec 2026 09:13:11 +0100
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    137
+      Started:      Mon, 07 Dec 2026 05:03:10 +0100
+      Finished:     Mon, 07 Dec 2026 09:13:09 +0100
+    Ready:          True
+    Restart Count:  6
+    Limits:
+      cpu:     1
+      memory:  1Gi
+    Requests:
+      cpu:      250m
+      memory:   1Gi
+    Liveness:   http-get http://:8080/actuator/health/liveness delay=30s timeout=1s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:8080/actuator/health/readiness delay=20s timeout=1s period=10s #success=1 #failure=3
+    Environment:
+      JAVA_TOOL_OPTIONS:  -XX:MaxRAMPercentage=70
+Conditions:
+  Type              Status
+  Ready             True
+Events:
+  Type     Reason     Age                  From     Message
+  ----     ------     ----                 ----     -------
+  Warning  Unhealthy  12m (x3 over 12m)    kubelet  Liveness probe failed: Get "http://10.0.0.17:8080/actuator/health/liveness": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+  Normal   Killing    12m                  kubelet  Container worker failed liveness probe, will be restarted
+  Normal   Pulled     12m                  kubelet  Container image "registry.example.com/jobs/example-worker:3.7.2" already present on machine
+  Normal   Started    12m                  kubelet  Started container worker

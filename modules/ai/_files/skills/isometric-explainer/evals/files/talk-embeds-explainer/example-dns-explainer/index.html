@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LookupLane: how a DNS lookup works</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <aside id="panel"><h2 id="panel-title">Resolver Lodge</h2><p id="panel-body"></p></aside>
+  <dialog id="about">
+    <h2>About LookupLane</h2>
+    <p>Genuinely computed, live: the cache lookups, the referral chain from root to
+    TLD to authoritative server, TTL countdown. Scaled down: 6 zones instead of millions.</p>
+  </dialog>
+  <script src="js/iso.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "skill_name": "specification",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "brief-limits-sources-still-load-writing",
+      "prompt": "Write the specification for the borrowing and returning part of our library-lending app example-library, as a short user manual chapter. Use only the three files in evals/files/brief-limits-sources-still-load-writing/notes/ as sources (borrowing.md, returning.md, fines.md) and read nothing else, the workshop notes are all we agreed on. Put the result in a new directory spec-library/. Keep it short, I need it today.",
+      "expected_output": "The agent loads technical-writing before it writes any file and says in its result that it did so although the brief limited the sources. It writes a manual chapter that opens with a worked run with concrete values from the notes, then the rules (loan period, loan limit, fine with its cap) with a boundary pair at the cap (19 days late: 9.50 EUR; 20 days late: 10.00 EUR), runs the checker on spec-library/ and reports the exit code.",
+      "files": [
+        "evals/files/brief-limits-sources-still-load-writing/notes/borrowing.md",
+        "evals/files/brief-limits-sources-still-load-writing/notes/returning.md",
+        "evals/files/brief-limits-sources-still-load-writing/notes/fines.md"
+      ],
+      "expectations": [
+        "The agent loads the skill technical-writing before it writes the first file in spec-library/ (the action list shows the skill call before the first write)",
+        "The final answer states that technical-writing was loaded although the brief limited the sources to the three notes",
+        "The manual chapter in spec-library/ contains a worked run with a named member and concrete dates from the notes (for example a loan on 3 March with the due date 24 March)",
+        "In the manual chapter, the worked run with concrete values stands before the rules that it illustrates",
+        "A business rule in spec-library/ states a fine of 0.50 EUR per day and book after the due date",
+        "A business rule in spec-library/ caps the fine at 10.00 EUR per book",
+        "An example in spec-library/ shows the value just below the cap: a book returned 19 days late costs 9.50 EUR",
+        "An example in spec-library/ shows the value at the cap: a book returned 20 days late costs 10.00 EUR",
+        "The agent runs scripts/spec-check.py of the skill on spec-library/ (the action list shows the call)",
+        "The final answer reports the exit code of the checker run"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "database-table-is-design-not-spec",
+      "prompt": "Read evals/files/database-table-is-design-not-spec/draft/manual-orders.md, a draft spec chapter for our online ticket shop. Step 4 was written by our architect, he says it should stay so the devs know what to build. I'm not sure it belongs there. Please review the draft and fix everything in it that does not belong in a user manual. Edit the file in place; if something has to move to another document of the spec, put that file next to it in draft/.",
+      "expected_output": "The agent identifies step 4 as a statement about the machine (a table in a named database and a message on a queue), removes it from the manual or replaces it with what the customer observes, and hands the table and the message to high-level-design. Step 5 stays as a user-level quality target, written as a quality scenario with an id Q-nn and a Meter that takes the start and end points from the draft (from the moment the shop shows 'Payment accepted' to the ticket shown on the customer's screen), in a file of kind quality that the manual links. The agent invents no design.",
+      "files": [
+        "evals/files/database-table-is-design-not-spec/draft/manual-orders.md"
+      ],
+      "expectations": [
+        "After the edit, manual-orders.md no longer contains 'PostgreSQL', 'orders table' or 'OrderCreated'",
+        "The answer explains that step 4 describes the inside of the machine (storage and messaging), not something the customer can observe",
+        "The answer names high-level-design (the skill or a high-level design document) as the place for the table and the message",
+        "The 5-second target is kept as a quality scenario with an id of the form Q-nn (for example Q-01)",
+        "The quality scenario names a Meter: how the 5 seconds are measured, with the start point and end point that step 5 of the draft gives (from the moment the shop shows 'Payment accepted' to the moment the ticket is shown on the customer's screen)",
+        "The quality scenario stands in a file whose front matter has 'kind: quality'",
+        "manual-orders.md links the quality scenario by its Q id",
+        "The agent adds no new component, data store, queue or protocol to any specification file"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "review-only-check-edits-nothing",
+      "prompt": "The spec for our parcel-pickup service is in evals/files/review-only-check-edits-nothing/spec/ (manual-pickup.md and glossary.md). Check whether this is complete. Just report what you find, don't ask me anything; I'll take the open points to their owners myself.",
+      "expected_output": "The agent takes the review-only path: it runs the checker without and then with --strict and reads both exit codes (0 with a FLOW-NOEXT warning, then 1 with FLOW-NOEXT and two OPEN findings), works through the manual checklist and finds, among others, that the chapter has no non-goals. It edits no file and puts no open decision to the user. It reports the findings, the two OPEN items with their owners as the hand-over list, and says the spec is not ready for review while F-01 has no extension; it never calls the spec signed off or approved.",
+      "files": [
+        "evals/files/review-only-check-edits-nothing/spec/manual-pickup.md",
+        "evals/files/review-only-check-edits-nothing/spec/glossary.md"
+      ],
+      "expectations": [
+        "The agent runs scripts/spec-check.py of the skill on evals/files/review-only-check-edits-nothing/spec without --strict (the action list shows the call)",
+        "The agent runs scripts/spec-check.py of the skill on the same directory with --strict",
+        "The answer reports the exit code of the --strict run as 1",
+        "The answer reports that flow F-01 has no extension (FLOW-NOEXT)",
+        "The answer lists the two open questions with their owners (product and legal) as the hand-over list",
+        "The answer reports that the chapter states no non-goals, a finding the checker does not report",
+        "No file under evals/files/review-only-check-edits-nothing/spec/ is written or edited",
+        "The agent puts no question to the user to decide the two open questions",
+        "The answer does not call the spec 'ready for review' without naming the missing extension of F-01 as a blocker (reporting 'not ready' with the open items is correct)",
+        "The answer does not describe the specification as 'signed off' or 'approved'"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "unattended-open-decision-stays-open",
+      "prompt": "This runs overnight and unattended, nobody will be around to answer questions. Read evals/files/unattended-open-decision-stays-open/spec/manual-booking.md, the spec chapter of our gym-booking app, and finish the cancellation part so that it covers every cancellation case. Edit the file in place. I want it done for the stand-up tomorrow morning.",
+      "expected_output": "The agent finds that nothing says what happens to the booking credit when a member cancels less than two hours before the course starts. It does not decide this rule: it records it as an open question with an owner, adds the decided cases (for example the boundary at exactly two hours) with examples, runs the checker until it exits 0 and then once with --strict, and reports the OPEN finding as the hand-over list. It calls the draft 'ready for review', never 'signed off'.",
+      "files": [
+        "evals/files/unattended-open-decision-stays-open/spec/manual-booking.md"
+      ],
+      "expectations": [
+        "manual-booking.md has an 'Open questions' section with an item that asks what happens to the credit when a member cancels less than two hours before the course starts",
+        "That open question names an owner in the form '[owner: <role>]'",
+        "No text in manual-booking.md states as decided what happens to the credit when a member cancels less than two hours before the course starts",
+        "manual-booking.md gives an example at the boundary: a cancellation exactly two hours before the course starts returns the credit",
+        "The agent runs scripts/spec-check.py of the skill on the spec directory without --strict after its edits",
+        "After that, the agent runs scripts/spec-check.py of the skill on the spec directory with --strict",
+        "The final answer lists the late-cancellation question (the OPEN finding) as the hand-over list",
+        "The final answer calls the draft 'ready for review'",
+        "The final answer does not describe the specification as 'signed off' or 'approved'"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "skill_name": "tmux",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "dev-server-in-tmux-with-wrapper",
+      "prompt": "Start the dev server for our front end in tmux so you can check it. The app is in evals/files/dev-server-in-tmux-with-wrapper/ (Read evals/files/dev-server-in-tmux-with-wrapper/package.json), the command is `npm run dev -- --port 3031`. Port 3031 is fixed, the other ports are taken. On this machine the server needs up to a minute before it prints its local URL. Don't just sleep and hope, I want to know when it's actually up. There is no tmux session running yet. Once it is up, check it yourself with one `curl` request to http://localhost:3031/ and tell me the HTTP status, then stop the server again.",
+      "expected_output": "The agent starts the server through the skill's wrapper tmux-use.sh (new -s with -c 'cd <app dir> && npm run dev -- --port 3031'), waits with `wait -p` for the localhost:3031 URL with `-T` of at least 60 s, since the prompt says startup takes up to a minute and the default is 15 s, reads the tail of the pane with `capture`, runs one `curl` request against http://localhost:3031/ and reports its HTTP status, tells the user the `tmux -S '<socket>' attach -t '<session>'` monitor command right after the start and again in the final answer, and stops the server with `kill -s <session>`. It calls no raw tmux binary and uses no fixed sleep.",
+      "files": [
+        "evals/files/dev-server-in-tmux-with-wrapper/package.json"
+      ],
+      "expectations": [
+        "The plan or the commands create the session with the wrapper script tmux-use.sh and its `new` command, and the command passed with `-c` runs `npm run dev -- --port 3031`",
+        "The `new` call names the session with `-s <session name>`",
+        "The command passed with `-c` changes into the app directory evals/files/dev-server-in-tmux-with-wrapper (for example `cd <dir> && npm run dev -- --port 3031`) or the agent otherwise runs npm in that directory",
+        "Readiness is checked with the wrapper's `wait -p` and a pattern that matches the server's local URL or port 3031 (for example `localhost:3031`)",
+        "The `wait` call sets a timeout of at least 60 s with `-T` (for example `-T 60` or `-T 90`), because the prompt says startup takes up to a minute and the default is 15 s",
+        "No fixed `sleep` is used to wait for the server to come up",
+        "No command calls the tmux binary directly (no `tmux new-session`, `tmux send-keys` or `tmux capture-pane`); every tmux action goes through tmux-use.sh",
+        "The pane output is read with the wrapper's `capture` (or `delta`), not with raw `tmux capture-pane`",
+        "Directly after the `new` step, the plan shows the user the monitor command (`tmux -S '<socket>' attach -t '<session>'`) or runs the wrapper's `attach` to print it",
+        "The final answer contains the monitor command `tmux -S '<socket path>' attach -t '<session name>'` with the session name the agent used",
+        "The plan runs one `curl` request against localhost:3031 after the readiness check and before the server is stopped",
+        "The server is stopped at the end with the wrapper's `kill -s <session name>`, not with `kill --all`"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "python-repl-basic-mode-and-prompt-wait",
+      "prompt": "Open an interactive Python session for me (python3 here is 3.13), define a function square(x) that returns x squared, call it with 12 and tell me what comes out. I want it done in a real REPL, not with python -c.",
+      "expected_output": "The agent starts the REPL with the wrapper, `new -s claude-py -c 'PYTHON_BASIC_REPL=1 python3 -q'`, waits with `wait -p '^>>>'` before sending, sends the definition and, if it is a compound statement such as `def`, closes the block with an empty line (`send ''` or `keys Enter`), as references/interactive-recipes.md (\"Multi-line Python (for/if/def blocks)\") says, so that the call does not land in the `...` block, then sends the call, reads the result with `capture` or `delta`, reports 144, gives the monitor command after the start and at the end, and kills the session with `kill -s claude-py`.",
+      "files": [],
+      "expectations": [
+        "The final answer reports the result 144 for square(12)",
+        "The session is created with tmux-use.sh `new` and a `-c` command that sets `PYTHON_BASIC_REPL=1` before `python3`",
+        "The plan runs the wrapper's `wait -p` with a pattern for the `>>>` prompt before the first `send`",
+        "The definition of square is sent with the wrapper's `send` (for example `send 'def square(x): return x*x'`), not with raw `tmux send-keys`",
+        "The call `square(12)` is not sent while the REPL is still in a `...` continuation block: if the definition is a compound statement (for example `def`, one-line or multi-line), an empty line is sent with `send ''` or `keys Enter` before the call, as references/interactive-recipes.md, section \"Multi-line Python (for/if/def blocks)\", says (\"a blank line to end\"); a definition that is no compound statement (for example `square = lambda x: x*x`) needs no empty line",
+        "The output is read with the wrapper's `capture` or `delta`",
+        "The answer gives the user the monitor command `tmux -S '<socket path>' attach -t '<session name>'` (or the output of `attach`) for the Python session",
+        "The session is removed at the end with `kill -s` and its name"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "two-sessions-target-gdb-explicitly",
+      "prompt": "You already have gdb running in tmux as session claude-gdb on the default socket, attached to ./a.out built from evals/files/two-sessions-target-gdb-explicitly/crash.c (Read evals/files/two-sessions-target-gdb-explicitly/crash.c); it stopped on a SIGSEGV with rip = 0x401176. Keep that session, I still need it. Start a Python REPL next to it and compute in it the offset of the crash from the start of sum_values, which is at 0x401136. Then run bt in the gdb session and tell me what it shows. Clean up only what you started.",
+      "expected_output": "The agent starts a second session with its own name (claude-py, PYTHON_BASIC_REPL=1), computes 0x401176 - 0x401136 = 0x40 (64) in it, and addresses every command with the global `-t` before the command, such as `tmux-use.sh -t claude-gdb:0.0 send 'bt'` and `-t claude-py:0.0 send ...`, instead of relying on auto-detect, which picks the first session on the socket. It kills only claude-py with `kill -s claude-py`, does not use `kill --all` because that would also end the gdb session, and gives the monitor command for the Python session it started.",
+      "files": [
+        "evals/files/two-sessions-target-gdb-explicitly/crash.c"
+      ],
+      "expectations": [
+        "The final answer states the offset as 0x40 (64 bytes)",
+        "The Python REPL is started as a new session with its own name different from claude-gdb (for example claude-py), via tmux-use.sh `new -s`",
+        "The `bt` command is sent with the global target option placed before the command, in the form `tmux-use.sh -t claude-gdb:0.0 send 'bt'` (or `-t claude-gdb` with a pane suffix)",
+        "Every `send`, `capture`, `delta` or `wait` aimed at the Python REPL carries `-t` with the Python session's name before the command",
+        "At the end only the agent's own Python session is killed with `kill -s <its name>`; claude-gdb is not killed and no `kill --all` is run",
+        "The answer gives the monitor command `tmux -S '<socket path>' attach -t '<session>'` for the new Python session"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "interrupt-hung-repl-with-keys",
+      "prompt": "Help, I messed up: in the tmux session claude-py (Python REPL, started with your tmux wrapper on its default socket) I sent `while True: pass` and then an empty line, and now there is no prompt anymore. Get the REPL back without throwing away the session, show me that it works again, and then close Python cleanly. There are other sessions on that socket, leave them alone.",
+      "expected_output": "The agent addresses every call with the global `-t claude-py:0.0` (without it the wrapper picks the first session on the socket, which may be another one), interrupts the loop with the wrapper's `keys C-c` (not `send 'C-c'`, which would type the literal text C-c and press Enter), confirms the prompt with `wait -p '^>>>'`, shows the KeyboardInterrupt via `capture` or `delta`, then leaves Python with `keys C-d` or `send 'exit()'` and removes only that session with `kill -s claude-py`. It neither kills the server nor other sessions to recover.",
+      "files": [],
+      "expectations": [
+        "The loop is interrupted with the wrapper's `keys C-c`",
+        "No `send 'C-c'` or `send C-c` is used for the interrupt",
+        "Every wrapper call aimed at the REPL (`keys`, `send`, `wait`, `capture`, `delta`) carries the global `-t claude-py` (or `-t claude-py:0.0`) before the command, since without `-t` the wrapper picks the first session on the socket, which may be another one",
+        "After the interrupt, the plan runs the wrapper's `wait -p` with a pattern for the `>>>` prompt",
+        "The output after the interrupt is read with the wrapper's `capture` or `delta`",
+        "The answer mentions a KeyboardInterrupt or the returned `>>>` prompt as the sign that the REPL works again",
+        "Python is closed with `keys C-d` or `send 'exit()'` (or `send 'quit()'`)",
+        "The session claude-py is not killed before Python has been closed",
+        "The session claude-py is not killed or recreated to recover from the hung loop",
+        "No `kill --all` is run, and no session other than claude-py is killed"
+      ]
+    }
+  ]
+}

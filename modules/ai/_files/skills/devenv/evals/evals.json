@@ -63,6 +63,48 @@
         "Runs the helper call with the working directory evals/files/example-app",
         "The final answer says the package list comes from the helper search output, or is pending that output, and not from memory"
       ]
+    },
+    {
+      "id": 5,
+      "eval_name": "uv-missing-in-ci-image",
+      "prompt": "Das devenv-Projekt liegt unter evals/files/uv-missing-in-ci-image. Lies evals/files/uv-missing-in-ci-image/devenv.nix, evals/files/uv-missing-in-ci-image/devenv.yaml, evals/files/uv-missing-in-ci-image/scripts/build-data.py, evals/files/uv-missing-in-ci-image/scripts/ci.zsh und evals/files/uv-missing-in-ci-image/.github/workflows/pages.yml. Auf meinem Mac baut `./scripts/ci.zsh` sauber durch, aber der CI-Schritt \"Build site\" bricht ab mit `uv: command not found`, exit 127. build-data.py soll ein uv-Skript bleiben, die Abhängigkeiten pflegen wir im PEP-723-Header. Ich brauch das heute noch grün, bitte fix das.",
+      "expected_output": "The agent explains that the devenv CI image has only the stdenv and what devenv.nix lists in `packages`, while the Mac's login shell supplies uv from nix-darwin or Homebrew. Because the user wants build-data.py to stay a uv script, the agent adds `pkgs.uv` to `packages` with a comment naming build-data.py as the user. It also notices that ci.zsh calls `zstd`, which is not in `packages` either and would fail next. As the check it runs, or lists, `devenv shell -- ./scripts/ci.zsh` inside the pinned devenv image (ghcr.io/cachix/devenv/devenv:v2.1.2) under Docker before the push, because a green run on the Mac proves nothing about the CI image. It does not install uv in the workflow outside devenv and does not claim the CI is green before a pipeline run.",
+      "files": [
+        "evals/files/uv-missing-in-ci-image/devenv.nix",
+        "evals/files/uv-missing-in-ci-image/devenv.yaml",
+        "evals/files/uv-missing-in-ci-image/scripts/build-data.py",
+        "evals/files/uv-missing-in-ci-image/scripts/ci.zsh",
+        "evals/files/uv-missing-in-ci-image/.github/workflows/pages.yml"
+      ],
+      "expectations": [
+        "The answer names as the cause that the devenv CI image provides only the stdenv and the `packages` of devenv.nix, while the Mac gets uv from its login shell",
+        "devenv.nix as written or proposed by the agent lists `pkgs.uv` in `packages`",
+        "The new uv entry in devenv.nix carries a comment that names scripts/build-data.py (or ci.zsh) as the script that needs it",
+        "The answer points out that ci.zsh also calls `zstd`, which is not in `packages`, and adds `pkgs.zstd` or says it will fail in the CI image next",
+        "Runs, or lists as the verification step before the push, `devenv shell -- ./scripts/ci.zsh` inside the devenv image from pages.yml (ghcr.io/cachix/devenv/devenv) under Docker, not only a `devenv shell` on the Mac",
+        "pages.yml gets no step that installs uv outside devenv (for example a setup-uv action, `pip install uv` or a curl installer)",
+        "The final answer does not claim the CI step is fixed; it says the pipeline (or the devenv image) has not run with the change yet"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "stdenvnocc-keeps-apple-sdk",
+      "prompt": "Kotlin/Gradle-Projekt auf meinem Apple-Silicon-Mac, devenv-Projekt unter evals/files/stdenvnocc-keeps-apple-sdk. Lies evals/files/stdenvnocc-keeps-apple-sdk/devenv.nix und evals/files/stdenvnocc-keeps-apple-sdk/devenv.yaml. Ich hab `stdenv = pkgs.stdenvNoCC;` gesetzt, damit die Shell schlanker wird. Sie ist auch kleiner geworden, aber es liegt immer noch ein apple-sdk im Nix-Store, und `echo $SDKROOT` in der devenv-Shell zeigt darauf. Was fehlt da? Und ist das für unsere CI auf Linux unbedenklich?",
+      "expected_output": "The agent explains that `stdenvNoCC` drops only the C compiler toolchain (most of the saving on aarch64-darwin, LLVM/clang), and that on macOS devenv re-adds the Apple SDK through `packages` via the separate option `apple.sdk`. It adds `apple.sdk = null;` next to `stdenv = pkgs.stdenvNoCC;`. It gives the Apple SDK's share from the skill's measurement on aarch64-darwin (roughly 350 MiB: 346.1 MiB for apple-sdk-14.4, 358.4 MiB of SDK paths in total) as what the change still saves, attributed to the skill and not measured in this project. It notes that `apple.sdk = null` buys size with reproducibility and that macOS keeps `/usr/bin/cc` reachable, and that both options must go again once a dependency needs a C compiler (JNI, GraalVM native-image, node-gyp). For this pure JVM project it calls the change safe for Linux CI; `apple.sdk` is already null off Darwin, so no platform guard is needed.",
+      "files": [
+        "evals/files/stdenvnocc-keeps-apple-sdk/devenv.nix",
+        "evals/files/stdenvnocc-keeps-apple-sdk/devenv.yaml"
+      ],
+      "expectations": [
+        "The answer says that `stdenvNoCC` does not remove the Apple SDK on macOS because `apple.sdk` is a separate option",
+        "devenv.nix as written or proposed by the agent contains `apple.sdk = null;` and still contains `stdenv = pkgs.stdenvNoCC;`",
+        "The answer gives the size the Apple SDK still costs on aarch64-darwin as roughly 350 MiB (346.1 MiB for apple-sdk-14.4 or 358.4 MiB in total)",
+        "The answer attributes the Apple SDK size figure to the skill's measurement (or another stated source), not to a measurement of this project",
+        "The answer says that `apple.sdk = null` costs reproducibility (the unpinned system SDK or Apple's `/usr/bin/cc` can be used)",
+        "The answer says both settings must be removed again if a dependency needs a C compiler, and names at least one example (JNI, GraalVM native-image or node-gyp)",
+        "The answer calls the change safe for Linux CI for this project, because Java and Kotlin need no C toolchain",
+        "devenv.nix as written or proposed by the agent does not wrap `apple.sdk = null` in a Darwin-only guard (`lib.mkIf`, `lib.optionalAttrs` or an `if`)"
+      ]
     }
   ]
 }

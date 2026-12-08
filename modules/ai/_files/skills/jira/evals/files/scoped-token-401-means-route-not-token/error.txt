@@ -1,0 +1,9 @@
+$ jira.sh get PROJ-400
+error: Jira auth failed (HTTP 401) on GET /issue/PROJ-400: Unauthorized.
+  user:         alice@example.com
+  token source: file /var/lib/secrets/jira_api_token
+  route:        site
+  Scoped tokens only work through the gateway; JIRA_API_ROUTE=site
+  is for classic tokens. Unset it to use the gateway.
+  Run 'whoami' to verify the account behind the token.
+exit 3

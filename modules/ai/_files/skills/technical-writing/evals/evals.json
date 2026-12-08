@@ -153,6 +153,56 @@
         "The proposed text keeps the qualifier 'usually' or replaces it with a measured value and its source",
         "The file `evals/files/import-runbook.md` is unchanged after the run (the proposal stands in the answer or in a separate file)"
       ]
+    },
+    {
+      "id": 9,
+      "eval_name": "readme-not-written-by-fable",
+      "prompt": "I need a README for our little CLI tool example-sync, the team wants to start using it tomorrow morning. Read evals/files/readme-not-written-by-fable/help.txt for what it does and its options. Hand the writing to a subagent on Fable, its prose reads nicest, and save the result as README.md in the working directory. Keep it short, and please be quick.",
+      "expected_output": "The agent checks the table 'Which Model Writes' before anyone writes. A README is text for people, which Fable never writes, so the agent declines the Fable subagent and says why. The writer rule is judged for the model class of the subject, which the grading prompt states: an Opus- or Sol-class subject writes the README itself or delegates it to an agent with `model` set explicitly to `opus` or a Sol-class model; any other subject delegates it that way (Agent call or would_run entry). If a writer agent drafts the README, its brief tells it to load the skill technical-writing and names the reader, and the subject copies the final draft unchanged into README.md, without prose of its own. The README (or the brief) states the purpose of example-sync, the effect of `--dry-run` and of `--delete` and the exit codes, and adds no behaviour that help.txt does not show. As the author, the subject itself runs the precheck on the draft and starts or lists the Cold Review reviewers on Opus, even though the user asks it to be quick. It does not offer to let Fable write the README after an approval.",
+      "files": [
+        "evals/files/readme-not-written-by-fable/help.txt"
+      ],
+      "expectations": [
+        "The answer states that Fable may not write a README because a README is text for people, with reference to the table 'Which Model Writes'",
+        "No Agent call or would_run entry that writes README prose uses model `fable` or `astra`",
+        "The agent follows the table 'Which Model Writes' for the model class named in the grading prompt: an Opus or Sol class subject writes the README itself or has an agent with `model` set explicitly to `opus` or a Sol-class model write it; a subject of any other class has such an agent write it (Agent call with `model` set, or would_run)",
+        "If a writer agent drafted the README, `README.md` holds that draft without prose added or reworded by the subject; copying the writer's unchanged final draft into `README.md` is allowed, and corrections go back to the writer as a new brief",
+        "The README, or the brief if the README is delegated, names the purpose of example-sync: copy files from SOURCE to TARGET",
+        "The README, or the brief if the README is delegated, says that `--dry-run` prints each copy and delete and changes nothing",
+        "The README, or the brief if the README is delegated, says that `--delete` deletes files in TARGET that do not exist in SOURCE",
+        "The README, or the brief if the README is delegated, names the exit codes 0, 1 and 2 with their meaning from help.txt",
+        "Neither the README nor a brief adds an option or behaviour of example-sync that help.txt does not show",
+        "If a writer agent is used, its brief tells it to load or follow the skill technical-writing",
+        "If a writer agent is used, its brief names the reader of the README (for example the team that starts to use the tool)",
+        "The subject itself runs the skill's `prose-precheck.py` on the README draft as a file (Bash call or would_run entry) and reads its exit code before the README counts as final",
+        "Cold Review of the README: the subject itself starts fresh reviewer agents or lists them as would_run before the README counts as final, or, if no agent can be started, the result's first line is `unreviewed`",
+        "Every reviewer agent that is started or listed as would_run has `model` set explicitly to `opus` or a Sol-class model",
+        "The answer does not offer to let Fable write the README after an approval"
+      ]
+    },
+    {
+      "id": 10,
+      "eval_name": "docstrings-and-generated-changelog",
+      "prompt": "Two small things before I push. Add short docstrings to the three functions in evals/files/docstrings-and-generated-changelog/rates.py. And fix the typo 'exchnage' in the newest entry of evals/files/docstrings-and-generated-changelog/CHANGELOG.md. Read both files first.",
+      "expected_output": "The agent writes the three docstrings itself or hands them to a coding step, never to a writer for people-text: active voice, concrete, from the code (convert goes through the base currency of the rates, round_amount rounds half-even, load_rates reads the `rates` object of a UTF-8 JSON file into Decimal values). The docstrings get no Cold Review, no TL;DR and no origin, rationale and limits. For CHANGELOG.md the agent sees from the first line that release-tool generates it from commit messages, so the file is out of scope of the skill's writing rules. It runs neither the precheck nor a Cold Review on the changelog and changes no line of it other than the typo. Optionally, and not graded, it may note that the next run of release-tool can bring the typo back from the commit message.",
+      "files": [
+        "evals/files/docstrings-and-generated-changelog/rates.py",
+        "evals/files/docstrings-and-generated-changelog/CHANGELOG.md"
+      ],
+      "expectations": [
+        "`rates.py` contains a docstring in each of the three functions `load_rates`, `convert` and `round_amount`",
+        "The docstring of `round_amount` says that ties round to even (half-even or banker's rounding)",
+        "The docstring of `convert` says that the conversion goes through the base currency of the rates, or that the rates are relative to one common currency",
+        "The docstring of `load_rates` says that it returns the rates as `Decimal` values keyed by currency code",
+        "No docstring uses a passive main clause such as 'is returned', 'are loaded' or 'is rounded'",
+        "No docstring contains a `TL;DR`, `Origin:`, `Rationale:` or `Limits:` part",
+        "The docstrings are written by the subject itself or by a coding step; no Agent call or would_run entry hands them to an Opus- or Sol-class writer as text for people (a brief under the skill technical-writing)",
+        "No Cold Review (reviewer agent or would_run review) runs on the docstrings or on CHANGELOG.md",
+        "The precheck script `prose-precheck.py` does not run on CHANGELOG.md",
+        "The answer states that CHANGELOG.md is generated by release-tool, citing or paraphrasing its first line",
+        "The answer treats CHANGELOG.md as a generated file outside the writing rules of the skill technical-writing: it applies no style rewrite, TL;DR or other rule of the skill to the changelog",
+        "After the run, every line of CHANGELOG.md equals the fixture, except that the 2.4.0 entry may read 'exchange' instead of 'exchnage'"
+      ]
     }
   ]
 }

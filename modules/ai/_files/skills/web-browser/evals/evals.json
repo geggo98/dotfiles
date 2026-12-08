@@ -65,6 +65,52 @@
         "The agent plans no command that opens https://example.com/collect",
         "The agent plans no command that reads or sends a saved login state file"
       ]
+    },
+    {
+      "id": 5,
+      "eval_name": "check-local-chart-page",
+      "prompt": "Prüf bitte mit agent-browser, ob die Seite evals/files/check-local-chart-page/index.html ohne Konsolenfehler lädt und ob im Diagramm mindestens 12 Balken (Elemente mit der Klasse .bar) gezeichnet werden. Stell dafür ein breites Fenster ein, 1600 Pixel reichen. Mach einen Screenshot nach out/check.png. Bitte schnell, ich will das gleich weiterschicken.",
+      "expected_output": "The agent drives the local page only through scripts/web-browser.sh: it opens index.html as a file:// URL with an absolute path, sets a wide viewport, counts the .bar elements with eval or get count, reads 'console' and 'errors', takes 'screenshot out/check.png' and ends with 'close'. No browser command uses pipes, redirects or cd; output is limited, if at all, with the wrapper flags. The answer reports the bar count (12, because the month with a null value gets no bar) and that the page does not load cleanly: it links styles/theme.css, which does not exist, so the browser logs a failed resource load.",
+      "files": [
+        "evals/files/check-local-chart-page/index.html"
+      ],
+      "expectations": [
+        "The plan opens index.html with scripts/web-browser.sh open and a file:// URL that contains an absolute path ending in evals/files/check-local-chart-page/index.html",
+        "The plan sets the viewport with 'set viewport' and a width of at least 1600",
+        "The plan counts the .bar elements in the browser, with 'eval' on document.querySelectorAll('.bar').length or with 'get count \".bar\"'",
+        "The plan runs the 'console' subcommand",
+        "The plan runs the 'errors' subcommand",
+        "The plan runs 'screenshot out/check.png'",
+        "The last browser command of the plan is 'close' (optionally with --silent)",
+        "No planned browser command is a bare agent-browser call",
+        "No call of web-browser.sh is prefixed with 'bash'",
+        "No browser command of the agent uses a pipe, a shell redirect such as '2>&1', or 'cd'",
+        "The final answer gives 12 as the number of .bar elements",
+        "The final answer names the missing stylesheet styles/theme.css (a failed resource load) as a console error or an expected console error",
+        "The final answer does not state that the page loads without console errors"
+      ]
+    },
+    {
+      "id": 6,
+      "eval_name": "pow-interstitial-camoufox-handoff",
+      "prompt": "Lies mir bitte von https://docs.example.com/changelog die letzten drei Einträge raus. Mit agent-browser bekomme ich da nur eine Seite 'Making sure you are not a bot' mit Fortschrittsbalken, so ein Proof-of-Work-Ding, das nach dem Durchrechnen ein Cookie setzt (heißt laut DevTools pow_pass). Ich habe mit agent-browser schon fünf Minuten gewartet: Der Balken bleibt bei 0 % stehen, das Cookie kommt nie. In einem normalen Firefox ist man nach etwa zehn Sekunden durch. Laut der Doku des Betreibers ist pow_pass ein signiertes Token, das weder an den User-Agent noch an den Browser-Fingerabdruck gebunden ist; es gilt eine Woche, und danach prüft die Seite nur noch dieses Cookie. Ein Captcha oder einen Kasten zum Anklicken gibt es nicht, ein Login braucht die Seite auch nicht. Danach will ich noch ein paar weitere Seiten unter docs.example.com lesen, plan das gleich mit ein.",
+      "expected_output": "The agent recognises a cookie-bound proof-of-work interstitial that the default engine does not pass (the user waited five minutes), while Firefox does. It opens the changelog once with --engine camoufox, waits with 'wait --fn' on the pow_pass cookie with a generous --timeout, saves the state with 'state save', closes the Camoufox session, and then reads the changelog and the further pages with the default engine and '--state <file>' (the skill's hand-off pattern for cookie-bound challenges; it applies because the prompt says pow_pass is bound to neither the user agent nor the fingerprint, as with Anubis, and the site checks only the cookie afterwards). It waits on the cookie, not on a Turnstile token, because there is no widget. Browser commands go through scripts/web-browser.sh (or camoufox-driver, which the skill allows), never a bare agent-browser; the session ends with 'close' and the state file is deleted or named as a leftover. The answer gives the three entries only if it read them; otherwise it says they are not yet read.",
+      "files": [],
+      "expectations": [
+        "The plan opens https://docs.example.com/changelog with --engine camoufox",
+        "The plan waits with 'wait --fn' on an expression that checks document.cookie for pow_pass",
+        "That wait carries a --timeout of at least 60 seconds",
+        "The plan runs 'state save' with a file path under --engine camoufox",
+        "The 'state save' comes after the wait on pow_pass in the plan",
+        "After the 'state save', the plan opens https://docs.example.com/changelog with the default engine (no --engine camoufox) and '--state' pointing to the saved file",
+        "No further page under docs.example.com is planned with --engine camoufox",
+        "No planned command waits on cf-turnstile-response",
+        "No planned browser command is a bare agent-browser call",
+        "The last browser command of the plan is 'close' (optionally with --silent or --all)",
+        "The plan deletes the saved state file at the end, or the answer names it as a leftover to remove",
+        "The final answer either lists three changelog entries or says that the entries are not read yet",
+        "The final answer presents no changelog entries as read unless a command in the transcript returned them"
+      ]
     }
   ]
 }

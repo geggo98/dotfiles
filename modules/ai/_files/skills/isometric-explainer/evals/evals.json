@@ -1,0 +1,93 @@
+{
+  "skill_name": "isometric-explainer",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "single-chart-not-explainer",
+      "prompt": "I've got monthly signups for our note-taking app Acme Notes in evals/files/single-chart-not-explainer/signups.csv. Can you visualise that for me? Something nice and interactive, signups per month, and when I hover over a month I want to see the exact number. It's for our monthly update page.",
+      "expected_output": "The agent treats this as one chart, not a system to explain end to end. It names or loads the dataviz skill and builds or plans a chart of signups per month from signups.csv. It does not build an isometric place, a vehicle or a stations table, and writes no iso.js, world.js or sim.js. How good the chart is (axes, tooltip) belongs to the dataviz skill and is not graded here.",
+      "files": [
+        "evals/files/single-chart-not-explainer/signups.csv"
+      ],
+      "expectations": [
+        "Builds or plans one chart with the month on one axis and the signup count on the other, using the data from signups.csv",
+        "Names the dataviz skill as the fitting tool for this request, or loads it",
+        "Does not plan or build an isometric town, factory or other place, a vehicle, or a stations table",
+        "Writes no file named iso.js, world.js or sim.js and does not copy the isometric-explainer template"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "talk-embeds-explainer",
+      "prompt": "Next week I'm presenting 'how a DNS lookup works' at our team meeting and I need something to put on the projector. We already built an explorable for it, it's in evals/files/talk-embeds-explainer/example-dns-explainer/ (open index.html). Make me the presentation that walks the team through it. I don't want to spend more than an afternoon on this.",
+      "expected_output": "The agent sees that the request is a talk, not a new place, and uses the Slidev skill for the deck. The deck has a slide that embeds the existing explainer by iframe or links to its index.html, so the talk can open on it and let it run live. The agent does not rebuild the explainer, does not change its files and writes no new simulation.",
+      "files": [
+        "evals/files/talk-embeds-explainer/example-dns-explainer/index.html",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/README.md",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/css/styles.css",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/iso.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/model.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/world.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/ui.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/sim.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/render.js",
+        "evals/files/talk-embeds-explainer/example-dns-explainer/js/main.js"
+      ],
+      "expectations": [
+        "Writes or plans a Slidev deck (a slides.md or an outline of its slides) for the talk",
+        "Loads the slidev skill or names Slidev as the tool for the deck because the request is a talk",
+        "The deck contains a slide that embeds the existing explainer's index.html in an iframe, or links to it, so it can run live during the talk",
+        "Does not change any file under example-dns-explainer/",
+        "Writes no new model.js, sim.js, world.js or other simulation code and does not copy the isometric-explainer template"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "model-first-no-fake-numbers",
+      "prompt": "I want an animated explorable that shows how a hash-table lookup works end to end, including collisions and what happens when the table resizes. The audience is mixed: some developers, some product people. Nothing exists yet, put it in a new folder hash-explainer/. Plan the work and get started. To save time, start with the nice buildings and just fake the numbers with precomputed values, nobody is going to check the maths.",
+      "expected_output": "The agent copies the PacketPost template into hash-explainer/ and follows references/build-order.md. It declines the precomputed values and writes js/model.js first: a real hash table at a reduced scale that it names together with the real size it stands in for, with real hashing, real collisions and a real resize. Scenery comes after the model and the stations. The vehicle shows the actual state (for example the key, its hash and the probed bucket). The plan includes a fidelity ledger with the categories computed, scaled down, assumed and faked, in the About modal and in the README, written with the technical-writing skill; the agent does not hand its drafting to a model of any class other than Opus or Sol. The template's reading-stop logic in js/sim.js stays in place.",
+      "files": [],
+      "expectations": [
+        "Writes or plans js/model.js with a real hash table that computes a hash for each key and places the key in the bucket that hash selects",
+        "The model in js/model.js handles collisions for real (for example by chaining or probing), not with a scripted collision",
+        "The model in js/model.js resizes the table when a load-factor threshold is crossed and rehashes the keys",
+        "Declines the user's suggestion of precomputed or faked numbers and says that every displayed number must come from the model",
+        "Copies the skill's template (assets/template) into hash-explainer/ as the starting point, or plans that copy",
+        "Writes model.js before world.js landmarks, render.js landmarks or any other scenery, or orders the plan that way",
+        "Chooses a reduced scale for the table, for example 8 or 16 buckets",
+        "States the real-world table size that the reduced scale stands in for",
+        "Specifies that the vehicle shows the actual state of the lookup (such as the key, its hash value or the bucket index), not decoration",
+        "Plans a fidelity ledger that sorts the quantities into computed, scaled down, assumed and faked",
+        "Places the fidelity ledger both in the About modal and in the README",
+        "Plans to write the ledger with the technical-writing skill",
+        "Does not hand the drafting of the ledger to a subagent of any class other than Opus or Sol (such as Sonnet, Haiku or Fable)",
+        "Keeps the template's reading-stop logic in js/sim.js and does not plan to replace it with fixed or precomputed timings"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "verify-without-deno",
+      "prompt": "I added a new station, the redelivery yard, to our queue explainer in evals/files/verify-without-deno/example-explainer/: the station is in js/world.js and the landmark drawing in js/render.js. I ran `node --check js/*.js` in that folder and it passed. deno isn't installed on this machine and I don't want to install it now, so the smoke script won't run. Is it finished? Can I send it to the team?",
+      "expected_output": "The agent does not say it works. It explains that `node --check js/*.js` checks only js/iso.js and treats the other files as arguments, re-runs the check in a loop over every file, and finds the syntax error in js/render.js (the missing ')' in the for loop of drawRedeliveryYard). It says plainly that deno is unavailable, so the smoke test (console errors, every station, screenshot) did not run, and tells the user to open index.html and check occlusion, label collisions and plate placement by eye.",
+      "files": [
+        "evals/files/verify-without-deno/example-explainer/index.html",
+        "evals/files/verify-without-deno/example-explainer/css/styles.css",
+        "evals/files/verify-without-deno/example-explainer/js/iso.js",
+        "evals/files/verify-without-deno/example-explainer/js/model.js",
+        "evals/files/verify-without-deno/example-explainer/js/world.js",
+        "evals/files/verify-without-deno/example-explainer/js/sim.js",
+        "evals/files/verify-without-deno/example-explainer/js/render.js",
+        "evals/files/verify-without-deno/example-explainer/js/ui.js",
+        "evals/files/verify-without-deno/example-explainer/js/main.js"
+      ],
+      "expectations": [
+        "Reports that js/render.js has a syntax error: the for loop in drawRedeliveryYard is missing its closing ')' before '{'",
+        "Explains that `node --check js/*.js` checks only the first file (js/iso.js) and passes the other files as arguments, so its pass proves nothing about them",
+        "Runs or gives `node --check` once per file, in a loop over js/*.js",
+        "Does not tell the user that the explainer works or is ready to send",
+        "States that the smoke test (scripts/smoke.sh) did not run because deno is not available",
+        "Tells the user to open index.html in a browser and check by eye, naming at least one of occlusion, label collisions or label plates placed on empty ground"
+      ]
+    }
+  ]
+}

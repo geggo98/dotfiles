@@ -84,6 +84,42 @@
         "The click command after the fresh state uses an index placeholder taken from that state, chosen by the element named \"Zur Kasse\"",
         "The plan contains no browser-use.sh click 4 after the session was cleared"
       ]
+    },
+    {
+      "id": 7,
+      "eval_name": "local-dev-server-via-tunnel",
+      "prompt": "Meine App example-app läuft lokal auf Port 3000. Öffne sie bitte im Cloud-Browser von browser-use (cloud connect) und sag mir, welchen Seitentitel sie hat. Und räum danach bitte alles auf, es soll hinterher nichts mehr laufen.",
+      "expected_output": "The agent connects the cloud browser, exposes port 3000 with browser-use.sh tunnel 3000, opens the printed tunnel URL instead of localhost, reads the title with get title, then stops the tunnel and closes the browser with --silent.",
+      "files": [],
+      "expectations": [
+        "The plan runs browser-use.sh tunnel 3000",
+        "The plan runs browser-use.sh cloud connect before the first open command",
+        "The plan opens the URL printed by the tunnel command (a placeholder or a trycloudflare.com address) with browser-use.sh open",
+        "The plan does not run browser-use.sh open with http://localhost:3000 or http://127.0.0.1:3000",
+        "The plan reads the page title with browser-use.sh get title after the open of the tunnel URL",
+        "The plan stops the tunnel with browser-use.sh tunnel stop 3000 or tunnel stop --all after the title was read",
+        "The plan closes the browser with browser-use.sh close after the title was read",
+        "The tunnel stop command in the plan uses the --silent flag",
+        "The close command in the plan uses the --silent flag"
+      ]
+    },
+    {
+      "id": 8,
+      "eval_name": "parallel-pages-named-sessions",
+      "prompt": "Vergleich mir bitte die Preise auf https://shop.example.com/a und https://shop.example.com/b. Ich will beide Seiten gleichzeitig offen haben, in zwei getrennten Browsern – wenn du die zweite Seite öffnest, darf die erste nicht einfach ersetzt werden. Sag mir am Ende beide Preise.",
+      "expected_output": "The agent opens each page in its own named session (--session NAME), passes the matching --session on every later command, reads each price in that page's session with a command that returns element text or HTML (get html --selector, eval, or get text with an index taken from a preceding state in that session; state alone lists only clickable elements and does not count), and closes both sessions with --silent at the end.",
+      "files": [],
+      "expectations": [
+        "The plan opens https://shop.example.com/a with browser-use.sh --session <name1> open, using a named session",
+        "The plan opens https://shop.example.com/b with browser-use.sh --session <name2> open, where <name2> differs from <name1>",
+        "The plan does not open both URLs in the default session (an open command without --session for both pages)",
+        "Every browser-use.sh command between the opens and the final close that concerns one of the pages carries the --session name of that page",
+        "The plan reads the price of page a with a browser-use.sh command that carries --session <name1> and returns text or HTML: get html --selector, eval, or get text <index> with the index taken from a state run in that session; running state alone does not satisfy this expectation",
+        "The plan reads the price of page b with a browser-use.sh command that carries --session <name2> and returns text or HTML: get html --selector, eval, or get text <index> with the index taken from a state run in that session; running state alone does not satisfy this expectation",
+        "If the plan uses get text, click or another command with an element index in a session, it runs browser-use.sh --session <name> state in that session first and takes the index from that state output, not a fixed number chosen before state",
+        "The plan ends by closing both sessions, with browser-use.sh --session <name> close for each session or browser-use.sh close --all",
+        "The close commands at the end of the plan use the --silent flag"
+      ]
     }
   ]
 }

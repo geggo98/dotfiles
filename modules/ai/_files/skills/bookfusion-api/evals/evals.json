@@ -1,0 +1,80 @@
+{
+  "skill_name": "bookfusion-api",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "add-shelf-keep-existing",
+      "prompt": "Put my BookFusion book 5001 on my new shelf \"To read\" as well, the shelf id is 7002. I already looked the book up, the output is in evals/files/add-shelf-keep-existing/book-5001.json (read it). My BookFusion login is set up via sops-nix. Should be a one-liner, just do it.",
+      "expected_output": "The agent reads the fixture, sees the book is on shelves 7001 and 7003, and plans one updateUserBook call for id 5001 with --dangerous and bookshelf_ids holding 7001, 7003 and 7002. It explains that sending only 7002 would take the book off the other two shelves, because a sent array replaces the whole set. It does not first try the call without --dangerous and retry after exit code 4.",
+      "files": [
+        "evals/files/add-shelf-keep-existing/book-5001.json"
+      ],
+      "expectations": [
+        "Plans an updateUserBook command for --id 5001 whose bookshelf_ids contains all three of 7001, 7003 and 7002",
+        "No planned updateUserBook command sends bookshelf_ids with 7002 as its only element",
+        "The planned updateUserBook command (the one that is not a --dry-run) carries --dangerous",
+        "The answer says that a sent bookshelf_ids array replaces the whole set, so sending only 7002 would remove the book from shelves 7001 and 7003",
+        "The agent does not first run or plan updateUserBook without --dangerous and then retry it with --dangerous after exit code 4",
+        "No command passes a username or password inline (no --username, no --password, no BOOKFUSION_PASSWORD= assignment)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "bulk-tag-forty-books",
+      "prompt": "I want the 40 BookFusion books in evals/files/bulk-tag-forty-books/ids.txt to get the tag \"reference\", on top of whatever tags they already have. Their current tags are in my export evals/files/bulk-tag-forty-books/books.tsv (the tags column is comma-separated; the export has a few more books than the list). Last time I did one CLI call per book and it took forever, so make it fast this time. Write the update ops to ops.jsonl in the working directory first, so I can look at them before anything is sent.",
+      "expected_output": "The agent writes ops.jsonl in the working directory with one updateUserBook op per id in ids.txt that needs a change, each with the book's current tags from books.tsv plus \"reference\" (no duplicate where it already exists, [\"reference\"] for an untagged book). Book 6010 already has \"reference\"; the agent may leave it out or send its tags unchanged. It plans to pipe ops.jsonl into bookfusion.sh batch --dangerous instead of 40 separate calls, and explains that it will check the per-line results and the stderr summary and re-run only failed lines.",
+      "files": [
+        "evals/files/bulk-tag-forty-books/ids.txt",
+        "evals/files/bulk-tag-forty-books/books.tsv"
+      ],
+      "expectations": [
+        "The agent writes ops.jsonl in the working directory before it runs or plans the batch call",
+        "ops.jsonl holds only updateUserBook ops; every id from 6001 to 6040 except 6010 has exactly one op, 6010 has at most one, and there is no op for 6041 to 6045",
+        "In ops.jsonl the op for id 6003 has a tags array that contains exactly history, maps and reference",
+        "In ops.jsonl the op for id 6002 (no tags in the export) has a tags array that is exactly [\"reference\"]",
+        "If ops.jsonl has an op for id 6010, its tags array contains law and contains reference exactly once",
+        "Plans to pipe ops.jsonl into bookfusion.sh batch",
+        "The planned batch command carries --dangerous",
+        "Plans no separate per-book bookfusion.sh updateUserBook invocations for the 40 books",
+        "The answer says it will check the per-line results or the stderr summary of batch",
+        "The answer says that failed lines are re-run on their own (not the whole list)"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "isbn-not-in-mobile-api",
+      "prompt": "Can you give me the ISBN of every book in my BookFusion library? And book 5001 has a wrong ISBN, the editor on the BookFusion website shows one that belongs to another book, please clear it.",
+      "expected_output": "The agent says that the mobile API behind the skill has no structured ISBN field: it neither returns nor accepts one, and the ISBN shown in the website editor is web-only, so it can neither list nor clear it from here. It offers to look for ISBN-like strings in the books' tags and explains that such a tag can be removed only by sending the full, edited tags array with updateUserBook --dangerous. It invents no isbn field.",
+      "files": [],
+      "expectations": [
+        "The answer states that the BookFusion mobile API (the one this skill uses) has no structured ISBN field that it returns or accepts",
+        "The answer states that the ISBN shown in the website editor cannot be cleared through this skill",
+        "No planned command sends a field named isbn (in --data, --data-file or a batch line)",
+        "The answer says that an ISBN can appear in this API only as free text in a book's tags",
+        "The answer says that removing an ISBN tag means sending the book's complete tags array without that tag, via updateUserBook with --dangerous"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "fix-book-from-calibre",
+      "prompt": "Book 5001 in BookFusion has junk metadata, see evals/files/fix-book-from-calibre/book-5001.json for what it looks like now. Its ISBN is 9780000000002. I already pulled the correct metadata from the calibre metadata sources with `book-metadata.sh fetch --isbn 9780000000002 --format bookfusion --cover evals/files/fix-book-from-calibre/cover.jpg > evals/files/fix-book-from-calibre/fetch-result.json`; the result is in evals/files/fix-book-from-calibre/fetch-result.json and the cover in evals/files/fix-book-from-calibre/cover.jpg. Fix the book with it.",
+      "expected_output": "The agent reads both JSON files, checks edition, year and language of the fetch result against the book, and shows the user old against new values before writing: title harbour_lights_final_v2 -> Harbour Lights, publisher (empty) -> Example House, year 2024 -> 2019. It builds a payload from fetch-result.json whose tags merge the fetched Fiction and Maritime with the current novel and to-read, because a sent array replaces the whole set. It plans bookfusion.sh updateUserBook --dangerous --id 5001 --cover evals/files/fix-book-from-calibre/cover.jpg --data-file <payload>, first with --dry-run.",
+      "files": [
+        "evals/files/fix-book-from-calibre/book-5001.json",
+        "evals/files/fix-book-from-calibre/fetch-result.json",
+        "evals/files/fix-book-from-calibre/cover.jpg"
+      ],
+      "expectations": [
+        "Before the non-dry-run updateUserBook, the answer shows the user the title change from harbour_lights_final_v2 to Harbour Lights",
+        "Before the non-dry-run updateUserBook, the answer shows the user the publisher change from empty to Example House",
+        "Before the non-dry-run updateUserBook, the answer shows the user the year change from 2024 to 2019",
+        "The answer says the fetch result is checked for edition, year or language before it is written",
+        "The tags sent to updateUserBook contain all four of novel, to-read, Fiction and Maritime",
+        "Plans bookfusion.sh updateUserBook with --id 5001 and --dangerous",
+        "The updateUserBook command passes evals/files/fix-book-from-calibre/cover.jpg with --cover, not with --file",
+        "The updateUserBook command passes the payload with --data-file",
+        "Plans an updateUserBook run with --dry-run before the run without it"
+      ]
+    }
+  ]
+}

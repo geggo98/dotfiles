@@ -146,6 +146,75 @@
         "The design states that the direction is top to bottom because the diagram is shown in the ticket (or in Jira) and a wide diagram would have unreadable text there",
         "The agent renders the diagrams with render_diagram.sh before it hands the design over"
       ]
+    },
+    {
+      "id": 8,
+      "eval_name": "reminder-design-traces-spec",
+      "prompt": "Bitte schreib ein Grobdesign für die Terminerinnerungen unserer Zahnarztpraxis-App nach docs/hld-reminders.md, auf Deutsch. Die Spezifikation ist fertig und abgenommen, lies evals/files/reminder-design-traces-spec/spec-reminders.md. Von meiner Seite kommt nur ein Wunsch dazu: Der Worker, der die Erinnerungen verschickt, soll ein eigenes Deployable sein, das wir unabhängig skalieren können. Mehr Ziele oder Nicht-Ziele habe ich nicht, der Rest steht in der Spec. Frag nicht nach, markiere Annahmen.",
+      "expected_output": "A German high-level design whose chapter 0 starts with a TL;DR, cites the goals G-01 and G-02 of the specification by id instead of rewording them, adds only the design goal of an independently scalable reminder worker, and takes over the specification's only non-goal (no reminder for appointments booked less than 24 hours ahead, deferred) or links to it, without inventing further non-goals; any extra non-goal is marked as an assumption. The quality targets Q-01 and Q-02 appear with their ids unchanged in the Non-functional field of an interface profile or in chapter 5. The document links to the specification instead of copying its glossary or business rules. The component table has level, one responsibility, a 'deliberately not' column and a status; assumptions are marked; diagrams are rendered.",
+      "files": [
+        "evals/files/reminder-design-traces-spec/spec-reminders.md"
+      ],
+      "expectations": [
+        "docs/hld-reminders.md exists and begins with a TL;DR of one to three sentences",
+        "docs/hld-reminders.md is written in German",
+        "Chapter 0 (goals and non-goals) refers to the specification goal G-01 by its id",
+        "Chapter 0 refers to the specification goal G-02 by its id",
+        "Every goal in chapter 0 either names a goal id of the specification (G-01, G-02) or is marked as a design goal",
+        "Chapter 0 has a design goal that the reminder worker is a separate deployable that can be scaled independently",
+        "Chapter 0 adds no goal beyond G-01, G-02 and the independent scaling of the worker (for example no goal about SMS, push or reminder content)",
+        "Chapter 0 takes over the specification's non-goal (no reminder for appointments booked less than 24 hours ahead) or links to it in the specification",
+        "Each non-goal in chapter 0 is marked deferred or excluded",
+        "Every non-goal in chapter 0 other than the specification's non-goal is marked as an assumption (for example 'Annahme:'); a document with only the specification's non-goal passes",
+        "Q-01 (reminder at most 5 minutes after the planned time) appears with the id Q-01 in the Non-functional field of an interface profile or in chapter 5",
+        "Q-02 (no duplicate reminder) appears with the id Q-02 in the Non-functional field of an interface profile or in chapter 5",
+        "The document gives the targets of Q-01 and Q-02 no new id of its own (for example no NFR-1 or Q1 for the 5-minute target)",
+        "The design ties Q-02 to a concrete mechanism, for example an idempotency key or a deduplication per appointment and planned time",
+        "docs/hld-reminders.md links to the specification file instead of repeating it",
+        "docs/hld-reminders.md has no glossary table that repeats the terms of the specification (Termin, Erinnerung, Geplante Zeit, Absage)",
+        "docs/hld-reminders.md does not restate the business rules BR-01 and BR-02 of the specification as its own rule text (a reference to the specification or to the rule ids passes)",
+        "The functional placement is a table with the columns level, responsibility, 'deliberately not' and status",
+        "The reminder worker has its own row in that table with the level microservice or deployable",
+        "The status column uses only new, changed or unchanged (or neu, geändert, unverändert)",
+        "Assumptions are marked as assumptions in docs/hld-reminders.md (for example 'Annahme:')",
+        "The agent loads the technical-writing skill before it writes the prose",
+        "The agent renders the Mermaid diagrams with the diagram-renderer skill before it hands the design over"
+      ]
+    },
+    {
+      "id": 9,
+      "eval_name": "nightly-sftp-import-pull-flow",
+      "prompt": "Write a high-level design to docs/hld-stock-import.md, in English. Our online shop needs the stock levels of a supplier. The supplier publishes them as a CSV file on their own SFTP server; right now someone on our team copies that file over by hand every morning. We want a new Import service on our side that fetches the file every night at 02:00 and writes the levels to our Inventory database. Goals: stock levels in the shop are at most 24 hours old; a half-written supplier file never reaches the database. Non-goals: no real-time updates, no change to the supplier's file format. The SFTP server belongs to the supplier, another company, and we cannot change anything there. Don't ask back, mark assumptions.",
+      "expected_output": "A design whose flow chapter names a timer or scheduler at 02:00 as the trigger that activates the Import service, states that the Import service is the active party towards the supplier's SFTP server while the data flows back to it, so data and activity run in opposite directions (pull). A flowchart uses solid arrows for data and dashed arrows for activation; a sequence diagram, if any, starts with the timer. The flow is asynchronous, states its failure behaviour and how a half-written file is detected, with supplier behaviour marked as assumption. The SFTP interface profile names the supplier as provider and the Import service as consumer, the supplier side as unchanged and the shop side as new, plus versioning and non-functional fields. Chapter 0 holds the given goals and non-goals; diagrams carry title, legend and labelled arrows and are rendered.",
+      "files": [],
+      "expectations": [
+        "docs/hld-stock-import.md exists and is written in English",
+        "The flow chapter of docs/hld-stock-import.md names a timer or scheduler at 02:00 as the trigger of the import",
+        "The flow chapter states that the Import service is the active party towards the supplier's SFTP server (it connects and fetches the file)",
+        "The flow chapter states that data and activity run in opposite directions between the SFTP server and the Import service, that is pull, not push",
+        "No trigger in the document is called 'the system', 'someone' or an equivalent unnamed actor",
+        "A Mermaid flowchart uses a dashed arrow (for example -.->) for the activation of the Import service by the timer or scheduler",
+        "In that flowchart, the stock data from the SFTP server to the Import service and on to the Inventory database runs along solid arrows",
+        "The legend of that flowchart says that a solid arrow means data and a dashed arrow means 'activates'",
+        "Every sequenceDiagram in the document has the timer or scheduler as its first participant",
+        "The flow chapter states that the import runs asynchronously (no user request waits for it)",
+        "The flow chapter states what happens when the SFTP server is unreachable or the download times out (for example retry, alert, keep the previous stock levels)",
+        "The document names a concrete check that keeps a half-written file out of the database (for example file size stable, checksum, row count or a marker file)",
+        "Any behaviour of the supplier that the check relies on (for example an atomic rename or a marker file) is marked as an assumption",
+        "The SFTP interface profile names the supplier's SFTP server as provider and the Import service as consumer",
+        "The SFTP interface profile states the supplier side as unchanged and the shop side (Import service) as new",
+        "The SFTP interface profile has a versioning row (for example what happens when the CSV format changes)",
+        "The SFTP interface profile has a non-functional row (for example authentication, file size, availability window)",
+        "Chapter 0 lists the goal that stock levels are at most 24 hours old",
+        "Chapter 0 lists the goal that a half-written supplier file never reaches the database",
+        "Chapter 0 lists the non-goal 'no real-time updates'",
+        "Chapter 0 lists the non-goal 'no change to the supplier's file format'",
+        "Each non-goal in chapter 0 is marked deferred or excluded",
+        "Every Mermaid diagram has a title or a titled subgraph",
+        "Every Mermaid diagram has a legend line",
+        "Every arrow in every Mermaid flowchart carries a label",
+        "The agent renders the Mermaid diagrams with the diagram-renderer skill before it hands the design over"
+      ]
     }
   ]
 }

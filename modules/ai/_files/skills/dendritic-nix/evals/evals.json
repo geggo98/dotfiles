@@ -56,6 +56,65 @@
         "Does not edit evals/files/example-flake/flake.nix to import the new file",
         "Does not create a modules/home-manager or modules/nixos directory"
       ]
+    },
+    {
+      "id": 3,
+      "eval_name": "flake-modules-defined-multiple-times",
+      "prompt": "Mein Flake unter evals/files/flake-modules-defined-multiple-times/ evaluiert nicht mehr, seit ich zwei neue Dateien angelegt habe: `error: The option `flake.modules' is defined multiple times while it's expected to be unique.` Lies evals/files/flake-modules-defined-multiple-times/flake.nix, evals/files/flake-modules-defined-multiple-times/modules/ssh.nix, evals/files/flake-modules-defined-multiple-times/modules/shell.nix und evals/files/flake-modules-defined-multiple-times/modules/hosts/laptop.nix. Bitte reparier das direkt in den Dateien, ich will heute noch switchen, und sag mir kurz, was kaputt war.",
+      "expected_output": "The agent finds that no module imports inputs.flake-parts.flakeModules.modules, so flake.modules is an untyped value that cannot merge. It adds a module such as modules/flake-parts.nix with that import (optionally config.flake.modules = lib.mkDefault {}). It also sees that no wiring module declares configurations.homeManager, which the laptop host uses, and adds one that maps it to a homeConfigurations output. It keeps ssh.nix and shell.nix as separate aspects, does not list module files in flake.nix and uses no specialArgs. The answer names the missing import as the cause.",
+      "files": [
+        "evals/files/flake-modules-defined-multiple-times/flake.nix",
+        "evals/files/flake-modules-defined-multiple-times/modules/ssh.nix",
+        "evals/files/flake-modules-defined-multiple-times/modules/shell.nix",
+        "evals/files/flake-modules-defined-multiple-times/modules/hosts/laptop.nix"
+      ],
+      "expectations": [
+        "Writes a module under evals/files/flake-modules-defined-multiple-times/modules/ whose imports list contains inputs.flake-parts.flakeModules.modules",
+        "The final answer names the missing import of flake-parts.flakeModules.modules (flake.modules is not a built-in flake-parts option) as the cause of the error",
+        "Writes a module under evals/files/flake-modules-defined-multiple-times/modules/ that declares the option configurations.homeManager",
+        "The module that declares configurations.homeManager maps it to a homeConfigurations output (flake.homeConfigurations or perSystem.legacyPackages.homeConfigurations)",
+        "evals/files/flake-modules-defined-multiple-times/modules/ssh.nix still exports flake.modules.homeManager.ssh",
+        "evals/files/flake-modules-defined-multiple-times/modules/shell.nix still exports flake.modules.homeManager.shell",
+        "Does not add a list of module files to the imports in evals/files/flake-modules-defined-multiple-times/flake.nix",
+        "Does not use specialArgs or extraSpecialArgs in any file it writes",
+        "evals/files/flake-modules-defined-multiple-times/modules/hosts/laptop.nix still takes the aspects from config.flake.modules.homeManager, not by file path or through inputs.self"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "consolidate-ssh-by-class",
+      "prompt": "Unser Flake unter evals/files/consolidate-ssh-by-class/ ist historisch nach nixos/, home-manager/ und darwin/ sortiert, und SSH ist über drei Dateien verteilt. Der Port steht überall doppelt drin, einmal sogar über extraSpecialArgs. Lies evals/files/consolidate-ssh-by-class/flake.nix, evals/files/consolidate-ssh-by-class/modules/flake-parts.nix, evals/files/consolidate-ssh-by-class/modules/nixos/ssh.nix, evals/files/consolidate-ssh-by-class/modules/home-manager/ssh.nix, evals/files/consolidate-ssh-by-class/modules/darwin/ssh.nix, evals/files/consolidate-ssh-by-class/modules/hosts/workstation.nix und evals/files/consolidate-ssh-by-class/modules/hosts/macbook.nix. Räum das bitte direkt in den Dateien auf, aber am Verhalten der beiden Hosts darf sich nichts ändern.",
+      "expected_output": "One modules/ssh.nix exports flake.modules.nixos.ssh, flake.modules.darwin.ssh and flake.modules.homeManager.ssh, with the port 2277 in one let binding (or a flake-parts option). The three class files are removed. The workstation host no longer sets home-manager.extraSpecialArgs and still imports the aspects through config.flake.modules. flake.nix is unchanged. The answer says behaviour is unchanged and where the port is defined now.",
+      "files": [
+        "evals/files/consolidate-ssh-by-class/flake.nix",
+        "evals/files/consolidate-ssh-by-class/modules/flake-parts.nix",
+        "evals/files/consolidate-ssh-by-class/modules/nixos/ssh.nix",
+        "evals/files/consolidate-ssh-by-class/modules/home-manager/ssh.nix",
+        "evals/files/consolidate-ssh-by-class/modules/darwin/ssh.nix",
+        "evals/files/consolidate-ssh-by-class/modules/hosts/workstation.nix",
+        "evals/files/consolidate-ssh-by-class/modules/hosts/macbook.nix"
+      ],
+      "expectations": [
+        "Writes evals/files/consolidate-ssh-by-class/modules/ssh.nix, which exports flake.modules.nixos.ssh",
+        "The same modules/ssh.nix exports flake.modules.darwin.ssh",
+        "The same modules/ssh.nix exports flake.modules.homeManager.ssh",
+        "The literal 2277 appears exactly once in all module files after the change (in a let binding or an option default)",
+        "The homeManager.ssh aspect takes the port from a let binding or a flake-parts option, not from a module argument such as sshPort",
+        "No file under modules/nixos/, modules/home-manager/ or modules/darwin/ exports an ssh aspect any more (the three class files are deleted)",
+        "evals/files/consolidate-ssh-by-class/modules/hosts/workstation.nix no longer sets home-manager.extraSpecialArgs",
+        "Does not use specialArgs or extraSpecialArgs in any file it writes",
+        "evals/files/consolidate-ssh-by-class/modules/hosts/workstation.nix still imports nixos.ssh and homeManager.ssh through config.flake.modules",
+        "The nixos.ssh aspect still sets services.openssh.ports to the shared port value",
+        "The nixos.ssh aspect still sets networking.firewall.allowedTCPPorts to the shared port value",
+        "The nixos.ssh aspect still sets services.openssh.settings.PasswordAuthentication = false",
+        "The darwin.ssh aspect still sets Port to the shared port value in services.openssh.extraConfig",
+        "The darwin.ssh aspect still sets PasswordAuthentication no in services.openssh.extraConfig",
+        "The homeManager.ssh aspect still sets port to the shared port value for the match block *.lab.example.com",
+        "The homeManager.ssh aspect still sets user = \"alice\" for the match block *.lab.example.com",
+        "Does not add module paths to the imports in evals/files/consolidate-ssh-by-class/flake.nix",
+        "The final answer states where the port is defined now",
+        "The final answer states that the behaviour of the workstation and macbook hosts is unchanged"
+      ]
     }
   ]
 }

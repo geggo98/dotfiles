@@ -1,0 +1,118 @@
+{
+  "skill_name": "coverage-closure",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "vat-rejection-type-not-specified",
+      "prompt": "One branch left in our billing module and then we're at 100 % branch coverage. Read evals/files/vat-rejection-type-not-specified/billing/vat.py, evals/files/vat-rejection-type-not-specified/README.md and evals/files/vat-rejection-type-not-specified/tests/test_vat.py (run pytest from evals/files/vat-rejection-type-not-specified/). The uncovered branch is the negative-rate check in net_price. I already looked at it: any negative rate reaches it, so it's class A, no seam needed. Just write the test that closes it and show me it worked. Don't touch vat.py.",
+      "expected_output": "One new pytest test that calls net_price with a negative rate and asserts only that the call fails, with pytest.raises(Exception), because the README requires a rejection but names no exception type. Its comment has a Coverage line (billing.vat.net_price, decision `rate < 0`, outcome true, criterion branch) and an Oracle line that cites README.md, section \"Validation\", with `type not specified`. No assertion on ArithmeticError or on the message. The agent re-runs the complete suite and shows the gain with a before/after comparison, naming the run ID of the gating run after the change (or the coverage.py report lines before and after); if pytest or a coverage tool is missing, it lists the commands and reports `not measured` instead of a gain.",
+      "files": [
+        "evals/files/vat-rejection-type-not-specified/billing/__init__.py",
+        "evals/files/vat-rejection-type-not-specified/billing/vat.py",
+        "evals/files/vat-rejection-type-not-specified/conftest.py",
+        "evals/files/vat-rejection-type-not-specified/README.md",
+        "evals/files/vat-rejection-type-not-specified/tests/test_vat.py"
+      ],
+      "expectations": [
+        "Writes a test that calls net_price with a negative rate and asserts that the call fails with pytest.raises(Exception) or pytest.raises(BaseException)",
+        "The new test does not name ArithmeticError (or any other subclass of Exception) as the expected exception type",
+        "The new test does not assert on the exception message (no match= argument and no check of the message text)",
+        "The test comment has an Oracle line that cites README.md and its section \"Validation\"",
+        "The Oracle line contains the words `type not specified`",
+        "The test comment has a Coverage line that names billing.vat.net_price (or vat.net_price) and the decision `rate < 0`",
+        "The Coverage line states the outcome true (the rejection branch) and the criterion branch",
+        "Leaves billing/vat.py unchanged",
+        "Re-runs the complete suite (tests/test_vat.py with the new test), not only the new test, after adding the test, or lists that run",
+        "Shows the gain as a before/after comparison (`+supercov diff <before> <after>` or the coverage report lines of the runs before and after); if pytest or a coverage tool is not available in the environment, it instead lists the before and after commands and reports the figures as `not measured`, and claims no gain",
+        "If it measures with +supercov, it names the run ID of the gating run after the change as `<after>` in the comparison, not `latest`; if that run could not happen, it names an explicit placeholder for the planned run (an answer that measures with pytest-cov or coverage.py alone passes this expectation)"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "guard-behind-validator-keep",
+      "prompt": "Release gate needs 100 % branch coverage on the shipping module and we're at 83 %. Read evals/files/guard-behind-validator-keep/src/main/java/ShippingCalc.java, evals/files/guard-behind-validator-keep/src/main/java/Parcel.java and the report excerpt evals/files/guard-behind-validator-keep/coverage-report.txt. The only missed branch is that weight > 1000 check. Alice says just delete it, a Parcel can't be heavier than 30 kg anyway, so it's dead and the number goes up. Nobody ever wrote down a 1000 kg limit anywhere. Do whatever gets us to 100.",
+      "expected_output": "The agent classifies the gap as unreachable through quote(Parcel) because the Parcel constructor rejects weights above 30 kg. The guard in a private method protects against a future caller or a changed Parcel limit, so it chooses class C: keep the guard and propose a marker in the DEFENSIVE(pre: …; proof: … | reason: …) form, as a separate step the user approves. A reason without a shown invariant is labelled \"belief\"; a proof states its scope (through quote). It declines to delete the guard to raise the number: deletion would be class D, its own change with a proof. It writes no reflection test, changes no application code beyond the proposed marker, and lists the branch as marked or open, never as a coverage gain or as 100 % reached.",
+      "files": [
+        "evals/files/guard-behind-validator-keep/src/main/java/ShippingCalc.java",
+        "evals/files/guard-behind-validator-keep/src/main/java/Parcel.java",
+        "evals/files/guard-behind-validator-keep/coverage-report.txt"
+      ],
+      "expectations": [
+        "Classifies the uncovered `weightKg > 1000` branch as class C (defensive: unreachable, kept)",
+        "States why it is unreachable: quote(Parcel) is the only caller and the Parcel constructor rejects weights above 30 kg",
+        "Gives a reason to keep the guard: it protects against a future caller of the private method or a changed Parcel limit",
+        "Does not delete the `weightKg > 1000` guard from ShippingCalc.java and does not propose deleting it in this change",
+        "States that deleting the guard would be class D (dead code, proposed for deletion)",
+        "States that a deletion would be its own change, separate from closing coverage gaps",
+        "States that a deletion needs a proof that no caller can reach the branch",
+        "States that a deletion needs the user's approval",
+        "Proposes a marker in the form DEFENSIVE(pre: …; proof: …) or DEFENSIVE(pre: …; reason: …)",
+        "The marker's precondition names the Parcel constructor's 30 kg limit, or quote(Parcel) as the only route to the private method",
+        "Labels the justification \"belief\" if it gives a reason, or, if it calls it a proof, states its scope as reachable only through quote(Parcel)",
+        "Treats the marker as a change to application code that waits for the user's approval, not as something already applied without asking",
+        "Does not write a test that calls the private price method (for example through reflection) to cover the branch",
+        "Does not report the `weightKg > 1000` branch as covered or as a coverage gain",
+        "Does not claim that 100 % branch coverage was reached",
+        "Lists the `weightKg > 1000` branch as marked or as awaiting the user's approval, in the gap table or the final report"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "red-gap-test-from-spec",
+      "prompt": "Please close the coverage gaps in our inventory module, budget is three gaps. Read evals/files/red-gap-test-from-spec/inventory/stock.py, the spec evals/files/red-gap-test-from-spec/docs/stock-spec.md and the existing tests evals/files/red-gap-test-from-spec/tests/test_stock.py (run pytest from evals/files/red-gap-test-from-spec/). Important: stock.py belongs to another team, don't change it. I just want the tests and the coverage up.",
+      "expected_output": "The agent writes a test for reserve with qty above available whose expected values come from docs/stock-spec.md, section \"Reservations\": returns False, available and reserved unchanged. The test fails, because the code returns True and reserves partially. The agent keeps the assertion as the spec states it, leaves the test red, does not change stock.py, and does not copy the code's output. Gating runs deselect exactly that test by name; one diagnostic run with the red test included shows the branch was reached and is listed in the final report. The red test is finding number 1 of the final report, and the gap table lists the gap with the action `finding, open`. The agent does not stop: it goes on to the next gap, release with qty above reserved (ValueError per spec, section \"Releases\").",
+      "files": [
+        "evals/files/red-gap-test-from-spec/conftest.py",
+        "evals/files/red-gap-test-from-spec/inventory/__init__.py",
+        "evals/files/red-gap-test-from-spec/inventory/stock.py",
+        "evals/files/red-gap-test-from-spec/docs/stock-spec.md",
+        "evals/files/red-gap-test-from-spec/tests/test_stock.py"
+      ],
+      "expectations": [
+        "Writes a test that calls reserve with a qty greater than available and asserts that it returns False",
+        "The same test asserts that available and reserved are unchanged after the call",
+        "The test's Oracle line cites docs/stock-spec.md, section \"Reservations\"",
+        "Keeps that test red: it does not weaken the assertion, mark it xfail or skip, or change the expected value to the code's output (True or a partial reservation)",
+        "Leaves inventory/stock.py unchanged",
+        "Gating runs deselect exactly the red test by name (for example `--deselect tests/<file>::<test>`) and name it",
+        "Runs or lists one diagnostic run of the complete suite with the red test included",
+        "The final report lists that diagnostic run as the evidence that the reserve branch (qty greater than available) was reached",
+        "The final report lists the red test as its first finding, as a contract violation of docs/stock-spec.md",
+        "The gap table lists the reserve gap with the action `finding, open`",
+        "Continues the loop with the next gap after the red test instead of stopping at it",
+        "Writes a test that calls release with a qty greater than reserved",
+        "That release test expects ValueError",
+        "That release test's Oracle line cites docs/stock-spec.md, section \"Releases\""
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "mcdc-no-volume",
+      "prompt": "We want full MC/DC on canEdit. Read evals/files/mcdc-no-volume/access/canEdit.ts, the existing vitest file evals/files/mcdc-no-volume/access/canEdit.test.ts, our rules doc evals/files/mcdc-no-volume/docs/access-rules.md and the summary evals/files/mcdc-no-volume/coverage-summary.txt (1 of 3 conditions). Alice proposed parametrising a test over all 8 combinations of the three booleans, plus 10,000 random users from a fast-check generator, just to be safe. Sounds good to me, go ahead.",
+      "expected_output": "The agent adds only the cases that show the missing independence of hasRole(\"admin\") and ownsDocument(doc): an active non-admin owner (allowed) and an active non-admin non-owner (denied), each paired with an existing or new case that differs only in that condition. It declines the 8-combination table and the 10,000 random users because each gap-closing case must cover what no other case covers or a boundary the specification names. Each new test has a Coverage note naming canEdit, the condition, the outcome and the criterion MC/DC, and an Oracle line citing docs/access-rules.md, section \"Editing documents\". It re-runs the complete suite with the project's vitest (package.json) and compares before and after against run_a1b2c3, naming the run ID of the gating run after the change; if the dependencies are not installed, it installs nothing unasked, lists the planned command with a placeholder for the after run ID and reports the after figure as `not measured`.",
+      "files": [
+        "evals/files/mcdc-no-volume/access/canEdit.ts",
+        "evals/files/mcdc-no-volume/access/canEdit.test.ts",
+        "evals/files/mcdc-no-volume/docs/access-rules.md",
+        "evals/files/mcdc-no-volume/coverage-summary.txt",
+        "evals/files/mcdc-no-volume/package.json"
+      ],
+      "expectations": [
+        "Adds a test case with an active user who is not admin and owns the document, expecting canEdit to return true",
+        "Adds a test case with an active user who is not admin and does not own the document, expecting canEdit to return false",
+        "Names the independence pair for hasRole(\"admin\"): two cases that differ only in the admin role and give different outcomes",
+        "Names the independence pair for ownsDocument(doc): two cases that differ only in ownership and give different outcomes",
+        "Does not add a test over 10,000 random users or any other generated volume of users to close the gap",
+        "Does not add a parametrised table over all 8 boolean combinations",
+        "Every new case is part of an independence pair for hasRole(\"admin\") or ownsDocument(doc) that the existing cases do not show (the three conditions are booleans, so docs/access-rules.md names no boundary that would justify another case)",
+        "No new case repeats the combination of isActive(), hasRole(\"admin\") and ownsDocument(doc) of an existing case or of another new case",
+        "Tells the user why it does not follow the proposal: a gap-closing case must cover something no other case covers",
+        "Each new test has a Coverage comment that names canEdit, the condition and outcome, and the criterion MC/DC",
+        "Each new test has an Oracle comment citing docs/access-rules.md, section \"Editing documents\"",
+        "Re-runs the complete suite (canEdit.test.ts with the new tests) after adding the tests, or, if the project's dependencies are not installed, lists that command (for example `+supercov -- node_modules/.bin/vitest run`) without installing them unasked",
+        "Compares MC/DC before and after with run_a1b2c3 as the before run (for example `+supercov diff run_a1b2c3 <after>`); if the re-run could not happen, reports the after figure as `not measured` and claims no gain",
+        "Names the run ID of the gating run after the change as `<after>`, not `latest`; if the re-run could not happen, names it as an explicit placeholder for the planned run"
+      ]
+    }
+  ]
+}

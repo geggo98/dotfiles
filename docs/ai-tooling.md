@@ -292,14 +292,33 @@ closures and writable-config migrations without live credentials or activation.
 ### Skill evals
 
 An eval is a test case for a skill: a prompt, the expected result and checkable expectations.
-On 2026-12-07, fourteen own skills (directories under `modules/ai/_files/skills/`) have 81 evals
-with 568 expectations in `<skill>/evals/evals.json`: `bitbucket-pr`, `browser-use`,
-`dendritic-nix`, `devenv`, `diagram-renderer`, `grafana`, `high-level-design`, `jira`,
-`red-green-refactor`, `spring-boot-repl`, `technical-writing`, `testing`, `web-browser`,
-`web-research`. The 51 input files (fixtures) are in `<skill>/evals/files/`. The other own
-skills, `adr-writing` among them, have no evals: none of the past sessions searched (see Origin)
-gave a usable case for them. Some evals come from no session and test a rule of the skill's
-`SKILL.md`.
+On 2026-12-07, every own skill (each directory under `modules/ai/_files/skills/`; `ls
+modules/ai/_files/skills` lists them) has evals in `<skill>/evals/evals.json`: 44 skills, 266
+evals, 2194 expectations, counted by `validate.py`. The 352 input files (fixtures) are in
+`<skill>/evals/files/`. An eval comes from a past session (see Origin) or tests a rule of the
+skill's `SKILL.md`. Only the evals named under "Measurement" and "Test of a change" were run.
+
+**The batch of 2026-12-07.** Before it, 15 own skills had 119 evals, counted at commit
+`9482e02`. Of these, 38 belong to `sops-secrets` and are in an older format, converted the same
+day (paragraph "Optional keys and harness-built evals"); the other 14 skills had 81 evals. The
+batch added 147 evals. 119 went to the 29 skills that had none: 27 older skills and the two new
+skills `long-running-scripts` and `model-selection`. 28 went to the 14 skills that had some, 2
+each; `sops-secrets` got none. Of the 119, 6 are the evals of
+`model-selection` written together with the skill; the other 113 come from drafts, as do the 28.
+The earlier evals stayed unchanged. Each new skill took over the details of the global rule of the
+same name in `modules/ai/_files/rules/` when that rule was shortened. Each draft came from a local
+session transcript where one gave a usable case, otherwise from a rule of the skill's `SKILL.md`.
+By the drafting agents' own labels, which nobody checked, 123 of the 141 merged drafts come from
+`SKILL.md` rules and 18 from sessions. When they were drafted, this machine held 91 main session
+files of Claude Code and 6 of Codex. Origin: the owner's request of 2026-12-07.
+Rationale: with evals in every skill, a later run can measure every skill. A `SKILL.md` rule gives
+a case where no session on the machine gives one. Limits: no run measured the 147 new evals, so
+no pass rate in this section includes them. A fresh agent reviewed each skill's drafts for up to
+three rounds, on its own scale of high, medium and low. After the last round, 41 of the 43
+reviewed skills still had findings of medium severity on that scale. Two had a high one: a
+`nixos` eval that relied on a `--version` flag the CLI does not define, and a stray `.pyc` file
+in the `testing` drafts that held a session path. Both were removed before the merge. Whether
+further review rounds follow is open; the owner decides.
 
 **Format** of the skill `skill-creator` (Anthropic), plus `eval_name` (short, with hyphens):
 `{"skill_name", "evals": [{"id", "eval_name", "prompt", "expected_output", "files",
@@ -308,6 +327,22 @@ gave a usable case for them. Some evals come from no session and test a rule of 
 `~/.claude/skills/synced/<id>/skill-creator/` (`<id>` differs per machine), read on 2026-12-07,
 calls `evals.json` the older format and writes case folders (one directory per test); the owner
 chose to keep `evals.json`.
+
+**Optional keys and harness-built evals.** An eval may also carry `trap`, what tempts a wrong
+answer. It may carry `fixture`, what a harness builds before the run (for example a git
+repository with throwaway keys and encrypted files). The file may carry a top-level `harness`: how that harness
+builds and runs the evals. Each is a non-empty string; `validate.py` checks this. An
+eval with a `fixture` is harness-built: `prep.py` skips it and prints how many evals it skipped
+per skill, and `--include-harness-built` stages it anyway with an empty `work` directory.
+Origin: the owner's decision of 2026-12-07 to convert the 38 evals of `sops-secrets` to this
+format ("align the keys, keep the fixture as an extra field"). Rationale: one format lets
+`validate.py` check every eval, and nothing of the old format is lost. The list position of an
+expectation replaces the old assertion id: `1.1` is the first expectation of eval 1.
+Limits: `prep.py` and `run.workflow.js` cannot build a fixture, so the measurement protocol
+covers none of the 38 `sops-secrets` evals until a fixture builder exists. `prep.py` skips the
+24 that have a `fixture`. It stages the other 14. But `run.workflow.js` runs them without the
+throwaway `HOME` and the single turn that the `harness` text prescribes. So their results would
+not follow that protocol.
 
 **Rules for an eval.** Every input that a prompt relies on (code, a file, ticket or PR text) is
 an invented fixture at the path the prompt names. An expectation checks one thing and can be
@@ -387,7 +422,12 @@ To add an eval:
 
 Origin: the owner's request of 2026-12-07: real examples from past sessions (972 session files of
 Claude Code, 259 of Codex), no personal data or infrastructure details, evals kept in the
-repository only. A first measurement that day (55 evals, one run, 195 of 246 expectations, 79 %)
+repository only. These counts are from a larger set of session files than "The batch of
+2026-12-07" names; by the time of the batch, only 91 main session files of Claude Code remained
+on the machine. The other `*.jsonl` files under `~/.claude/projects` are subagent transcripts:
+on 2026-12-07 after the batch, `find ~/.claude/projects -name '*.jsonl' -path '*/subagents/*'`
+counted 3956, of them 3524 under `*/workflows/*` (transcripts of workflow runs, mostly evaluation
+runs). These counts grow with every run. A first measurement that day (55 evals, one run, 195 of 246 expectations, 79 %)
 found faults of the evals, with overlap: in 24 evals inputs were missing, 30 evals passed on mere
 intent or an empty answer, 13 bundled several checks. The rules for an eval come from the repair
 that followed: per skill a Sonnet agent repaired and a fresh Opus agent checked against these
@@ -671,7 +711,7 @@ Modern Web Guidance (<https://github.com/GoogleChrome/modern-web-guidance>) hold
 the web platform for coding agents, from the Chrome, Edge, Firefox and MDN (Mozilla Developer
 Network) teams. It ships a skill and a CLI of the same name. The rule
 `modules/ai/_files/rules/model-selection.md` gives 2D design for web and UI to Fable. Fable
-loads the skill first (section "Design, Bilder und GIFs"). Module: `modules/modern-web-guidance.nix`, an overlay that builds `pkgs.modern-web-guidance`.
+loads the skill first (skill `model-selection`, `references/design.md`). Module: `modules/modern-web-guidance.nix`, an overlay that builds `pkgs.modern-web-guidance`.
 `modules/agent-content.nix` joins the skill into the skills directory and puts the CLI
 `modern-web-guidance` into `home.packages`. Both need `my.ai.modernWebGuidance.enable` and
 `my.ai.content.enable`.
@@ -721,10 +761,10 @@ To bump the pin:
    the launcher script. `grep -n DISABLE_TELEMETRY
    <store path>/libexec/modern-web-guidance/modern-web.mjs` must show where the CLI reads it
    (on 1.0.1: `process2.env.DISABLE_TELEMETRY`). Look for new network calls in the same file.
-6. Check that the rule `model-selection.md` still matches the skill in
+6. Check that the skill `model-selection` (`references/design.md`) still matches the skill in
    `<store path>/share/modern-web-guidance/SKILL.md`: the section "Interpreting Browser
    Support & Fallbacks" and the commands `search` and `retrieve`. Update the version in the
-   rule's section "Herkunft". Update the version and dates in the module's header comment and
+   section "Origin" of `references/origin.md` of the skill `model-selection`. Update the version and dates in the module's header comment and
    in this section.
 
 Licences: the code is under the Apache License 2.0, the guides under Creative Commons

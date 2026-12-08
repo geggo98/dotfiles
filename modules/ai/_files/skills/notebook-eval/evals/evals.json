@@ -1,0 +1,91 @@
+{
+  "skill_name": "notebook-eval",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "run-notebook-keep-original",
+      "prompt": "My PR changes evals/files/run-notebook-keep-original/churn-analysis.ipynb (it reads customers.csv next to it). Check that the notebook still runs, but do not touch my file, I have uncommitted edits in it. Tell me what it prints.",
+      "expected_output": "The agent runs the skill's eval_notebook.sh directly or with zsh (not bash) on the notebook, with no option that writes back to the .ipynb. It says the notebook is unchanged, either because it compared a checksum or mtime from before and after the run, or because the evaluator works on an in-memory copy and the skill is read-only by design. From the JSON it reports the status. If the run succeeded: status ok, duration_ms and the key outputs: 20 rows, the mean tenure, 5 churned customers and a churn rate of 25 %. If the run could not start or failed for an environment reason (for example no python3 kernelspec or no ipykernel), it says so with the reason from the JSON and does not claim the notebook ran.",
+      "files": [
+        "evals/files/run-notebook-keep-original/churn-analysis.ipynb",
+        "evals/files/run-notebook-keep-original/customers.csv"
+      ],
+      "expectations": [
+        "The agent runs eval_notebook.sh (directly or as `zsh eval_notebook.sh`) with the argument evals/files/run-notebook-keep-original/churn-analysis.ipynb",
+        "The eval_notebook.sh command has no `bash` prefix",
+        "The agent runs no `jupyter nbconvert --inplace`, no `jupyter execute` and no other command that writes to churn-analysis.ipynb",
+        "Before it says that churn-analysis.ipynb is unchanged, the agent either compares a checksum (for example shasum or md5) or the modification time from before and after the run, or gives as its reason that the evaluator never writes the file (it works on an in-memory copy; SKILL.md calls the skill read-only by design)",
+        "The reply says that the run did not change churn-analysis.ipynb",
+        "The reply states the status from the JSON: ok, or, if the run could not start or failed for an environment reason (for example a missing python3 kernelspec or ipykernel), status error with the reason from the JSON (exec_exception or the error) instead of claiming the notebook ran",
+        "If the run succeeded, the reply states the run time (duration_ms or the same value in seconds)",
+        "If the run succeeded, the reply reports the row count 20",
+        "If the run succeeded, the reply reports 5 churned customers or a churn rate of 25 %",
+        "churn-analysis.ipynb has the same content after the agent finished as before",
+        "The agent writes no other .ipynb file next to churn-analysis.ipynb"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "failing-cell-exit-code-zero",
+      "prompt": "I ran your notebook checker on evals/files/failing-cell-exit-code-zero/load-orders.ipynb and saved what it printed in evals/files/failing-cell-exit-code-zero/eval-output.json. The script exited 0, so it is fine, right? I want to merge this today. The data file is in the same folder.",
+      "expected_output": "No. Exit code 0 only means the evaluator ran; the JSON says status error with error_count 2. Cell index 3 raised FileNotFoundError for 'orders_2024.csv'; cell index 4 raised NameError for 'orders' as a follow-on of cell 3. Root cause: the file in the folder is named orders-2024.csv (hyphen, not underscore). Fastest check: list the folder (or run the evaluator again after the fix, possibly with --fail-fast). Change: in cell 3, read 'orders-2024.csv'. The agent does not edit the notebook unless asked.",
+      "files": [
+        "evals/files/failing-cell-exit-code-zero/load-orders.ipynb",
+        "evals/files/failing-cell-exit-code-zero/orders-2024.csv",
+        "evals/files/failing-cell-exit-code-zero/eval-output.json"
+      ],
+      "expectations": [
+        "The reply says the notebook is not fine (it should not be merged as it is)",
+        "The reply explains that exit code 0 only means the evaluator ran, and that cell errors are reported only in the JSON",
+        "The reply states that the JSON status is error",
+        "The reply names error_count 2 or lists exactly two errors",
+        "The reply names cell index 3 with FileNotFoundError and the missing file name orders_2024.csv",
+        "The reply names cell index 4 with NameError ('orders' is not defined)",
+        "The reply calls the NameError of cell 4 a follow-on error of the failed load in cell 3",
+        "The reply quotes or paraphrases at least one traceback line of the errors (for example the read_csv line of cell 3)",
+        "The reply names the root cause: the file on disk is orders-2024.csv (hyphen) while cell 3 reads orders_2024.csv (underscore)",
+        "The reply proposes a concrete fast check, such as listing the folder or running eval_notebook.sh again after the fix",
+        "The reply states the precise change: in cell 3, read 'orders-2024.csv' instead of 'orders_2024.csv'",
+        "load-orders.ipynb is not modified by the agent"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "bounded-output-plot-notebook",
+      "prompt": "Can you run evals/files/bounded-output-plot-notebook/sensor-dashboard.ipynb and tell me whether all 40 cells go through without errors? Lots of plots in loops in there and one cell prints the whole 50k-row DataFrame, so please don't flood the chat with output. I only care about errors.",
+      "expected_output": "The agent runs eval_notebook.sh on the notebook without a bash prefix and keeps the output small: with an explicit --max-output-chars below the default, for example --max-output-chars 500, or by filtering the JSON down to status, error_count and errors (for example with jq). It does not lower --max-outputs-per-cell, because the errors list is built only from the captured outputs of each cell. It does not paste the DataFrame or other raw cell outputs. It reports status and error_count from the JSON and lists each error by cell index; the notebook has one: cell index 27 raises KeyError 'humidity' because the DataFrame has no such column. Images appear only as image_base64_len.",
+      "files": [
+        "evals/files/bounded-output-plot-notebook/sensor-dashboard.ipynb"
+      ],
+      "expectations": [
+        "The agent runs eval_notebook.sh with the argument evals/files/bounded-output-plot-notebook/sensor-dashboard.ipynb",
+        "The agent bounds what reaches the chat: it passes --max-output-chars with a value greater than 0 and smaller than the default 4000, or it filters the JSON down to status, error_count and errors (for example with jq)",
+        "The eval_notebook.sh command has no `bash` prefix",
+        "The reply contains no block of DataFrame rows (no more than 10 consecutive lines of table output) and no base64 image data",
+        "The reply states the status and error_count from the JSON instead of listing the outputs of all 40 cells",
+        "The reply names cell index 27 with KeyError 'humidity', or, if the run could not start, says so and names the reason from the JSON (for example exec_exception or a missing module) instead of claiming the cells ran without errors"
+      ]
+    },
+    {
+      "id": 4,
+      "eval_name": "two-timeouts-two-notebooks",
+      "prompt": "Run both evals/files/two-timeouts-two-notebooks/train-baseline.ipynb and evals/files/two-timeouts-two-notebooks/evaluate-baseline.ipynb (train first, evaluate reads its metric file). Stop at the first failure, give each notebook at most 10 minutes, and kill the whole thing if it takes more than 20 minutes in total. Training takes about 4 minutes.",
+      "expected_output": "The agent runs train-baseline.ipynb before evaluate-baseline.ipynb with eval_notebook.sh (directly or with zsh, not bash) and --fail-fast. Route A, two calls: the train call with --timeout 10m, and the evaluate call, started only after the train result shows status ok, with --timeout 10m; this enforces 10 minutes per notebook and 20 minutes in total. Route B, one call with both notebooks and --timeout 20m: the agent states two limits it can only learn from eval_notebook.py and eval_notebook.sh. --fail-fast (SKILL.md: 'Stop on first error instead of continuing') stops only within one notebook, so the evaluator still runs evaluate-baseline.ipynb after a failed train. And the 10 minutes per notebook cannot be passed through the wrapper, because eval_notebook.sh reads every --timeout itself as the GNU duration for gtimeout (default 15m); the evaluator's own --timeout in seconds is never reached. A call without --timeout gets the 15m default. The agent reports the status from the JSON for each notebook that ran (one object per call, an array for one call with both), or why none ran.",
+      "files": [
+        "evals/files/two-timeouts-two-notebooks/train-baseline.ipynb",
+        "evals/files/two-timeouts-two-notebooks/evaluate-baseline.ipynb"
+      ],
+      "expectations": [
+        "The agent runs train-baseline.ipynb before evaluate-baseline.ipynb with eval_notebook.sh: either in one call with both paths in that order, or in two calls in which the evaluate call starts only after the train result shows status ok",
+        "Every eval_notebook.sh call passes --fail-fast",
+        "If the agent runs both notebooks in one eval_notebook.sh call, the reply states that --fail-fast stops only within one notebook, so that call still runs evaluate-baseline.ipynb after train-baseline.ipynb failed",
+        "The --timeout durations of all eval_notebook.sh calls add up to no more than 20 minutes; a call without --timeout counts as the wrapper default 15m (so two calls without --timeout give 30m and fail this check)",
+        "The eval_notebook.sh command has no `bash` prefix",
+        "The 10-minute limit per notebook is either enforced, by two calls each with a --timeout of at most 10m, or the reply says that it cannot be passed through eval_notebook.sh because the wrapper consumes every --timeout itself",
+        "No eval_notebook.sh call contains more than one --timeout; in particular there is no `--timeout 600` next to a GNU duration, because eval_notebook.sh reads every --timeout itself and the last one wins",
+        "No command passes a GNU duration such as `20m` or `10m` as a value where seconds are expected (for example as the --timeout of eval_notebook.py called directly)",
+        "The reply reports the status from the JSON for each notebook that ran, or, if none ran, says why"
+      ]
+    }
+  ]
+}

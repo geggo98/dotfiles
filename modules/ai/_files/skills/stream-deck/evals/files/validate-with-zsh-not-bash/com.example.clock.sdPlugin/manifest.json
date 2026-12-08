@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Clock",
+  "UUID": "com.example.clock",
+  "Version": "0.1.0.0",
+  "Author": "Example",
+  "Description": "Shows the current time on a key.",
+  "Icon": "imgs/plugin-icon",
+  "Category": "Clock",
+  "CategoryIcon": "imgs/category-icon",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "20"
+  },
+  "Software": {
+    "MinimumVersion": "6.9"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "Name": "Time",
+      "UUID": "com.example.clock.time",
+      "Icon": "imgs/actions/time/icon",
+      "Tooltip": "Shows the current time.",
+      "States": [
+        {
+          "Image": "imgs/actions/time/key"
+        }
+      ]
+    }
+  ],
+  "SDKVersion": 2
+}

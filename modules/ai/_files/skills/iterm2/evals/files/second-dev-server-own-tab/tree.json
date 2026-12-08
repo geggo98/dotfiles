@@ -1,0 +1,22 @@
+{
+  "windows": [
+    {
+      "window_id": "pty-W1",
+      "tabs": [
+        {
+          "tab_id": "T1",
+          "layout": {
+            "type": "split",
+            "vertical": true,
+            "children": [
+              {"type": "pane", "session_id": "S-DEV", "kind": "terminal", "profile": "Default",
+               "name": "site dev", "cwd": "/Users/example/work/example-site", "job": "node"},
+              {"type": "pane", "session_id": "S-AGENT", "kind": "terminal", "profile": "Default",
+               "name": "agent", "cwd": "/Users/example/work/example-site", "job": "claude"}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

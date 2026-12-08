@@ -1,0 +1,28 @@
+$ ./gradlew --no-build-cache --continue :order-routing:koverXmlReport :order-routing:koverLog
+
+> Task :order-routing:test
+
+RouteSelectorTest > parcel at limit stays on parcel route FAILED
+    org.opentest4j.AssertionFailedError: expected: <PARCEL> but was: <FREIGHT>
+        at com.example.routing.RouteSelectorTest.parcel at limit stays on parcel route(RouteSelectorTest.kt:16)
+
+RouteSelectorTest > heavy express parcel goes to freight FAILED
+    org.opentest4j.AssertionFailedError: expected: <FREIGHT> but was: <COURIER>
+        at com.example.routing.RouteSelectorTest.heavy express parcel goes to freight(RouteSelectorTest.kt:26)
+
+140 tests completed, 2 failed
+
+> Task :order-routing:test FAILED
+
+> Task :order-routing:koverLog
+Kover report for :order-routing
+  line coverage: 91.4%
+  branch coverage: 86.0%
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':order-routing:test'.
+> There were failing tests. See the report at: file:///work/example-repo/order-routing/build/reports/tests/test/index.html
+
+BUILD FAILED in 48s
