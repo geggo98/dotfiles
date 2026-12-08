@@ -42,8 +42,8 @@ that may write it. These rules decide the cases that the table rows do not show:
   texts stay, or Opus or a Sol-class model writes new ones. The draft and its UI texts get no
   Cold Review. A Cold Review happens on the finished product; how depends on how that product
   is built and who reads it. The exception covers only UI texts in the draft, not skills,
-  rules, memory notes, READMEs or docs (`model-selection.md`, section "Design, Bilder und
-  GIFs").
+  rules, memory notes, READMEs or docs (skill `model-selection`,
+  `references/design.md`).
 - **Fits no row:** the text follows the row "For people".
 - **No allowed writer reachable:** post nothing and ask the user (section 4); if the run
   cannot ask, return only facts, marked as input for a writer (section 5).
@@ -52,7 +52,7 @@ that may write it. These rules decide the cases that the table rows do not show:
 reports). The row for code comments: the owner's decision of 2026-11-29 (session model or
 coding step). The ban on Fable
 and Astra for text for people: origin unknown; for design tasks, the owner's request of
-2026-11-17 (`model-selection.md`, "Herkunft"). The design exception: the owner's request of
+2026-11-17 (skill `model-selection`, `references/origin.md`). The design exception: the owner's request of
 2026-12-02, including that the draft gets no Cold Review. The self-check before writing (`SKILL.md`,
 section "Which Model Writes") comes from a test of 2026-11-29.
 
@@ -81,7 +81,7 @@ Start a separate run with a brief instead.
 
 Set `model` explicitly in every `Agent` and `agent()` call,
 because a subagent without `model` inherits the session model
-(global rule `model-selection.md`, section "Umsetzung").
+(global rule `model-selection.md`; skill `model-selection`, section "Setting the Model").
 
 ## 2. The brief
 
@@ -170,7 +170,7 @@ that forbids subagents and runs on a model that may not write the text.
 - A message that any end user can see, also through an exception or an API
   (UI texts, user-facing error messages), is text for people.
   So is a CLI message that a user of the tool reads.
-  `model-selection.md` (section "Design, Bilder und GIFs") also gives UI texts to Opus or a Sol-class model,
+  skill `model-selection` (`references/design.md`) also gives UI texts to Opus or a Sol-class model,
   except the UI texts inside Fable's 2D design draft (design exception, "Rules behind the table").
   The coding step takes over the draft's UI texts unchanged.
   These are the texts that the user kept, or the new texts that Opus or a Sol-class model wrote.

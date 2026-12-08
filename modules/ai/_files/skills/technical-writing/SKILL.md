@@ -70,7 +70,7 @@ Model classes: global rule `model-selection.md`.
 
 Design exception: Fable writes the UI texts inside its own 2D design draft.
 The user then decides whether these texts stay or Opus or a Sol-class model writes new ones
-(`model-selection.md`, section "Design, Bilder und GIFs").
+(skill `model-selection`, `references/design.md`).
 The draft and its UI texts get no Cold Review.
 A Cold Review happens on the finished product; how depends on how it is built and who reads it.
 

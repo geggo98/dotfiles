@@ -103,13 +103,13 @@ Limits: a one-sentence answer in the running conversation needs no checker run a
 # Which Model Writes
 
 Who writes each text of a specification: `technical-writing`, section "Which Model Writes".
-Who does each step of a design task: global rule `model-selection.md`, section "Design, Bilder und GIFs".
+Who does each step of a design task: skill `model-selection`, `references/design.md`.
 Specific to click mocks:
 
 - Copying the [mock template](assets/mock-template.html) and changing only screens, texts and links is not a new design and needs no design step.
 - Changing the look of the template (CSS, the sketch filter, the set of components, the spacing) is a 2D design step;
-  who may do it and on which approval: `model-selection.md`, section "Design, Bilder und GIFs".
-- The mock HTML from the template is code, and its visible texts are UI text; who writes each: the same section of `model-selection.md`
+  who may do it and on which approval: skill `model-selection`, `references/design.md`.
+- The mock HTML from the template is code, and its visible texts are UI text; who writes each: the same file of skill `model-selection`
   and `technical-writing`, section "Which Model Writes".
 - `frontend-design` is for the real UI after acceptance (section Demarcation), never for the mock.
 
