@@ -13,9 +13,9 @@ let
     eiscp-avr-remote = {
       owner = "geggo98";
       repo = "stream-deck-eiscp-avr-remote-plugin";
-      tag = "v1.4.0";
+      tag = "v1.6.0";
       uuid = "de.schwetschke.sd.eiscp-avr-remote";
-      sha256 = "e19d8de3651e7d3a6acdbe6917dbfedb91d860e1f6e5aebd9976a0a9e5144c42";
+      sha256 = "f96e024e0838888f245d93dd67fc6e80a3bf1e4347ac81affdc36ba5b59cf249";
     };
   };
 in

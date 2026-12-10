@@ -250,7 +250,7 @@ release date before you set the tag; the audit checks it afterwards.
 | modern-web-guidance | `modules/modern-web-guidance.nix:27-28` | `1.0.1` | npm `modern-web-guidance` | 14 days | audited |
 | Camoufox (a Firefox-based browser for automation) | `modules/camoufox.nix:16-18` | `159.0-beta.42` | `daijro/camoufox` (pre-releases only) | 14 days | audited |
 | bitbucket-cli | `modules/bitbucket-cli.nix:8-21` | `0.18.7` | `gildas/bitbucket-cli` | 14 days | audited |
-| Stream Deck plugins (the owner's own) | `modules/stream-deck.nix:5-20` | `v0.1.4`, `v1.4.0` | repositories in the module | none | report only |
+| Stream Deck plugins (the owner's own) | `modules/stream-deck.nix:5-20` | `v0.1.4`, `v1.6.0` | repositories in the module | none | report only |
 | IoskeleyMono Nerd Font | `modules/macos.nix:9`, hash `:13` | `2.2.0` | `ahatem/IoskeleyMono` | 14 days | audited |
 | mlx-whisper | `modules/voxscriber.nix:21` | `0.4.3` | PyPI `mlx-whisper` | 14 days | audited |
 | voxscriber | `modules/voxscriber.nix:52` | `0.2.8` | PyPI `voxscriber` | 14 days | on hold |
