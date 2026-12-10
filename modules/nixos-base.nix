@@ -102,6 +102,19 @@ in
         '';
       }
 
+      # Guards the post-quantum key exchange: a client picks the first method of its
+      # own list that sshd offers, so sshd must offer ML-KEM. The NixOS default does
+      # today (origin: user request of 2026-12-09); this stops a later default change
+      # from dropping it unnoticed.
+      {
+        assertion = builtins.elem "mlkem768x25519-sha256" config.services.openssh.settings.KexAlgorithms;
+        message = ''
+          nixos-base: sshd no longer offers mlkem768x25519-sha256, so clients fall
+          back to a key exchange that is not post-quantum. Set
+          services.openssh.settings.KexAlgorithms to include it.
+        '';
+      }
+
       {
         assertion = rootAuthorizedKeys != [ ];
         message = ''

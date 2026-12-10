@@ -12,6 +12,7 @@ in
       darwin.nix-cache
       darwin.nix-gc
       darwin.linux-builder
+      darwin.ssh-pq-kex
       darwin.homebrew
       darwin.overlays
       darwin.pmset-hibernatemode

@@ -39,6 +39,7 @@ classes (darwin, homeManager, …) with `flake.modules.<class>.<name>`.
 | `determinate.nix` | `nix.enable = false` — Determinate manages Nix instead |
 | `nix-cache.nix` | Shared Cloudflare R2 binary cache (substituter + async push). See `docs/nix-cache.md` |
 | `linux-builder.nix` | Registers the Docker Linux builders with the daemon. See `docs/linux-builder.md` |
+| `ssh-pq-kex.nix` | Pins hybrid post-quantum key exchange first in the system-wide `ssh_config.d` |
 | `homebrew-common.nix` | Shared Homebrew configuration |
 | `shells.nix` | Fish/Zsh/Bash config via `flake.modules.homeManager.shell` |
 | `git.nix` | Git configuration |
