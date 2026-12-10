@@ -123,9 +123,20 @@ macOS' `/bin/bash` steht bei 3.2 von 2007: keine assoziativen Arrays, kein
 `${var@Q}`, kein `readarray`, kein `wait -n`. zsh ist die Standard-Login-Shell
 und eine aktuelle Version.
 
-Beim Umschreiben von bash die eine echte Falle beachten: **zsh trennt unquotierte
-Parameter nicht in Wörter.** Wo Code darauf gebaut hat, `${=VAR}` verwenden —
-sonst wird aus einer Liste stillschweigend ein einziges Argument.
+Beim Umschreiben von bash zwei Fallen beachten:
+
+1. **zsh trennt unquotierte Parameter nicht in Wörter.** Wo Code darauf gebaut hat,
+   `${=VAR}` verwenden — sonst wird aus einer Liste stillschweigend ein einziges Argument.
+2. **Ein Doppelpunkt nach `$name` leitet einen Modifier ein**, auch mitten im String.
+   `"x-$i:local"` ergibt bei `i=Foo` `x-fooocal`: `:l` setzt klein, `ocal`
+   bleibt als Text stehen, ohne Fehlermeldung. Vor einem `:` deshalb `${i}`
+   schreiben: `"x-${i}:local"` ergibt `x-Foo:local`.
+
+**Herkunft:** Docker meldete am 10.12.2026 `Unable to find image
+'local/…ocal:latest'`; Ursache war `$i:local`. Beide Ausgaben oben sind mit
+`zsh -fc` gemessen. **Begründung:** Der Fehler zeigt sich erst weit hinter der
+Ursache, als falscher Name in einem anderen Werkzeug. **Grenzen:** Gilt für zsh;
+in bash ist `$i:local` harmlos, `${i}` schadet dort nicht.
 
 ## Ab mittlerer Komplexität: `python3` mit PEP-723-uv-Header
 
